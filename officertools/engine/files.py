@@ -74,17 +74,19 @@ def dup_audio(job: Job) -> Result:
 
 
 def _ahash(path: Path):
-    im = Image.open(path).convert("L").resize((16, 16), Image.Resampling.LANCZOS)
+    with Image.open(path) as source:
+        im = source.convert("L").resize((16, 16), Image.Resampling.LANCZOS)
     pixels = list(im.getdata())
     avg = sum(pixels) / float(len(pixels))
     return tuple(1 if p >= avg else 0 for p in pixels)
 
 
-def dup_photos(job: Job) -> Result:
+def similar_photo_groups(job):
     root = job.directory()
     threshold = int(job.number("threshold", 6))
     items = []
     for path in _walk_files(root):
+        job.checkpoint()
         if path.suffix.lower() not in IMAGE_EXT:
             continue
         try:
@@ -92,13 +94,14 @@ def dup_photos(job: Job) -> Result:
         except Exception:
             continue
     used = set()
-    lines = []
-    groups = 0
     for i, (path, sig) in enumerate(items):
+        job.checkpoint()
         if i in used:
             continue
         group = [path]
         for j in range(i + 1, len(items)):
+            if j % 128 == 0:
+                job.checkpoint()
             if j in used:
                 continue
             dist = sum(a != b for a, b in zip(sig, items[j][1]))
@@ -106,9 +109,14 @@ def dup_photos(job: Job) -> Result:
                 used.add(j)
                 group.append(items[j][0])
         if len(group) > 1:
-            groups += 1
-            lines.append("相似组 {}".format(groups))
-            lines.extend("  " + str(p) for p in group)
+            yield group
+
+
+def dup_photos(job: Job) -> Result:
+    lines = []
+    for number, group in enumerate(similar_photo_groups(job), 1):
+        lines.append("相似组 {}".format(number))
+        lines.extend("  " + str(path) for path in group)
     if not lines:
         lines.append("没有找到相似图片。")
     dest = job.outdir / "similar-photos.txt"
@@ -240,6 +248,9 @@ def mkdir_batch(job: Job) -> Result:
 
 
 def autocopy(job: Job) -> Result:
+    if job.opt("watch-source"):
+        from officertools.engine.folder_watch import watch_folder
+        return watch_folder(job)
     dest_dir = job.directory()
     outputs = []
     for path in job.files():
@@ -269,15 +280,18 @@ def checksum(job: Job) -> Result:
     return Result("\n".join(lines), [dest])
 
 
-def textdiff(job: Job) -> Result:
+def comparison_lines(job: Job):
     def load(file_key, text_key):
         raw = job.opt(file_key)
         if raw:
             return Path(raw).read_text(encoding="utf-8", errors="replace").splitlines()
         return (job.opts.get(text_key) or "").splitlines()
 
-    a = load("file-a", "text-a")
-    b = load("file-b", "text-b")
+    return load("file-a", "text-a"), load("file-b", "text-b")
+
+
+def textdiff(job: Job) -> Result:
+    a, b = comparison_lines(job)
     diff = list(difflib.unified_diff(a, b, fromfile="A", tofile="B", lineterm=""))
     text = "\n".join(diff) or "两段内容相同。"
     dest = job.outdir / "diff.txt"

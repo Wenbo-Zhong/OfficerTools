@@ -38,6 +38,7 @@ class Job(object):
         self.outdir.mkdir(parents=True, exist_ok=True)
         self.progress = progress or (lambda value, message: None)
         self.cancel = cancel or threading.Event()
+        self.pause = threading.Event()
 
     def checkpoint(self, value=None, message=""):
         if self.cancel.is_set():

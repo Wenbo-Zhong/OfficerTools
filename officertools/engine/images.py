@@ -120,23 +120,35 @@ def crop(job: Job) -> Result:
     return Result("已裁剪 {} 张。".format(len(outputs)), outputs)
 
 
+def render_watermark(im, text, alpha, mode="tile", anchor=(.5, .5)):
+    im = im.convert("RGBA")
+    layer = Image.new("RGBA", im.size)
+    draw = ImageDraw.Draw(layer)
+    font = _cjk_font(max(18, im.width // 28))
+    left, top, right, bottom = draw.textbbox((0, 0), text, font=font)
+    tw, th = right - left, bottom - top
+    fill = (60, 60, 60, alpha)
+    if mode == "single":
+        x = min(max(0, anchor[0] * im.width - tw / 2), max(0, im.width - tw))
+        y = min(max(0, anchor[1] * im.height - th / 2), max(0, im.height - th))
+        draw.text((x - left, y - top), text, font=font, fill=fill)
+    else:
+        for y in range(20, im.height, max(th + 80, 80)):
+            for x in range(20, im.width, max(tw + 40, 80)):
+                draw.text((x, y), text, font=font, fill=fill)
+    return Image.alpha_composite(im, layer)
+
+
 def watermark(job: Job) -> Result:
     text = job.opt("text") or "草稿"
     alpha = max(0, min(255, int(job.number("opacity", 80))))
+    mode = job.opt("watermark-mode", "tile")
+    anchor = tuple(max(0, min(1, job.number(key, 50) / 100)) for key in ("watermark-x", "watermark-y"))
     outputs = []
     for path in job.files():
-        im = Image.open(path).convert("RGBA")
-        layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
-        draw = ImageDraw.Draw(layer)
-        font = _cjk_font(max(18, im.width // 28))
-        bbox = draw.textbbox((0, 0), text, font=font)
-        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-        step_x = max(tw + 40, 80)
-        step_y = max(th + 80, 80)
-        for y in range(20, im.height, step_y):
-            for x in range(20, im.width, step_x):
-                draw.text((x, y), text, font=font, fill=(60, 60, 60, alpha))
-        out = Image.alpha_composite(im, layer)
+        job.checkpoint()
+        with Image.open(path) as im:
+            out = render_watermark(im, text, alpha, mode, anchor)
         dest = job.outdir / (safe_stem(path) + "_wm.png")
         out.save(dest)
         outputs.append(dest)

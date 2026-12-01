@@ -30,10 +30,11 @@ def F(key, label, kind, default="", options=(), help=""):
 
 TOOLS: List[Tool] = [
     Tool("pdf-merge", "PDF 合并", "PDF", "按顺序把多个 PDF 合成一个。", (F("files", "PDF 文件", "files"),), "PDF合并"),
-    Tool("pdf-split", "PDF 分割", "PDF", "按固定页数切开，或按区间导出。", (
+    Tool("pdf-split", "PDF 分割", "PDF", "按固定页数、页码区间或书签层级分割。", (
         F("file", "PDF 文件", "file"),
         F("span", "每份页数（和区间二选一）", "number", "1"),
         F("ranges", "页码区间", "text", "", (), "例如 1-3,5,8-10"),
+        F("bookmark-level", "书签层级", "number", "0", (), "0 表示使用页数或区间。1 表示一级书签，2 表示二级书签。"),
     ), "PDF分割"),
     Tool("pdf-extract", "PDF 提取页面", "PDF", "把选中的页另存为一个 PDF。", (
         F("file", "PDF 文件", "file"),
@@ -147,6 +148,9 @@ TOOLS: List[Tool] = [
         F("files", "图片", "files"),
         F("text", "文字", "text", "草稿"),
         F("opacity", "不透明度 0-255", "number", "80"),
+        F("watermark-mode", "排列方式", "choice", "tile", ("tile", "single"), "tile：平铺；single：单点定位。"),
+        F("watermark-x", "水平位置（%）", "number", "50"),
+        F("watermark-y", "垂直位置（%）", "number", "50"),
     ), "图片水印"),
     Tool("img-splice", "图片拼接", "图片", "横向或纵向拼成一张图，不缩放原图像素。", (
         F("files", "图片（按顺序）", "files"),
@@ -205,7 +209,7 @@ TOOLS: List[Tool] = [
     ), "屏幕OCR"),
     Tool("screenshot", "截屏", "录屏截屏", "按显示器真实像素截取全屏。", (), "截屏"),
     Tool("screen-record", "屏幕录像", "录屏截屏", "用 FFmpeg 录制屏幕和系统声音（若设备可用）。", (
-        F("seconds", "秒数，0 表示直到你关闭 FFmpeg 窗口", "number", "15"),
+        F("seconds", "录制秒数，0 表示手动停止", "number", "15"),
         F("fps", "帧率", "number", "30"),
     ), "屏幕录像"),
     Tool("gif-record", "GIF 录制", "录屏截屏", "用 FFmpeg 把屏幕录成 GIF。", (
@@ -273,6 +277,9 @@ TOOLS: List[Tool] = [
         F("files", "文件", "files"),
         F("dir", "目标文件夹", "dir"),
         F("overwrite", "覆盖同名", "check", "0"),
+        F("watch-source", "监控来源目录，可空", "dir", "", (), "填写后持续监控该目录，复制稳定写入的文件，保留子目录结构。"),
+        F("watch-pattern", "监控文件名规则", "text", "*", (), "支持 *.pdf、*.png 等，可用分号分隔多条规则。"),
+        F("watch-preview", "只预览监控规则", "check", "1"),
     ), "文件复制"),
     Tool("checksum", "文件校验", "文件", "计算 MD5 和 SHA256。", (F("files", "文件", "files"),), "文件校验"),
     Tool("textdiff", "文本比较", "文件", "按行比较两段文字或两个文本文件。", (
@@ -316,16 +323,21 @@ _extra = {
     "pdf-images": (F("min-width","最小图片宽度（像素）","number","0"),F("min-height","最小图片高度（像素）","number","0"),F("fmt","输出格式","choice","original",("original","png","jpeg","tiff","bmp","webp"))),
     "pdf-to-image": (F("ranges","页码范围，可空","text"),F("fmt","输出格式","choice","png",("png","jpeg","tiff","bmp","webp"))),
     "screenshot": (F("bbox","截取区域：左,上,宽,高；留空为全屏","text"),),
-    "screen-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),F("audio-device","声音设备名称，可空","text","",(),"使用 FFmpeg DirectShow 音频设备名；录系统声需系统提供混音/回环设备。")),
+    "screen-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),
+        F("audio-device","声音设备名称，可空","text","",(),"使用 FFmpeg DirectShow 音频设备名；录系统声需系统提供混音/回环设备。"),
+        F("highlight-pointer", "录制时高亮鼠标（Windows）", "check", "0")),
     "gif-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),),
     "audio-convert": (F("bitrate","音频码率 kbps，0 自动","number","0"),F("sample-rate","采样率 Hz，0 自动","number","0"),F("channels","声道数，0 保持","choice","0",("0","1","2")),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
     "video-convert": (F("width","输出宽度（偶数），0 保持","number","0"),F("fps","帧率，0 保持","number","0"),F("crf","画质 CRF，越小越清晰（0–51）","number","23"),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
     "pdf-deskew": (F("max-angle", "最大倾斜角度（0.2–45°）", "number", "10"),
         F("mode", "输出方式", "choice", "preserve", ("preserve", "raster"), "preserve：保留文字与矢量，页面尺寸不变；raster：重建扫描页，可配合裁白边。"),
         F("trim", "裁去扫描页白边（重建扫描页）", "check", "0"), F("margin", "裁白边后保留像素", "number", "12"),
+        F("scan-color", "纠偏后色彩", "choice", "original", ("original", "mono", "gray"), "黑白或灰度会重建处理页。"),
+        F("drop-blank", "跳过空白扫描页", "check", "0"),
         F("min-edge", "忽略短边小于此像素的页面", "number", "0"), F("quality", "重建扫描页 JPEG 质量", "number", "92")),
     "pdf-bw": (F("bw-mode", "转换方式", "choice", "auto", ("auto", "threshold", "dither", "gray"), "auto：自动二值化；threshold：指定阈值；dither：抖动黑白；gray：灰度。"),
         F("threshold", "黑白阈值（0–255）", "number", "160")),
+    "pdf-to-html": (F("html-mode", "输出方式", "choice", "text", ("text", "visual"), "text：保留可选文字；visual：以矢量图保留原页面外观。"),),
     "pdf-watermark": (F("image", "图片水印，留空用文字", "file"), F("width", "图片水印宽度（点）", "number", "180"),
         F("angle", "旋转角度", "number", "0"), F("color", "文字颜色", "text", "#505050"),
         F("position", "位置", "choice", "center", ("center","top-left","top-right","bottom-left","bottom-right")),
@@ -349,7 +361,7 @@ _summaries = {
     "pdf-deskew": "批量校正 PDF / TIFF 扫描页。支持密码、页码范围和裁白边，另存输出，保留原件。",
     "pdf-bw": "批量将 PDF / TIFF 转为真正的黑白二值图、抖动黑白或灰度，保留未选中的页面。",
     "pdf-watermark": "添加文字或图片水印，支持角度、位置、透明度、平铺与奇偶页。",
-    "pdf-to-word": "导出可编辑文字、字号与图片到 Word。复杂表格、分栏可能需要手动调整，扫描页不做 OCR。",
+    "pdf-to-word": "导出可编辑文字、图片及检测到的表格、双栏和重复页眉页脚。复杂版式可能需要手动调整，扫描页不做 OCR。",
     "pdf-to-html": "导出带有文字位置、字体与内嵌图片的 HTML 页面。",
     "pdf-reader": "查看 PDF 实际页面，支持翻页、缩放、跳页和文字查找。",
     "pdf-optimize": "选择图片分辨率和压缩级别，或仅压缩 PDF 内容流。",

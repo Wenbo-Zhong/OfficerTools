@@ -2,15 +2,17 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from officertools.engine.common import Job, Result, find_tool, run_cmd, safe_stem
+from officertools.engine.common import Job, Result, find_tool, run_cmd, safe_stem, unique
 from officertools.engine.pdf import _write_docx
 from officertools.engine.raster import render_pdf
 
@@ -20,6 +22,36 @@ def _ffmpeg() -> str:
     if not path:
         raise RuntimeError("需要安装 FFmpeg，并把 ffmpeg 加入 PATH。")
     return path
+
+
+def recording_audio_devices():
+    try:
+        result = subprocess.run(
+            [_ffmpeg(), "-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"],
+            capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("检测音频设备超时。") from exc
+    output = result.stderr.decode("utf-8", errors="replace")
+    return list(dict.fromkeys(re.findall(r'"([^"\r\n]+)"\s+\(audio\)', output)))
+
+
+def recording_audio_level(device):
+    if not device.strip():
+        raise ValueError("请先选择要测试的音频设备。")
+    try:
+        result = subprocess.run(
+            [_ffmpeg(), "-hide_banner", "-f", "dshow", "-i", "audio=" + device,
+             "-t", "2", "-af", "volumedetect", "-f", "null", "-"],
+            capture_output=True, timeout=12, creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("音频测试超时。") from exc
+    output = result.stderr.decode("utf-8", errors="replace")
+    readings = {key: level for key, level in re.findall(r"(mean|max)_volume:\s*([^\s]+) dB", output)}
+    if result.returncode or not {"mean", "max"} <= readings.keys():
+        raise RuntimeError("无法检测该设备的音量。\n" + output[-750:])
+    return "两秒音量检测：平均 {} dBFS，峰值 {} dBFS。".format(readings["mean"], readings["max"])
 
 
 def audio_convert(job: Job) -> Result:
@@ -93,24 +125,91 @@ def _record_args(job: Job, gif: bool):
 
 def screen_record(job: Job) -> Result:
     cmd, dest, seconds = _record_args(job, False)
-    # FFmpeg needs a normal 'q' to finalize MP4 when a user stops recording.
-    import tempfile
+    # Restart capture at resume so the paused interval never enters the output.
+    # Keep the finalized fragments on failure so a muxing error cannot erase the recording.
+    dest = unique(dest)
+    folder = Path(tempfile.mkdtemp(prefix="recording-", dir=job.outdir))
+    segments = []
+    remaining = float(seconds)
+    try:
+        while not job.cancel.is_set():
+            if job.pause.is_set():
+                job.cancel.wait(.15)
+                continue
+            part = folder / "{:05d}.mp4".format(len(segments))
+            command = cmd[:-1]
+            if seconds > 0:
+                command[command.index("-t") + 1] = format(max(.05, remaining), ".3f")
+            started = time.monotonic()
+            reason = _capture_segment(job, [*command, str(part)])
+            if part.is_file() and part.stat().st_size > 0:
+                segments.append(part)
+            if reason != "pause":
+                break
+            if seconds > 0:
+                duration = time.monotonic() - started
+                probe = find_tool(["ffprobe"])
+                if probe and part in segments:
+                    try:
+                        timing = subprocess.run([probe, "-v", "error", "-show_entries", "format=duration",
+                                                 "-of", "default=nw=1:nk=1", str(part)],
+                                                capture_output=True, timeout=5,
+                                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                        if timing.returncode == 0:
+                            duration = float(timing.stdout)
+                    except (OSError, ValueError, subprocess.TimeoutExpired):
+                        pass
+                remaining -= duration
+                if remaining <= .05:
+                    break
+        if not segments:
+            return Result("没有录制到可保存的片段。")
+        if len(segments) == 1:
+            segments[0].replace(dest)
+        else:
+            index = folder / "segments.txt"
+            index.write_text("".join("file '{}'\n".format(part.name) for part in segments), encoding="ascii")
+            combined = folder / "combined.mp4"
+            # Stop requests also set job.cancel. Finalization must still be allowed to finish.
+            completed = subprocess.run([cmd[0], "-y", "-f", "concat", "-safe", "1", "-i",
+                                        str(index), "-c", "copy", str(combined)], capture_output=True,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if completed.returncode:
+                raise RuntimeError(completed.stderr.decode("utf-8", errors="replace")[-2000:])
+            combined.replace(dest)
+    except Exception as exc:
+        raise RuntimeError("{}\n已生成的片段保存在：{}".format(exc, folder)) from exc
+    else:
+        return Result("录像已保存。", [dest])
+    finally:
+        if dest.is_file() or not any(folder.glob("*.mp4")):
+            shutil.rmtree(folder)
+
+
+def _capture_segment(job, cmd):
     with tempfile.TemporaryFile() as log:
         options={"creationflags":subprocess.CREATE_NO_WINDOW} if sys.platform=="win32" else {}
         proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=log,stderr=log,**options)
+        reason = "complete"
         while True:
             try:
                 code=proc.wait(timeout=.2)
                 break
             except subprocess.TimeoutExpired:
-                if job.cancel.is_set():
-                    proc.communicate(input=b"q\n",timeout=15)
+                if job.cancel.is_set() or job.pause.is_set():
+                    reason = "stop" if job.cancel.is_set() else "pause"
+                    try:
+                        proc.communicate(input=b"q\n", timeout=15)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.communicate()
+                        raise RuntimeError("FFmpeg 停止超时。")
                     code=proc.returncode
                     break
         if code:
             log.seek(0)
             raise RuntimeError(log.read().decode("utf-8",errors="replace")[-3000:])
-    return Result("录像完成。", [dest])
+    return reason
 
 
 def gif_record(job: Job) -> Result:

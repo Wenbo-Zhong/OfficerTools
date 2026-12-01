@@ -77,8 +77,30 @@ def split(job: Job) -> Result:
     path = job.file()
     reader = _reader(path, job.opt("password"))
     ranges = job.opt("ranges")
+    level = int(job.number("bookmark-level", 0))
+    if level < 0:
+        raise ValueError("书签层级不能为负数。")
     outputs = []
-    if ranges:
+    if level:
+        if ranges:
+            raise ValueError("书签层级和页码区间只能选择一种。")
+        boundaries = set()
+        pending = [(1, reader.outline)]
+        while pending:
+            depth, items = pending.pop()
+            for item in items:
+                if isinstance(item, list):
+                    if depth < level:
+                        pending.append((depth + 1, item))
+                elif depth == level:
+                    page = reader.get_destination_page_number(item)
+                    if page is not None and 0 <= page < len(reader.pages):
+                        boundaries.add(page)
+        if not boundaries:
+            raise ValueError("该层级没有指向有效页面的书签。")
+        cuts = sorted(boundaries | {0, len(reader.pages)})
+        groups = [range(start, stop) for start, stop in zip(cuts, cuts[1:])]
+    elif ranges:
         groups = []
         for part in ranges.split(","):
             groups.append(parse_ranges(part, len(reader.pages)))
@@ -86,9 +108,9 @@ def split(job: Job) -> Result:
         span = max(1, int(job.number("span", 1)))
         groups = [list(range(i, min(i + span, len(reader.pages)))) for i in range(0, len(reader.pages), span)]
     for n, indexes in enumerate(groups, 1):
+        job.checkpoint((n - 1) * 100 / len(groups), "正在导出第 {} 份".format(n))
         writer = PdfWriter()
-        for i in indexes:
-            writer.add_page(reader.pages[i])
+        writer.append(reader, pages=list(indexes), import_outline=True)
         dest = job.outdir / "{}_{:03d}.pdf".format(safe_stem(path), n)
         outputs.append(_write(writer, dest))
     return Result("已分成 {} 个 PDF。".format(len(outputs)), outputs)

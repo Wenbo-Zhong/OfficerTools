@@ -14,7 +14,7 @@ import tkinter.filedialog as filedialog
 import tkinter.font as tkfont
 import tkinter.scrolledtext as scrolledtext
 from pathlib import Path
-from tkinter import ttk
+from tkinter import messagebox, ttk
 
 from officertools.catalog import BY_EXE, BY_ID, CATEGORIES, TOOLS, Tool
 from officertools.dpi import apply_tk_scaling, system_dpi
@@ -240,7 +240,7 @@ class App(object):
         if initial:
             root.withdraw()
             window = ToolWindow(self, BY_ID[initial])
-            window.win.protocol("WM_DELETE_WINDOW", root.destroy)
+            window.win.protocol("WM_DELETE_WINDOW", lambda: window.close_window(root.destroy))
             return
         self._build()
 
@@ -661,6 +661,11 @@ class ToolWindow(object):
         self.events = queue.Queue()
         self.worker = None
         self.cancel_event = threading.Event()
+        self.active_job = None
+        self.pointer_highlight = None
+        self.record_hotkeys = None
+        self.win.bind("<Destroy>", self.cancel_window_job, add="+")
+        self.win.protocol("WM_DELETE_WINDOW", lambda: self.close_window(self.win.destroy))
         self.output_folder = None
         self._wrapping_labels = []
         pad = app.px(22)
@@ -683,7 +688,40 @@ class ToolWindow(object):
         if tool.id in UI_ONLY or tool.id == "calc":
             self._special(frm)
         else:
+            if tool.id == "pdf-page-master":
+                pill(frm, "打开 PDF 页面工作台", self.open_pdf_workspace, app, primary=True).pack(anchor="w")
             self._form(frm)
+            if tool.id in ("img-crop", "img-watermark"):
+                pill(frm, "打开画布预览", self.open_image_layout, app, primary=True).pack(anchor="w", pady=6)
+            if tool.id == "textdiff":
+                pill(frm, "并排比较", self.open_text_comparison, app).pack(anchor="w", pady=6)
+            if tool.id == "dup-photos":
+                pill(frm, "并排查看相似图片", self.open_photo_review, app).pack(anchor="w", pady=6)
+            if tool.id in ("screen-record", "autocopy"):
+                bar = ttk.Frame(frm)
+                bar.pack(fill="x", pady=6)
+                self.pause_button = ttk.Button(bar, text="暂停", command=self.toggle_pause, state="disabled")
+                self.pause_button.pack(side="left", padx=4)
+                if tool.id == "screen-record" and sys.platform == "win32":
+                    ttk.Label(bar, text="Ctrl+Shift+F9 暂停/继续 · Ctrl+Shift+F10 停止").pack(side="left", padx=5)
+            if tool.id == "pdf-deskew":
+                presets = ttk.Frame(frm)
+                presets.pack(fill="x", pady=6)
+                pill(presets, "导入扫描预设", self.scan_preset, app).pack(side="left", padx=4)
+                pill(presets, "保存扫描预设", lambda: self.scan_preset(save=True), app).pack(side="left", padx=4)
+                pill(presets, "预览处理前后", self.open_scan_preview, app, primary=True).pack(side="left", padx=4)
+            if tool.id == "pdf-watermark":
+                self.watermark_layers = []
+                self.layer_label = tk.StringVar(master=self.win)
+                self.update_layer_label()
+                layers = ttk.Frame(frm)
+                layers.pack(fill="x", pady=6)
+                ttk.Label(layers, textvariable=self.layer_label).pack(side="left", padx=4)
+                for label, callback in (
+                    ("加入当前图层", self.add_watermark_layer),
+                    ("管理方案", self.manage_watermark_layers),
+                ):
+                    pill(layers, label, callback, app).pack(side="left", padx=4)
         frm.bind("<Configure>", self._fit_wrapping_labels, add="+")
         self.log = scrolledtext.ScrolledText(
             frm, height=10, font=app.font, wrap="word",
@@ -692,6 +730,226 @@ class ToolWindow(object):
         )
         self.log.pack(fill="x", pady=(pad, 0))
         self.log.vbar.configure(bg=SCROLL, activebackground=SCROLL_HOVER, troughcolor=CARD, relief="flat", bd=0)
+
+    def cancel_window_job(self, event):
+        if event.widget == self.win:
+            self.cancel_event.set()
+
+    def close_window(self, close):
+        if self.worker and self.worker.is_alive() and self.tool.id in ("screen-record", "autocopy"):
+            self.cancel_event.set()
+            self.write("正在保存输出，请稍候。")
+            self.win.after(100, lambda: self.close_window_when_idle(close))
+        else:
+            close()
+
+    def close_window_when_idle(self, close):
+        if self.worker and self.worker.is_alive():
+            self.win.after(100, lambda: self.close_window_when_idle(close))
+        else:
+            close()
+
+    def open_photo_review(self):
+        from officertools.photo_review import PhotoReview
+        PhotoReview(self.win, self.values(), self.outdir())
+
+    def toggle_pause(self):
+        job = self.active_job
+        if job is None or job.cancel.is_set() or str(self.pause_button["state"]) == "disabled":
+            return
+        if job.pause.is_set():
+            job.pause.clear()
+            self.pause_button.configure(text="暂停")
+            self.write("已继续。")
+            if self.pointer_highlight:
+                self.pointer_highlight.window.deiconify()
+        else:
+            job.pause.set()
+            self.pause_button.configure(text="继续")
+            self.write("正在暂停。")
+            if self.pointer_highlight:
+                self.pointer_highlight.window.withdraw()
+
+    def finish_task_controls(self):
+        self.active_job = None
+        if hasattr(self, "pause_button"):
+            self.pause_button.configure(state="disabled", text="暂停")
+        if self.record_hotkeys:
+            self.cancel_event.set()
+            self.record_hotkeys.join(timeout=.2)
+            self.record_hotkeys = None
+        if self.pointer_highlight:
+            self.pointer_highlight.close()
+            self.pointer_highlight = None
+
+    def open_image_layout(self):
+        from officertools.image_layout import ImageLayout
+        try:
+            ImageLayout(self.win, self.tool.id, self.vars)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("图片预览", str(exc), parent=self.win)
+
+    def open_pdf_workspace(self):
+        from officertools.pdf_workspace import PdfWorkspace
+        PdfWorkspace(self.win)
+
+    def update_layer_label(self):
+        count = len(self.watermark_layers)
+        self.layer_label.set("方案：{} 层".format(count) if count else "使用当前表单水印")
+
+    def open_scan_preview(self):
+        from tempfile import TemporaryDirectory
+        from tkinter import simpledialog
+        from PIL import ImageTk
+        from officertools.engine.pdf_extended import scan_preview
+
+        options = self.values()
+        files = [path for path in options.get("file", "").split("|") if path.strip()]
+        if not files:
+            messagebox.showinfo("扫描预览", "请先添加 PDF 或 TIFF 文件。", parent=self.win)
+            return
+        page = simpledialog.askinteger("扫描预览", "预览列表中第一个文件的哪一页？",
+                                       initialvalue=1, minvalue=1, parent=self.win)
+        if page is None:
+            return
+        options["file"] = files[0]
+        window = tk.Toplevel(self.win)
+        window.title("扫描处理预览")
+        status = ttk.Label(window, text="正在处理第 {} 页…".format(page), padding=10)
+        status.pack(fill="x")
+        result = queue.Queue()
+        cancellation = threading.Event()
+        window.bind("<Destroy>", lambda event: cancellation.set() if event.widget == window else None)
+
+        def process():
+            try:
+                with TemporaryDirectory(prefix="officertools-preview-") as directory:
+                    preview = scan_preview(Job("pdf-deskew", options, directory, cancel=cancellation), page)
+                result.put((preview, None))
+            except Exception as exc:
+                result.put((None, str(exc)))
+
+        def show():
+            try:
+                preview, error = result.get_nowait()
+            except queue.Empty:
+                window.after(80, show)
+                return
+            if error is not None:
+                status.configure(text=error)
+                return
+            before, after, message = preview
+            status.configure(text="第 {} 页 · {}".format(page, message))
+            body = ttk.Frame(window, padding=10)
+            body.pack(fill="both", expand=True)
+            width = min(self.app.px(450), window.winfo_screenwidth() // 2 - 50)
+            height = min(self.app.px(580), window.winfo_screenheight() - 180)
+            for label, image in (("处理前", before), ("处理后", after)):
+                pane = ttk.Frame(body)
+                pane.pack(side="left", fill="both", expand=True, padx=8)
+                ttk.Label(pane, text=label).pack(anchor="w")
+                if image is None:
+                    ttk.Label(pane, text="此页将跳过").pack(pady=30)
+                else:
+                    image.thumbnail((max(1, width), max(1, height)))
+                    photo = ImageTk.PhotoImage(image, master=window)
+                    widget = ttk.Label(pane, image=photo)
+                    widget.image = photo
+                    widget.pack()
+
+        threading.Thread(target=process, daemon=True).start()
+        window.after(80, show)
+
+    def scan_preset(self, save=False):
+        keys = {"dpi", "max-angle", "mode", "trim", "margin", "scan-color",
+                "drop-blank", "min-edge", "quality"}
+        choose = filedialog.asksaveasfilename if save else filedialog.askopenfilename
+        path = choose(parent=self.win, defaultextension=".json", filetypes=[("JSON", "*.json")])
+        if not path:
+            return
+        try:
+            file = Path(path)
+            if save:
+                settings = {key: var.get() for key, var in self.vars.items() if key in keys}
+                file.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+            else:
+                settings = json.loads(file.read_text(encoding="utf-8-sig"))
+                if (not isinstance(settings, dict) or not settings or not set(settings) <= keys
+                        or any(not isinstance(value, str) for value in settings.values())):
+                    raise ValueError("文件中没有有效的扫描预设。")
+                for key, value in settings.items():
+                    self.vars[key].set(value)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("扫描预设", str(exc), parent=self.win)
+
+    def add_watermark_layer(self):
+        from officertools.engine.pdf_extended import WATERMARK_FIELDS
+        if len(self.watermark_layers) >= 32:
+            messagebox.showinfo("水印方案", "最多添加 32 层水印。", parent=self.win)
+            return
+        current = self.values()
+        self.watermark_layers.append({key: current[key] for key in WATERMARK_FIELDS if key in current})
+        self.update_layer_label()
+
+    def manage_watermark_layers(self):
+        from officertools.engine.pdf_extended import parse_watermark_layers
+
+        dialog = tk.Toplevel(self.win)
+        dialog.title("管理水印方案")
+        dialog.transient(self.win)
+        dialog.grab_set()
+        entries = tk.Listbox(dialog, width=55, height=12)
+        entries.pack(fill="both", expand=True, padx=12, pady=12)
+        actions = ttk.Frame(dialog, padding=(8, 0, 8, 8))
+        actions.pack(fill="x")
+
+        def refresh(selected=None):
+            entries.delete(0, "end")
+            for number, layer in enumerate(self.watermark_layers, 1):
+                name = Path(layer["image"]).name if layer.get("image") else layer.get("text") or "内部资料"
+                entries.insert("end", "{}. {} · {}".format(number, name, layer.get("position", "center")))
+            if selected is not None and self.watermark_layers:
+                entries.selection_set(min(selected, len(self.watermark_layers) - 1))
+            self.update_layer_label()
+
+        def modify(step=None):
+            selected = entries.curselection()
+            if not selected:
+                return
+            index = selected[0]
+            if step is None:
+                self.watermark_layers.pop(index)
+                refresh(index)
+            elif 0 <= index + step < len(self.watermark_layers):
+                other = index + step
+                self.watermark_layers[index], self.watermark_layers[other] = (
+                    self.watermark_layers[other], self.watermark_layers[index])
+                refresh(other)
+
+        def transfer(save=False):
+            if save and not self.watermark_layers:
+                return
+            choose = filedialog.asksaveasfilename if save else filedialog.askopenfilename
+            path = choose(parent=dialog, defaultextension=".json", filetypes=[("JSON", "*.json")])
+            if not path:
+                return
+            try:
+                if save:
+                    Path(path).write_text(json.dumps(self.watermark_layers, ensure_ascii=False, indent=2), encoding="utf-8")
+                else:
+                    self.watermark_layers = parse_watermark_layers(Path(path).read_text(encoding="utf-8-sig"))
+                    refresh(0)
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("水印方案", str(exc), parent=dialog)
+
+        for label, callback in (("上移", lambda: modify(-1)), ("下移", lambda: modify(1)),
+                                ("移除", modify), ("导入", transfer), ("保存", lambda: transfer(True))):
+            ttk.Button(actions, text=label, command=callback).pack(side="left", padx=2)
+        refresh()
+
+    def open_text_comparison(self):
+        from officertools.text_comparison import show_comparison
+        show_comparison(self.win, self.values())
 
     def _fit_wrapping_labels(self, event):
         width = max(self.app.px(140), min(self.app.px(700), event.width - self.app.px(8)))
@@ -704,7 +962,15 @@ class ToolWindow(object):
             tk.Label(frm, text=field.label, font=app.font_small, bg=PAGE, fg=MUTED).pack(anchor="w", pady=(app.px(8), 2))
             if field.kind in ("text", "number"):
                 var = tk.StringVar(value=field.default)
-                tk.Entry(frm, textvariable=var, show="•" if "password" in field.key else "", font=app.font, bg=CARD, fg=INK, relief="flat", highlightbackground=LINE, highlightthickness=1, insertbackground=INK).pack(fill="x", ipady=app.px(3))
+                if field.key == "audio-device" and sys.platform == "win32":
+                    devices = ttk.Combobox(frm, textvariable=var, font=app.font)
+                    devices.pack(fill="x")
+                    audio_controls = ttk.Frame(frm)
+                    audio_controls.pack(fill="x", pady=4)
+                    pill(audio_controls, "检测音频设备", lambda: self.detect_audio_devices(devices), app).pack(side="left", padx=4)
+                    pill(audio_controls, "测试音量", lambda: self.test_audio_level(devices.get()), app).pack(side="left", padx=4)
+                else:
+                    tk.Entry(frm, textvariable=var, show="•" if "password" in field.key else "", font=app.font, bg=CARD, fg=INK, relief="flat", highlightbackground=LINE, highlightthickness=1, insertbackground=INK).pack(fill="x", ipady=app.px(3))
                 self.vars[field.key] = var
                 if field.key == "bbox":
                     pill(frm,"在屏幕上选择区域",lambda v=var:self.select_region(v),app).pack(anchor="w",pady=4)
@@ -744,7 +1010,6 @@ class ToolWindow(object):
         pill(bar, "取消", self.cancel_event.set, app).pack(side="left", padx=8)
         self.progress = ttk.Progressbar(frm, maximum=100, style="App.Horizontal.TProgressbar")
         self.progress.pack(fill="x", pady=(8, 0))
-        self.win.bind("<Destroy>",lambda event:self.cancel_event.set() if event.widget==self.win else None,add="+")
 
     def manage_queue(self,var):
         dialog=tk.Toplevel(self.win)
@@ -856,6 +1121,50 @@ class ToolWindow(object):
         if path:
             var.set(path)
 
+    def detect_audio_devices(self, selector):
+        from officertools.engine.external import recording_audio_devices
+        results = queue.Queue()
+
+        def detect():
+            try:
+                results.put((recording_audio_devices(), None))
+            except (OSError, RuntimeError) as exc:
+                results.put(([], str(exc)))
+
+        def show():
+            try:
+                devices, error = results.get_nowait()
+            except queue.Empty:
+                self.win.after(100, show)
+                return
+            selector.configure(values=("", *devices))
+            self.write(error or ("可用设备：" + "、".join(devices) if devices else "未找到可用音频设备。"))
+            if devices:
+                selector.focus_set()
+
+        threading.Thread(target=detect, daemon=True).start()
+        self.win.after(100, show)
+
+    def test_audio_level(self, device):
+        from officertools.engine.external import recording_audio_level
+        outcome = queue.Queue()
+
+        def test():
+            try:
+                outcome.put(recording_audio_level(device))
+            except (OSError, RuntimeError, ValueError) as exc:
+                outcome.put(str(exc))
+
+        def show():
+            try:
+                self.write(outcome.get_nowait())
+            except queue.Empty:
+                self.win.after(100, show)
+
+        self.write("正在测试所选设备的音量。")
+        threading.Thread(target=test, daemon=True).start()
+        self.win.after(100, show)
+
     def values(self):
         data = {}
         for key, widget in self.vars.items():
@@ -863,6 +1172,8 @@ class ToolWindow(object):
                 data[key] = widget.get("1.0", "end").strip("\n")
             else:
                 data[key] = widget.get()
+        if getattr(self, "watermark_layers", None):
+            data["layers"] = json.dumps(self.watermark_layers, ensure_ascii=False)
         return data
 
     def outdir(self):
@@ -883,6 +1194,18 @@ class ToolWindow(object):
         job = Job(self.tool.id, self.values(), self.outdir(),
                   progress=lambda value, text: self.events.put(("progress", (value, text))),
                   cancel=self.cancel_event)
+        self.active_job = job
+        if job.tool == "screen-record" or (job.tool == "autocopy" and job.opt("watch-source")
+                                            and not job.flag("watch-preview")):
+            self.pause_button.configure(state="normal", text="暂停")
+        if job.tool == "screen-record" and sys.platform == "win32":
+            from officertools.recording_controls import PointerHighlight, start_hotkeys
+            self.record_hotkeys = start_hotkeys(job, self.events)
+            if job.flag("highlight-pointer"):
+                try:
+                    self.pointer_highlight = PointerHighlight(self.win)
+                except (OSError, tk.TclError) as exc:
+                    self.write("无法显示鼠标高亮：" + str(exc))
         def work():
             try:
                 self.events.put(("result", run(job)))
@@ -918,9 +1241,15 @@ class ToolWindow(object):
                 if data[1]:
                     self.write(data[1])
             elif kind == "error":
+                self.finish_task_controls()
                 self.restore_capture_windows()
                 self.write(data)
+            elif kind == "notice":
+                self.write(data)
+            elif kind == "toggle-pause":
+                self.toggle_pause()
             else:
+                self.finish_task_controls()
                 self.restore_capture_windows()
                 self.progress.configure(value=100)
                 self.write(data.message)
