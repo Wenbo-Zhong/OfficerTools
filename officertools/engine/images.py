@@ -271,46 +271,20 @@ def png_to_ico(job: Job) -> Result:
 
 
 def slideshow(job: Job) -> Result:
-    import json
-    from html import escape
-    title = job.opt("title") or "幻灯片"
-    files = job.files()
-    folder = job.outdir / "slides"
-    folder.mkdir(parents=True, exist_ok=True)
-    names = []
-    for i, path in enumerate(files, 1):
-        im = Image.open(path)
-        dest = folder / ("{:03d}.png".format(i))
-        im.save(dest)
-        names.append(dest.name)
-        im.close()
-    html = folder / "index.html"
-    music=""
-    if job.opt("music"):
-        import shutil
-        source=job.file("music")
-        dest=folder/("music"+source.suffix)
-        shutil.copy2(str(source),str(dest))
-        music='<audio id="music" src="{}" loop></audio>'.format(escape(dest.name))
-    items = ",".join('"{}"'.format(n) for n in names)
-    html.write_text(
-        """<!DOCTYPE html><meta charset="utf-8"><title>{title}</title>
-<style>html,body{{margin:0;background:#111;color:#eee;height:100%}}
-img{{max-width:100vw;max-height:100vh;object-fit:contain;display:block;margin:auto;animation:fade .7s}} @keyframes fade{{from{{opacity:.2}}to{{opacity:1}}}}
-nav{{position:fixed;bottom:12px;display:flex;gap:8px}}button{{padding:9px 16px;cursor:pointer}}
-body{{display:flex;align-items:center;justify-content:center;font-family:sans-serif}}</style>
-<body><img id="p">{music}<nav><button onclick="step(-1)">上一张</button><button onclick="toggle()" id="play">播放</button><button onclick="step(1)">下一张</button><button onclick="document.documentElement.requestFullscreen()">全屏</button></nav><script>
-const files=[{items}]; let i=0; const img=document.getElementById('p');
-let timer=null;
-function show(){{img.src=files[i];img.style.animation='none';void img.offsetWidth;img.style.animation='fade .7s';}}
-function step(n){{i=(i+n+files.length)%files.length;show();}}
-function toggle(){{const audio=document.getElementById('music');if(timer){{clearInterval(timer);timer=null;if(audio)audio.pause();}}else{{timer=setInterval(()=>step(1),{interval});if(audio)audio.play().catch(()=>{{}});}}document.getElementById('play').textContent=timer?'暂停':'播放';}}
-document.onkeydown=e=>{{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);if(e.code==='Space'){{e.preventDefault();toggle();}}}};
-show();
-</script></body>""".format(title=escape(title), items=items, music=music, interval=max(200,int(job.number("interval",4)*1000))),
-        encoding="utf-8",
-    )
-    return Result("幻灯片已生成，支持播放/暂停、循环、淡入、全屏和背景音乐。", [html])
+    if job.opt("format", "html") == "mp4":
+        return slideshow_video(job)
+    if job.opt("format") in ("exe", "scr"):
+        from .slideshow_native import export
+        return export(job)
+    if job.opt("format", "html") != "html":
+        raise ValueError("不支持的幻灯片导出格式。")
+    from .slideshow_html import export
+    return export(job)
+
+
+def slideshow_video(job: Job) -> Result:
+    from .slideshow_video import export
+    return export(job)
 
 
 def qrcode_tool(job: Job) -> Result:

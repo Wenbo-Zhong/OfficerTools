@@ -1,4 +1,4 @@
-"""Review similar photos and optionally send individual files to Windows Trash."""
+"""Review similar photos with reversible backup and optional Windows Trash."""
 import os
 from pathlib import Path
 import queue
@@ -8,8 +8,11 @@ from tkinter import messagebox, ttk
 
 from PIL import Image, ImageOps, ImageTk
 
-from officertools.engine.common import Job
+from officertools.backup_restore import open_restore_dialog
+from officertools.engine.common import Job, open_folder
+from officertools.engine.duplicate_cleanup import identity, quarantine_photo
 from officertools.engine.files import similar_photo_groups
+from officertools.engine.photo_match import matches, signature, structure_similarity
 
 
 def recycle_photo(path):
@@ -42,32 +45,73 @@ class PhotoReview:
         self.window.title("重复图片对比")
         self.window.geometry("980x630")
         self.cancel = threading.Event()
-        self.window.bind("<Destroy>", lambda event: self.cancel.set() if event.widget == self.window else None)
+        self.window.bind("<Destroy>", self.destroy, add="+")
+        self.after_id = None
         self.status = ttk.Label(self.window, text="正在查找相似图片…", padding=10)
         self.status.pack(fill="x")
+        self.scan_note = ttk.Label(self.window, padding=(10, 0))
+        self.scan_note.pack(fill="x")
         self.position = 0
         self.groups = []
+        self.records, self.signatures = {}, {}
+        self.threshold = options.get("threshold") or "6"
+        self.busy = False
+        self.backup = Path(output) / "重复图片备份"
+        source = Path(options.get("dir") or ".").resolve()
+        if self.backup.resolve() == source or source in self.backup.resolve().parents:
+            self.backup = source.parent / (source.name + "_重复图片备份")
+        actions = ttk.Frame(self.window, padding=8)
+        actions.pack(fill="x")
+        ttk.Button(actions, text="恢复备份", command=self.open_restore).pack(side="left", padx=4)
+        def open_backup():
+            self.backup.mkdir(parents=True, exist_ok=True)
+            open_folder(self.backup)
+        ttk.Button(actions, text="打开备份目录", command=open_backup).pack(side="left", padx=4)
         self.result = queue.Queue()
 
         def search():
             try:
                 job = Job("dup-photos", options, output, cancel=self.cancel)
-                self.result.put((list(similar_photo_groups(job)), None))
+                warnings = []
+                groups = list(similar_photo_groups(job, warnings))
+                records, signatures = {}, {}
+                for group in groups:
+                    for path in group:
+                        job.checkpoint()
+                        stamp = identity(path)
+                        signatures[path] = signature(path, job.checkpoint)
+                        if identity(path) != stamp:
+                            raise ValueError("扫描期间图片发生变化，请重新扫描：" + str(path))
+                        records[path] = stamp
+                self.result.put((groups, records, signatures, warnings, None))
             except Exception as exc:
-                self.result.put(([], str(exc)))
+                self.result.put(([], {}, {}, [], str(exc)))
 
         threading.Thread(target=search, daemon=True).start()
-        self.window.after(80, self.loaded)
+        self.after_id = self.window.after(80, self.loaded)
+
+    def destroy(self, event):
+        if event.widget == self.window:
+            self.cancel.set()
+            if self.after_id:
+                self.window.after_cancel(self.after_id)
+                self.after_id = None
 
     def loaded(self):
+        self.after_id = None
         try:
-            self.groups, error = self.result.get_nowait()
+            self.groups, self.records, self.signatures, warnings, error = self.result.get_nowait()
         except queue.Empty:
-            self.window.after(80, self.loaded)
+            self.after_id = self.window.after(80, self.loaded)
             return
+        if warnings:
+            self.scan_note.configure(text="有 {} 张图片未参与比较：{}".format(len(warnings), warnings[0]))
+            ttk.Button(self.window, text="查看未读取图片", command=lambda: messagebox.showinfo(
+                "未参与比较的图片", "\n".join(warnings), parent=self.window)).pack()
         if not self.groups:
             self.status.configure(text=error or "没有找到相似图片。")
             return
+        self.threshold = float(self.threshold)
         bar = ttk.Frame(self.window, padding=8)
         bar.pack(fill="x")
         for label, step in (("上一组", -1), ("下一组", 1)):
@@ -75,6 +119,7 @@ class PhotoReview:
         body = ttk.Frame(self.window)
         body.pack(fill="both", expand=True)
         self.panes = []
+        self.remove_buttons = []
         for column in range(2):
             pane = ttk.Frame(body, padding=8)
             pane.pack(side="left", fill="both", expand=True)
@@ -85,19 +130,28 @@ class PhotoReview:
             photo.pack(fill="both", expand=True)
             meta = ttk.Label(pane, wraplength=430)
             meta.pack(fill="x", pady=5)
+            button = ttk.Button(pane, text="移到可恢复备份", command=lambda side=column: self.move_to_backup(side))
+            button.pack(anchor="w")
+            self.remove_buttons.append(button)
             if os.name == "nt":
-                ttk.Button(pane, text="移入回收站", command=lambda side=column: self.recycle(side)).pack(anchor="w")
+                button = ttk.Button(pane, text="移入回收站", command=lambda side=column: self.recycle(side))
+                button.pack(anchor="w")
+                self.remove_buttons.append(button)
             self.panes.append((selector, photo, meta))
+        self.comparison = ttk.Label(self.window, padding=8)
+        self.comparison.pack(fill="x")
         self.show_group()
 
     def show_group(self, step=0):
+        if self.busy:
+            return
         self.position = min(max(0, self.position + step), len(self.groups) - 1)
         paths = self.groups[self.position]
         self.metrics = []
         for path in paths:
             try:
                 with Image.open(path) as image:
-                    size = image.size
+                    size = ImageOps.exif_transpose(image).size
                 info = path.stat()
                 self.metrics.append((size, info.st_size, info.st_mtime_ns))
             except OSError:
@@ -107,11 +161,16 @@ class PhotoReview:
         alternate = next((i for i in range(len(paths)) if i != recommended), recommended)
         self.status.configure(text="第 {} / {} 组 · {} 张图片 · 建议优先保留像素较高的版本".format(
             self.position + 1, len(self.groups), len(paths)))
+        for button in self.remove_buttons:
+            button.configure(state="normal" if len(paths) > 1 else "disabled")
+        # Set both selectors before previewing: the previous group's index may
+        # be out of range when this group has fewer members.
         for side, index in enumerate((recommended, alternate)):
             selector, _, _ = self.panes[side]
             selector.configure(values=["{} {}".format("建议保留 ·" if i == recommended else str(i+1) + " ·",
                                                        path.name) for i, path in enumerate(paths)])
             selector.current(index)
+        for side in range(2):
             self.preview(side)
 
     def preview(self, side):
@@ -122,7 +181,6 @@ class PhotoReview:
         path = self.groups[self.position][index]
         try:
             with Image.open(path) as image:
-                image.thumbnail((420, 370))
                 image = ImageOps.exif_transpose(image)
                 image.thumbnail((420, 370))
                 photo.image = ImageTk.PhotoImage(image.convert("RGBA"), master=self.window)
@@ -132,24 +190,93 @@ class PhotoReview:
         except OSError as exc:
             photo.configure(image="", text="无法预览")
             meta.configure(text=str(exc))
+        self.compare()
+
+    def compare(self):
+        paths = self.groups[self.position]
+        selected = [pane[0].current() for pane in self.panes]
+        if any(index < 0 or index >= len(paths) for index in selected):
+            return
+        if selected[0] == selected[1]:
+            self.comparison.configure(text="左右当前是同一张图片，请选择另一张进行对比。")
+            return
+        a, b = (self.signatures[paths[index]] for index in selected)
+        score = structure_similarity(a, b)
+        self.comparison.configure(text="结构相似度 {:.1f}% · 颜色、比例及各帧已校验 · 清理前请核对画面".format(score))
+
+    def selection_pair(self, side):
+        paths = self.groups[self.position]
+        index = self.panes[side][0].current()
+        if len(paths) < 2 or not 0 <= index < len(paths):
+            return None
+        other = self.panes[1-side][0].current()
+        if other == index or not 0 <= other < len(paths):
+            other = next(i for i in range(len(paths)) if i != index)
+        return index, paths[index], paths[other]
+
+    def check_pair(self, path, kept):
+        if identity(path) != self.records[path] or identity(kept) != self.records[kept]:
+            raise ValueError("文件已变化，请重新扫描后再处理。")
+        if not matches(signature(path), signature(kept), self.threshold):
+            raise ValueError("两张图片不再满足相似条件，请重新扫描。")
+
+    def move_to_backup(self, side):
+        if self.busy:
+            return
+        pair = self.selection_pair(side)
+        if pair is None:
+            return
+        index, path, kept = pair
+        if not messagebox.askyesno("移到可恢复备份", "移动：{}\n保留：{}\n\n备份目录：{}".format(
+                path, kept, self.backup), parent=self.window):
+            return
+        group = self.groups[self.position]
+        results = queue.Queue()
+        self.busy = True
+        self.status.configure(text="正在核验图片并移动到可恢复备份…")
+        for button in self.remove_buttons:
+            button.configure(state="disabled")
+        def action():
+            error = None
+            try:
+                quarantine_photo(path, kept, self.records[path], self.records[kept], self.backup, self.threshold)
+            except (OSError, ValueError) as exc:
+                error = str(exc)
+            results.put(error)
+        def finish():
+            self.after_id = None
+            try:
+                error = results.get_nowait()
+            except queue.Empty:
+                self.after_id = self.window.after(80, finish)
+                return
+            self.busy = False
+            if error:
+                messagebox.showerror("备份未完成", error, parent=self.window)
+            else:
+                group.pop(index)
+            self.show_group()
+        threading.Thread(target=action, daemon=True).start()
+        self.after_id = self.window.after(80, finish)
+
+    def open_restore(self):
+        return open_restore_dialog(self.window, self.backup, lambda: self.scan_note.configure(
+            text="恢复后请重新打开重复图片工具，重新扫描。"))
 
     def recycle(self, side):
-        paths = self.groups[self.position]
-        if len(paths) < 2:
+        if self.busy:
             return
-        index = self.panes[side][0].current()
-        if index < 0:
+        pair = self.selection_pair(side)
+        if pair is None:
             return
-        path = paths[index]
+        index, path, kept = pair
         if not messagebox.askyesno("移入回收站", "确认处理此图片？\n" + str(path), parent=self.window):
             return
         try:
-            current = path.stat()
-            if path.is_symlink() or (current.st_size, current.st_mtime_ns) != self.metrics[index][1:]:
-                raise OSError("文件已变化，请重新扫描后再处理。")
+            self.check_pair(path, kept)
             recycle_photo(path)
-        except OSError as exc:
+        except (OSError, ValueError) as exc:
             messagebox.showerror("移入回收站", str(exc), parent=self.window)
             return
-        paths.pop(index)
+        self.groups[self.position].pop(index)
         self.show_group()

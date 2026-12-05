@@ -44,6 +44,8 @@ def download(urls, name, digest):
             candidates.insert(0, "https://download-mirror.savannah.gnu.org/releases/freetype/" + filename)
         if "downloads.xiph.org/releases/" in url:
             candidates.insert(0, "https://ftp.osuosl.org/pub/xiph/releases/" + url.split("/releases/", 1)[1])
+        if url.startswith(("http://zlib.net/", "https://zlib.net/")) and "/fossils/" not in url:
+            candidates.insert(0, "https://zlib.net/fossils/" + url.rsplit("/", 1)[1])
     for url in candidates:
         try:
             url = url.replace("http://", "https://", 1)
@@ -64,7 +66,7 @@ def download(urls, name, digest):
 def dependency_files():
     binaries = {p.name.lower(): p for p in (PREFIX / "Library/bin").glob("*") if p.suffix.lower() in (".exe", ".dll")}
     selected = {}
-    queue = [binaries[name] for name in ("pdftoppm.exe", "ffmpeg.exe", "ffprobe.exe")]
+    queue = [binaries[name] for name in ("pdftoppm.exe", "ffmpeg.exe", "ffprobe.exe", "cjpeg.exe")]
     while queue:
         path = queue.pop()
         if path.name.lower() in selected:

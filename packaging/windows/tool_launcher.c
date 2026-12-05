@@ -18,6 +18,15 @@ static void append(wchar_t **destination, const wchar_t *text) {
     **destination = 0;
 }
 
+static HANDLE forwarded_standard(DWORD kind) {
+    HANDLE source = GetStdHandle(kind), copy = NULL;
+    if (source && source != INVALID_HANDLE_VALUE) {
+        HANDLE owner = GetCurrentProcess();
+        DuplicateHandle(owner, source, owner, &copy, 0, TRUE, DUPLICATE_SAME_ACCESS);
+    }
+    return copy;
+}
+
 static DWORD launch(void) {
     HANDLE heap = GetProcessHeap();
     wchar_t *buffer = HeapAlloc(heap, HEAP_ZERO_MEMORY, 3 * 32768 * sizeof(wchar_t));
@@ -62,7 +71,14 @@ static DWORD launch(void) {
     for (unsigned int i = 0; i < sizeof(startup); ++i) zero[i] = 0;
     PROCESS_INFORMATION process;
     startup.cb = sizeof(startup);
-    BOOL started = CreateProcessW(path, command, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &process);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdInput = forwarded_standard(STD_INPUT_HANDLE);
+    startup.hStdOutput = forwarded_standard(STD_OUTPUT_HANDLE);
+    startup.hStdError = forwarded_standard(STD_ERROR_HANDLE);
+    BOOL started = CreateProcessW(path, command, NULL, NULL, TRUE, 0, NULL, NULL, &startup, &process);
+    if (startup.hStdInput) CloseHandle(startup.hStdInput);
+    if (startup.hStdOutput) CloseHandle(startup.hStdOutput);
+    if (startup.hStdError) CloseHandle(startup.hStdError);
     HeapFree(heap, 0, buffer);
     if (!started) {
         MessageBoxW(NULL, L"无法启动办公工具箱主程序。请重新解压完整发布包后重试。", L"OfficerTools", MB_OK | MB_ICONERROR);

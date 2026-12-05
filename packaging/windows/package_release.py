@@ -45,13 +45,18 @@ def assemble():
         raise RuntimeError("Run prepare_vendor.py successfully before assembling a release")
     for name in ("vendor", "sources", "licenses"):
         shutil.copytree(str(STAGE / name), str(TARGET / name), dirs_exist_ok=True)
+    player = ROOT / ".toolchain/slideshow/player.exe"
+    if not player.is_file() or not (player.parent / "source.zip").is_file():
+        raise RuntimeError("Run packaging/prepare_slideshow.py before assembling a release")
+    shutil.copytree(player.parent, TARGET / "vendor/slideshow", dirs_exist_ok=True)
     python_sources=ROOT / ".toolchain/python-sources"
     if not (python_sources / "python-source-components.json").is_file():
         raise RuntimeError("Run prepare_python_sources.py before packaging")
     shutil.copytree(str(python_sources),str(TARGET / "sources/python-packages"),dirs_exist_ok=True)
     ocr_stage=ROOT/".toolchain/release-ocr"
     ocr_lock=ROOT/"packaging/windows/ocr-lock.json"
-    if not (ocr_stage/"READY").is_file() or (ocr_stage/"READY").read_text()!=hashlib.sha256(ocr_lock.read_bytes()).hexdigest():
+    model_lock=ROOT/"packaging/macos/ocr-model-lock.json"
+    if not (ocr_stage/"READY").is_file() or (ocr_stage/"READY").read_text()!=hashlib.sha256(ocr_lock.read_bytes()+model_lock.read_bytes()).hexdigest():
         raise RuntimeError("Run prepare_ocr.py before assembling the release")
     for name in ("vendor","sources","licenses"):
         shutil.copytree(str(ocr_stage/name),str(TARGET/name),dirs_exist_ok=True)
@@ -70,22 +75,24 @@ def assemble():
     for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(str(ROOT / name), str(TARGET / name))
     # The current working sources, including uncommitted changes, accompany the binary.
-    files = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=str(ROOT)).decode("utf-8").split("\0")
-    with zipfile.ZipFile(str(TARGET / "sources/OfficerTools-source.zip"), "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in sorted(set(files)):
-            if name and (ROOT / name).is_file():
-                archive.write(str(ROOT / name), "OfficerTools/" + name)
+    subprocess.run([sys.executable, str(ROOT/"packaging/prepare_source_archive.py"), str(TARGET)], check=True)
     # Preserve notices for Python packages used by the frozen runtime, including
     # the PyInstaller bootloader's GPL exception. Build-only notices may also appear.
     for dist in importlib.metadata.distributions():
         label = dist.metadata["Name"] + "-" + dist.version
         for relative in dist.files or []:
-            if any(token in relative.name.lower() for token in ("license", "copying", "notice")):
+            if any(token in relative.name.lower() for token in ("license", "licence", "copying", "notice")):
                 path = Path(dist.locate_file(relative))
                 if path.is_file():
                     dest = TARGET / "licenses/python-packages" / label / str(relative).replace("../", "")
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(str(path), str(dest))
+    clipper_license = TARGET / "licenses/python-packages/pyclipper-1.4.0/Boost-1.0.txt"
+    clipper_license.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "packaging/licenses/Boost-1.0.txt", clipper_license)
+    jpeg_notice = TARGET / "licenses/jpeg-6b/README"
+    jpeg_notice.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROOT / "packaging/licenses/jpeg-6b/README", jpeg_notice)
     python_license = Path(sys.base_prefix) / "LICENSE.txt"
     if python_license.exists():
         shutil.copy2(str(python_license), str(TARGET / "licenses/Python-LICENSE.txt"))
@@ -96,9 +103,9 @@ def assemble():
     (TARGET / "sources/README.txt").write_text(
         "OfficerTools: AGPL-3.0-or-later; complete current application sources are in OfficerTools-source.zip.\n"
         "Ghostscript: upstream 10.08.0 source archive, unmodified official Windows binary.\n"
-        "Tesseract OCR and its dependencies: ocr/; English and Simplified Chinese model details: ocr/MODELS.json.\n"
+        "Tesseract OCR and its dependencies: ocr/; English, Simplified Chinese and orientation model details: ocr/MODELS.json.\n"
         "llama.cpp: llama.cpp/; Qwen weights and vision projector: ../models/Qwen3.5-2B/, exact revisions/hashes: ../components-llama.json.\n"
-        "PyMuPDF (including its matching MuPDF source), python-docx, reportlab, pdf417gen and their added dependencies: python-packages/.\n"
+        "PyMuPDF (including its matching MuPDF source), python-docx, python-pptx, openpyxl, reportlab, pdf417gen, pyzipper, pycryptodomex, pyclipper, fonttools and their added dependencies: python-packages/.\n"
         "FFmpeg, Poppler and their bundled libraries: matching upstream source archives are in this folder.\n"
         "Exact package versions, source URLs and SHA256 digests are in ../components.json.\n"
         "Conda-forge build recipes, patches and compiler/build dependency metadata are preserved under\n"

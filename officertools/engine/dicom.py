@@ -1,64 +1,153 @@
-"""Uncompressed DICOM rendering, without loading NumPy or an OCR engine."""
-import struct
-from PIL import Image, ImageOps
+"""DICOM native frame rendering; PNG does not require NumPy."""
+import math
+
 import pydicom
+from PIL import Image
+from pydicom.errors import InvalidDicomError
+from pydicom.uid import ExplicitVRBigEndian, ExplicitVRLittleEndian, ImplicitVRLittleEndian
 from .common import Result, safe_stem
+from .dicom_display import color_image, grayscale, palette
+from .dicom_pixels import native_frames, parameters, pixel_key, stored_values
 
 
 def convert(job):
-    ds=pydicom.dcmread(str(job.file()))
-    if ds.file_meta.TransferSyntaxUID.is_compressed:
-        raise RuntimeError("此 DICOM 使用压缩像素，当前支持未压缩灰度和 RGB；请先导出未压缩影像。")
-    rows,cols=int(ds.Rows),int(ds.Columns)
-    bits=int(ds.BitsAllocated)
-    samples=int(ds.SamplesPerPixel)
-    count=int(getattr(ds,"NumberOfFrames",1))
-    if bits not in (8,16) or samples not in (1,3):
-        raise RuntimeError("支持 8/16 位灰度及 8 位 RGB DICOM。")
-    raw=ds.PixelData
-    size=rows*cols*samples*bits//8
-    if len(raw)<size*count:
-        raise RuntimeError("DICOM 像素数据不完整。")
-    outputs=[]
-    for n in range(count):
+    try:
+        ds = pydicom.dcmread(str(job.file()))
+    except InvalidDicomError:
+        # A raw DICOM dataset can legitimately omit the Part 10 file header.
+        # Validate its pixel module before accepting the detected encoding.
+        ds = pydicom.dcmread(str(job.file()), force=True)
+    warnings = []
+    if job.flag("acr-nema"):
+        from .dicom_legacy import prepare
+        warnings.extend(prepare(ds))
+    rows, cols, bits, samples, count = parameters(ds)
+    scale = job.number("scale", 100)
+    if not math.isfinite(scale) or scale <= 0:
+        raise ValueError("DICOM 缩放比例必须是大于 0 的有限百分数。")
+    dimensions = (cols * (scale / 100), rows * (scale / 100))
+    if any(not math.isfinite(value) or value > 65535 for value in dimensions):
+        raise ValueError("DICOM 缩放后的边长超过 65,535 像素，请降低缩放比例。")
+    size = tuple(max(1, int(value + .5)) for value in dimensions)
+    profile = job.opt("display-profile", "standard")
+    if profile not in ("standard", "original-gray"):
+        raise ValueError("DICOM 显示兼容方式无效。")
+    output_format = job.opt("fmt", "png")
+    if output_format not in ("png", "jpeg"):
+        raise ValueError("DICOM 输出格式请选择 png 或 jpeg。")
+    quality = 80
+    if output_format == "jpeg":
+        try:
+            value = job.number("jpeg-quality", 80)
+        except ValueError as error:
+            raise ValueError("JPEG 质量须为 5～95 的整数。") from error
+        if not math.isfinite(value) or not value.is_integer() or not 5 <= value <= 95:
+            raise ValueError("JPEG 质量须为 5～95 的整数。")
+        quality = int(value)
+    method = job.opt("scale-filter", "lanczos")
+    filters = {"nearest": Image.Resampling.NEAREST, "bilinear": Image.Resampling.BILINEAR,
+               "bicubic": Image.Resampling.BICUBIC, "lanczos": Image.Resampling.LANCZOS}
+    if method not in filters:
+        raise ValueError("DICOM 缩放插值方式无效。")
+    if "TransferSyntaxUID" not in ds.file_meta:
+        if ds[pixel_key(ds)].is_undefined_length:
+            raise ValueError("DICOM 缺少压缩传输语法，无法确定解码方式。")
+        ds.file_meta.TransferSyntaxUID = (ImplicitVRLittleEndian if ds.is_implicit_VR else
+                                          ExplicitVRLittleEndian if ds.is_little_endian else ExplicitVRBigEndian)
+    compressed = ds.file_meta.TransferSyntaxUID.is_compressed
+    if profile == "original-gray":
+        from . import dicom_original
+        original_intercept = dicom_original.validate(ds, job)
+        size = dicom_original.dimensions(cols, rows, scale)
+    if size[0] * size[1] > 100_000_000:
+        raise ValueError("DICOM 缩放后的图片超过一亿像素，请降低缩放比例。")
+    if output_format == "jpeg" and max(size) > 65500:
+        raise ValueError("JPEG 边长不能超过 65,500 像素，请降低缩放比例或改选 PNG。")
+    word_order = job.opt("big-endian-32", "ow")
+    if word_order not in ("ow", "integer"):
+        raise ValueError("DICOM 32 位大端像素排列请选择 ow（标准字序）或 integer（整型兼容）。")
+    if pixel_key(ds) != "PixelData" and (compressed or ds[pixel_key(ds)].is_undefined_length):
+        raise ValueError("DICOM 浮点像素不支持封装压缩传输语法。")
+    if compressed:
+        from .dicom_decode import decoded_frames
+        frames = decoded_frames(ds, job)
+    else:
+        frames = native_frames(ds, word_order)
+        if bits == 32 and not ds.is_little_endian and pixel_key(ds) == "PixelData" and word_order == "integer":
+            warnings.append("32 位大端整数像素使用明确选择的整型兼容排列；未采用标准 OW 的低位字在前规则。")
+        if bits == 32 and pixel_key(ds) == "PixelData" and ds["PixelData"].VR == "OB":
+            warnings.append("原生 32 位整数像素使用非标准 OB 编码，按整型容器排列读取；标准文件应使用 OW。")
+    overlays, color = [], None
+    if job.flag("show-overlays"):
+        from .dicom_overlay import origin_override, overlay_color, planes
+        origin = origin_override(job.opt("overlay-origin", ""))
+        overlays = planes(ds, origin, word_order)
+        color = overlay_color(job.opt("overlay-color", "#FFFF00"))
+        if origin is not None:
+            warnings.append("全部覆盖层使用手动指定原点：行 {}，列 {}；未采用文件原点。".format(*origin))
+        outside = [plane["group"] for plane in overlays
+                   if plane["x"] >= cols or plane["y"] >= rows
+                   or plane["x"] + plane["columns"] <= 0 or plane["y"] + plane["rows"] <= 0]
+        if outside:
+            warnings.append("覆盖层 {} 按所用原点位于影像外，没有可显示的交集；请核对文件原点。".format("、".join(outside)))
+    outputs, supplemental_frames = [], 0
+    for n, (data, planar, photometric) in enumerate(frames):
         job.checkpoint(n*100/count,"第 {} / {} 帧".format(n+1,count))
-        data=raw[n*size:(n+1)*size]
-        if samples==3:
-            if bits!=8: raise RuntimeError("彩色影像目前支持 8 位通道。")
-            if int(getattr(ds,"PlanarConfiguration",0))==1:
-                plane=rows*cols
-                image=Image.merge("RGB",[Image.frombytes("L",(cols,rows),data[i*plane:(i+1)*plane]) for i in range(3)])
-            else:
-                mode="YCbCr" if str(ds.PhotometricInterpretation)=="YBR_FULL" else "RGB"
-                if str(ds.PhotometricInterpretation) not in ("RGB","YBR_FULL"):
-                    raise RuntimeError("暂不支持此彩色像素排列："+str(ds.PhotometricInterpretation))
-                image=Image.frombytes(mode,(cols,rows),data).convert("RGB")
+        from .dicom_supplemental import pixel_presentation, render as supplemental
+        presentation = pixel_presentation(ds, n)
+        values = stored_values(ds, data, compressed)
+        if len(values) != rows * cols * samples:
+            raise ValueError("DICOM 解码后的像素数量与行列、通道数不符。")
+        if profile == "original-gray":
+            image = dicom_original.grayscale(ds, data, (cols, rows), job, original_intercept)
+        elif presentation == "COLOR":
+            image = supplemental(ds, values, photometric, (cols, rows), job, n, warnings)
+            supplemental_frames += 1
+        elif samples==3:
+            image = color_image(ds, values, planar, photometric, (cols, rows))
+        elif photometric == "PALETTE COLOR":
+            image = palette(ds, values, (cols, rows))
         else:
-            signed=bool(ds.PixelRepresentation)
-            stored=int(ds.BitsStored)
-            mask=(1<<stored)-1
-            sign=1<<(stored-1)
-            fmt=("<" if ds.is_little_endian else ">")+("B" if bits==8 else "H")
-            slope=float(getattr(ds,"RescaleSlope",1))
-            intercept=float(getattr(ds,"RescaleIntercept",0))
-            values=[]
-            for value, in struct.iter_unpack(fmt,data):
-                value &= mask
-                if signed and value & sign: value-=1<<stored
-                values.append(value*slope+intercept)
-            def first(value):
-                return float(value[0] if isinstance(value,(list,tuple,pydicom.multival.MultiValue)) else value)
-            width=job.number("window-width",0) or first(getattr(ds,"WindowWidth",0))
-            center=job.number("window-center",0) if job.number("window-width",0) else first(getattr(ds,"WindowCenter",0))
-            if width>1:
-                lo=center-.5-(width-1)/2
-                span=width-1
-            else:
-                lo=min(values);span=max(1,max(values)-lo)
-            pixels=bytes(max(0,min(255,round((value-lo)*255/span))) for value in values)
-            image=Image.frombytes("L",(cols,rows),pixels)
-            if str(ds.PhotometricInterpretation)=="MONOCHROME1": image=ImageOps.invert(image)
-        dest=job.outdir/(safe_stem(job.file())+"_{:03d}.png".format(n+1))
-        image.save(dest)
+            image = grayscale(ds, values, photometric, (cols, rows), job, n, warnings)
+        if overlays:
+            from .dicom_overlay import apply
+            image = apply(image, overlays, n, color)
+        if image.size != size:
+            image = (dicom_original.resize(image, size, job) if profile == "original-gray"
+                     else image.resize(size, filters[method]))
+        extension = "jpg" if output_format == "jpeg" else "png"
+        dest = job.outdir / (safe_stem(job.file()) + "_{:03d}.".format(n + 1) + extension)
+        if output_format == "jpeg" and profile == "original-gray":
+            try:
+                from .dicom_original_jpeg import encode
+            except ImportError as error:
+                raise ValueError("原版 JPEG 输出需要 NumPy，请使用包含此组件的完整包。") from error
+            dest.write_bytes(encode(image, job, quality))
+        elif output_format == "jpeg":
+            image.save(dest, format="JPEG", quality=quality, subsampling=2)
+        else:
+            image.save(dest)
         outputs.append(dest)
-    return Result("已导出 {} 帧，应用了窗宽窗位与灰度反转（如适用）。".format(count),outputs)
+    if len(outputs) != count:
+        raise ValueError("DICOM 帧数据不完整：声明 {} 帧，实际 {} 帧。".format(count, len(outputs)))
+    label = "JPEG（质量 {}）".format(quality) if output_format == "jpeg" else "PNG"
+    message = "已导出 {} 帧 8 位 {}，按所选预设应用模态/显示查找表、窗宽窗位或调色板（如适用）。".format(count, label)
+    if profile == "original-gray":
+        message = ("已导出 {} 帧 8 位 {}，使用原版灰度兼容的整数窗口与 10 位定点截断；"
+                   "范围统计包含填充值，缩放采用原版 15 位定点取样及边界规则。").format(count, label)
+        if output_format == "jpeg":
+            message += " JPEG 使用已核实的原版灰度编码与量化取整。"
+    if supplemental_frames:
+        message += " {} 帧按补充调色板分流：灰度值应用显示设置，彩色索引直接查表。".format(supplemental_frames)
+    if job.flag("show-overlays"):
+        separate = sum(plane["storage"] == "separate" for plane in overlays)
+        embedded = len(overlays) - separate
+        message += " 已读取 {} 个独立覆盖层".format(separate)
+        if embedded:
+            message += "、{} 个嵌入覆盖层".format(embedded)
+        message += "，按原点和帧号叠加可见交集，颜色使用所选设置。"
+    if scale != 100:
+        message += " 缩放 {:g}%，每帧输出 {}×{} 像素。".format(scale, *size)
+    if warnings:
+        message += "\n" + "\n".join(warnings)
+    return Result(message, outputs)

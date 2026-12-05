@@ -83,7 +83,7 @@ class VlmTests(unittest.TestCase):
 
     def test_qwen_rejects_unreliable_word_position_exports(self):
         with self.assertRaisesRegex(RuntimeError,"逐字坐标"):
-            ocr.recognize(self.job(output="tsv"),[],self.root,selected="qwen")
+            ocr.recognize(self.job(output="tsv", **{"qwen-layer": "approximate"}),[],self.root,selected="qwen")
 
 
 if __name__=="__main__":unittest.main()

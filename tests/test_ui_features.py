@@ -80,5 +80,470 @@ class FeatureUiTests(unittest.TestCase):
         self.assertEqual(float(host.progress["value"]),100)
         host.win.destroy()
 
+    def test_dicom_window_preset_executes_from_tool_window(self):
+        import pydicom
+        path = Path(self.temp.name) / "windows.dcm"
+        ds = pydicom.dcmread(Path(pydicom.__file__).parent / "data/test_files/MR_small.dcm")
+        ds.WindowWidth, ds.WindowCenter = [1, 4096], [0, 2048]
+        ds.save_as(path)
+        host = self.window("dicom-preview")
+        host.vars["file"].set(str(path))
+        host.vars["voi-mode"].set("window")
+        host.vars["voi-preset"].set("2")
+        host.execute()
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            self.root.update()
+            if not host.worker.is_alive() and host.events.empty():
+                break
+            time.sleep(.01)
+        self.assertIn("已导出 1 帧", host.log.get("1.0", "end"))
+        images = list(host.outdir().glob("*.png"))
+        self.assertEqual(len(images), 1)
+        with Image.open(images[0]) as image:
+            self.assertGreater(len(set(image.getdata())), 100)
+        host.win.destroy()
+
+    def test_qwen_line_mode_executes_from_ocr_window_and_retains_reference(self):
+        import json
+        import os
+        from PIL import ImageDraw
+        from officertools.engine import vlm
+        from officertools.engine.pdf import _cjk_font
+        stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
+                                    str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
+        path = Path(self.temp.name)/"lines.png"
+        canvas = Image.new("RGB", (700, 220), "white")
+        draw = ImageDraw.Draw(canvas)
+        for y, text in [(25, "FIRST LINE 123"), (120, "SECOND LINE 456")]:
+            draw.text((30, y), text, font=_cjk_font(36), fill="black")
+        canvas.save(path)
+        host = self.window("ocr-image")
+        self.assertEqual(host.vars["qwen-transcription"].get(), "page")
+        for key, value in {"files": str(path), "engine": "qwen", "lang": "auto",
+                           "layout-lang": "eng", "psm": "6", "output": "text",
+                           "qwen-transcription": "lines"}.items():
+            host.vars[key].set(value)
+        with patch("officertools.engine.common.application_root", return_value=stage), \
+                patch.object(vlm, "model_files"), \
+                patch.object(vlm, "Recognizer") as recognizer:
+            recognizer.return_value.__enter__.return_value.transcribe.side_effect = [
+                "FIRST LINE 123\nSECOND LINE 456\nPAGE ONLY", "FIRST LINE 123", "SECOND LINE 456"]
+            host.execute()
+            deadline = time.monotonic()+20
+            while time.monotonic() < deadline:
+                self.root.update()
+                if not host.worker.is_alive() and host.events.empty():
+                    break
+                time.sleep(.01)
+            self.assertFalse(host.worker.is_alive())
+        self.assertIn("整页参考正文", host.log.get("1.0", "end"))
+        report = json.loads(next(host.outdir().glob("*.recognition.json")).read_text("utf-8"))
+        self.assertIn("PAGE ONLY", report["page_transcript"])
+        self.assertEqual(len(report["lines"]), 2)
+        host.win.destroy()
+
+    def test_dicom_overlay_can_be_enabled_and_colored_from_tool_window(self):
+        import pydicom
+        path = Path(self.temp.name) / "overlay.dcm"
+        ds = pydicom.dcmread(Path(pydicom.__file__).parent / "data/test_files/MR_small.dcm")
+        for element, vr, value in (
+            (0x0010, "US", 2), (0x0011, "US", 2), (0x0040, "CS", "G"),
+            (0x0050, "SS", [2, 2]), (0x0100, "US", 1), (0x0102, "US", 0),
+            (0x3000, "OW", b"\x0f\0"),
+        ):
+            ds.add_new((0x6000, element), vr, value)
+        ds.save_as(path)
+        host = self.window("dicom-preview")
+        host.vars["file"].set(str(path))
+        host.vars["show-overlays"].set(True)
+        host.vars["overlay-color"].set("#FF0000")
+        host.vars["scale"].set("200")
+        host.vars["scale-filter"].set("nearest")
+        host.execute()
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            self.root.update()
+            if not host.worker.is_alive() and host.events.empty():
+                break
+            time.sleep(.01)
+        self.assertIn("1 个独立覆盖层", host.log.get("1.0", "end"))
+        output = next(host.outdir().glob("*.png"))
+        with Image.open(output) as image:
+            self.assertEqual(image.size, (int(ds.Columns) * 2, int(ds.Rows) * 2))
+            self.assertEqual(image.getpixel((2, 2)), (255, 0, 0))
+            self.assertEqual(image.getpixel((5, 5)), (255, 0, 0))
+            self.assertNotEqual(image.getpixel((0, 0)), (255, 0, 0))
+        host.win.destroy()
+
+    def test_import_file_list_updates_queue_and_preserves_it_on_bad_input(self):
+        root = Path(self.temp.name)
+        paths = [root / name for name in ("first.dcm", "中文 空格.dcm")]
+        for path in paths:
+            path.write_bytes(b"fixture")
+        source = root / "list.txt"
+        source.write_text("\n".join([path.name for path in paths] + [paths[0].name]), encoding="utf-8")
+        host = self.window("dicom-preview")
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(source)):
+            host.import_file_list(host.vars["file"])
+        self.assertEqual(host.vars["file"].get().split("|"), [str(path.resolve()) for path in paths])
+        self.assertIn("添加 2 个文件，忽略 1 个重复路径", host.log.get("1.0", "end"))
+        previous = host.vars["file"].get()
+        source.write_text(paths[0].name + "\nmissing.dcm", encoding="utf-8")
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(source)), \
+                patch.object(ui.messagebox, "showerror") as error:
+            host.import_file_list(host.vars["file"])
+            error.assert_called_once()
+        self.assertEqual(host.vars["file"].get(), previous)
+        self.assertIn("第 2 行", host.log.get("1.0", "end"))
+        host.win.destroy()
+
+    def test_acr_embedded_overlay_and_manual_origin_execute_from_tool_window(self):
+        import struct
+        import pydicom
+
+        path = Path(self.temp.name) / "legacy-overlay.dcm"
+        ds = pydicom.dcmread(Path(pydicom.__file__).parent / "data/test_files/MR_small.dcm")
+        ds.RecognitionCode = "ACR-NEMA 1.0"
+        ds.Rows, ds.Columns, ds.BitsAllocated, ds.BitsStored = 2, 2, 16, 12
+        ds.HighBit, ds.PixelRepresentation = 11, 0
+        del ds.SamplesPerPixel
+        del ds.PhotometricInterpretation
+        ds.PixelData = struct.pack("<4H", 4096, 1, 2, 4099)
+        ds["PixelData"].VR = "OW"
+        for element, vr, value in (
+            (0x0010, "US", 2), (0x0011, "US", 2), (0x0040, "CS", "G"),
+            (0x0050, "SS", [23601, 8241]), (0x0100, "US", 16), (0x0102, "US", 12),
+        ):
+            ds.add_new((0x6000, element), vr, value)
+        ds.save_as(path)
+        original = path.read_bytes()
+        host = self.window("dicom-preview")
+        self.assertEqual(host.vars["acr-nema"].get(), "0")
+        self.assertEqual(host.vars["show-overlays"].get(), "0")
+        host.vars["file"].set(str(path))
+        host.vars["acr-nema"].set(True)
+        host.vars["show-overlays"].set(True)
+        host.vars["overlay-origin"].set("1,1")
+        host.vars["overlay-color"].set("#00FF00")
+        host.execute()
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            self.root.update()
+            if not host.worker.is_alive() and host.events.empty():
+                break
+            time.sleep(.01)
+        self.assertIn("1 个嵌入覆盖层", host.log.get("1.0", "end"))
+        self.assertIn("手动指定原点", host.log.get("1.0", "end"))
+        with Image.open(next(host.outdir().glob("*.png"))) as image:
+            self.assertEqual(image.getpixel((0, 0)), (0, 255, 0))
+            self.assertEqual(image.getpixel((1, 1)), (0, 255, 0))
+        self.assertEqual(path.read_bytes(), original)
+        host.win.destroy()
+
+    def test_slideshow_project_restores_order_and_export_settings(self):
+        host = self.window("slideshow")
+        root = Path(self.temp.name)
+        paths = [root / name for name in ("second.png", "first.png")]
+        for index, path in enumerate(paths):
+            Image.new("RGB", (80, 60), ("red", "blue")[index]).save(path)
+        host.vars["files"].set("|".join(str(path) for path in paths))
+        host.vars["interval"].set("2.5")
+        host.vars["format"].set("scr")
+        host.vars["transition"].set("wipe-left")
+        host.vars["transition-duration"].set("0.4")
+        project = root / "slides.json"
+        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+            host.slideshow_project(save=True)
+        import json
+        data = json.loads(project.read_text())
+        self.assertEqual(data["files"], ["second.png", "first.png"])
+        host.vars["files"].set("")
+        host.vars["format"].set("html")
+        host.vars["transition"].set("cut")
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        self.assertEqual(host.vars["files"].get(), "|".join(str(path.resolve()) for path in paths))
+        self.assertEqual(host.vars["format"].get(), "scr")
+        self.assertEqual(host.vars["interval"].get(), "2.5")
+        self.assertEqual(host.vars["transition"].get(), "wipe-left")
+        self.assertEqual(host.vars["transition-duration"].get(), "0.4")
+        paths[1].unlink()
+        before = host.values()
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)), \
+             patch.object(ui.messagebox, "showerror") as error:
+            host.slideshow_project()
+        self.assertIn("素材不存在", error.call_args.args[1])
+        self.assertEqual(host.values(), before)
+        host.win.destroy()
+
+    def test_slideshow_per_picture_apply_all_and_queue_reorder(self):
+        import json
+        from officertools.engine.slideshow_effects import EFFECT_LABELS, EFFECTS, slides
+        from officertools.engine.common import Job
+        host = self.window("slideshow")
+        root = Path(self.temp.name)
+        paths = [root / name for name in ("one.png", "two.png")]
+        for path in paths:
+            Image.new("RGB", (80, 60), "red").save(path)
+        host.vars["files"].set("|".join(map(str, paths)))
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.vars["interval"].set("2")
+        editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index("slide-down")])
+        editor.vars["transition-duration"].set(".4")
+        editor.apply()
+        self.assertEqual(len(json.loads(host.vars["slide-settings"].get())), 1)
+        host.vars["files"].set("|".join(map(str, reversed(paths))))
+        actual = slides(Job("slideshow", host.values(), host.outdir()))
+        self.assertEqual([item["effect"] for item in actual], ["fade", "slide-down"])
+        editor.apply(True)
+        self.assertEqual(len(json.loads(host.vars["slide-settings"].get())), 2)
+        self.assertEqual([item["effect"] for item in slides(Job("slideshow", host.values(), host.outdir()))],
+                         ["slide-down", "slide-down"])
+        editor.reset()
+        self.assertEqual(json.loads(host.vars["slide-settings"].get()), [])
+        host.win.destroy()
+
+    def test_slideshow_layout_preview_apply_and_project_restore(self):
+        host = self.window("slideshow")
+        root = Path(self.temp.name)
+        for name in ("slide.png", "background.png"):
+            Image.new("RGB", (80, 60), "red").save(root / name)
+        host.vars["files"].set(str(root / "slide.png"))
+        host.slideshow_layout()
+        editor = host.slideshow_layout_editor
+        editor.vars["background-image"].set(str(root / "background.png"))
+        editor.vars["background-color"].set("#234567")
+        editor.vars["border-width"].set("8")
+        editor.vars["image-aspect"].set("0")
+        editor.render()
+        self.assertIn("1920×1080", editor.status.get())
+        self.assertTrue(editor.preview.cget("image"))
+        editor.apply()
+        self.assertEqual(host.vars["border-width"].get(), "8")
+        project = root / "layout.json"
+        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+            host.slideshow_project(save=True)
+        host.vars["background-image"].set("")
+        host.vars["image-aspect"].set("1")
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        self.assertEqual(host.vars["background-image"].get(), str((root / "background.png").resolve()))
+        self.assertEqual(host.vars["image-aspect"].get(), "0")
+        host.win.destroy()
+
+    def test_slideshow_compression_preview_cancel_apply_and_project(self):
+        import json
+        host = self.window("slideshow")
+        source = Path(self.temp.name) / "photo.png"
+        Image.new("RGBA", (400, 200), (255, 0, 0, 128)).save(source)
+        host.vars["files"].set(str(source))
+        host.vars["image-edits"].set(json.dumps([{"file": str(source), "operations": [
+            {"kind": "crop", "box": [0, 0, 200, 200]}]}]))
+        host.slideshow_compression()
+        editor = host.slideshow_compression_editor
+        editor.vars["image-compress"].set("1")
+        editor.vars["image-preset"].set("custom")
+        editor.vars["image-max-width"].set("100")
+        editor.vars["image-max-height"].set("80")
+        editor.render()
+        self.assertIn("200×200 → 80×80", editor.status.get())
+        self.assertTrue(editor.preview.cget("image"))
+        editor.close()
+        self.assertEqual(host.vars["image-compress"].get(), "0")
+        host.slideshow_compression()
+        editor = host.slideshow_compression_editor
+        editor.vars["image-compress"].set("1")
+        editor.vars["image-preset"].set("custom")
+        editor.vars["image-max-width"].set("100")
+        editor.vars["image-max-height"].set("80")
+        editor.apply()
+        self.assertEqual(host.vars["image-max-height"].get(), "80")
+        host.vars["image-scale"].set("0")
+        host.slideshow_layout()
+        editor = host.slideshow_layout_editor
+        editor.render()
+        self.assertIn("80×80", editor.status.get())
+        editor.close()
+        project = Path(self.temp.name) / "compressed.json"
+        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+            host.slideshow_project(save=True)
+        host.vars["image-compress"].set("0")
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        self.assertEqual(host.vars["image-compress"].get(), "1")
+        self.assertEqual(host.vars["image-max-height"].get(), "80")
+        data = json.loads(project.read_text())
+        data["settings"] = {}
+        data["version"] = 4
+        project.write_text(json.dumps(data))
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        self.assertEqual(host.vars["image-compress"].get(), "0")
+        host.win.destroy()
+
+    def test_slideshow_transition_preview_scrub_replay_and_cancel_on_close(self):
+        from officertools.engine.slideshow_effects import EFFECTS, EFFECT_LABELS
+        host = self.window("slideshow")
+        paths = [Path(self.temp.name) / (color + ".png") for color in ("red", "blue")]
+        for color, path in zip(("red", "blue"), paths):
+            Image.new("RGB", (160, 90), color).save(path)
+        host.vars["files"].set("|".join(map(str, paths)))
+        host.vars["width"].set("160")
+        host.vars["height"].set("90")
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.listing.selection_clear(0, "end")
+        editor.listing.selection_set(1)
+        editor.select()
+        editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index("close-horizontal")])
+        editor.vars["transition-duration"].set(".1")
+        editor.scrub(50)
+        self.assertEqual(editor.rendered.getpixel((80, 45)), (255, 0, 0))
+        self.assertEqual(editor.rendered.getpixel((10, 45)), (0, 0, 255))
+        self.assertIsNone(editor.preview_after)
+        editor.play_preview()
+        deadline = time.monotonic() + 2
+        while editor.preview_after and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.01)
+        self.assertEqual(editor.progress.get(), 100)
+        self.assertEqual(editor.rendered.getpixel((80, 45)), (0, 0, 255))
+        editor.play_preview()
+        editor.close()
+        self.assertIsNone(editor.preview_after)
+        host.win.destroy()
+
+    def test_slideshow_picture_crop_batch_undo_and_portable_restore(self):
+        import json
+        from types import SimpleNamespace
+        from officertools.engine.slideshow_edits import edits
+        host = self.window("slideshow")
+        paths = [Path(self.temp.name) / name for name in ("picture.png", "second.png")]
+        for path in paths:
+            Image.new("RGBA", (200, 120), (255, 0, 0, 200)).save(path)
+        source_bytes = [path.read_bytes() for path in paths]
+        host.vars["files"].set("|".join(map(str, paths)))
+        host.slideshow_images()
+        editor = host.slideshow_image_editor
+        self.root.update()
+        editor.zoom.set("100%")
+        editor.draw()
+        x, y = editor.origin
+        editor.crop_start(SimpleNamespace(x=x + 20, y=y + 10))
+        editor.crop_end(SimpleNamespace(x=x + 180, y=y + 110))
+        self.assertEqual(editor.crop_box, [20, 10, 180, 110])
+        editor.crop()
+
+        def finish():
+            deadline = time.monotonic() + 10
+            while editor.busy and time.monotonic() < deadline:
+                self.root.update()
+                time.sleep(.01)
+            self.assertFalse(editor.busy)
+
+        finish()
+        self.assertEqual(editor.image.size, (160, 100))
+        editor.listing.selection_set(0, 1)
+        editor.apply_operation({"kind": "rotate", "angle": 90, "smooth": True})
+        finish()
+        self.assertEqual(editor.image.size, (100, 160))
+        self.assertEqual([len(value) for value in edits(host.vars["image-edits"].get()).values()], [2, 1])
+        editor.undo()
+        self.assertEqual(editor.image.size, (160, 100))
+        editor.redo()
+        self.assertEqual(editor.image.size, (100, 160))
+        editor.reset(True)
+        self.assertEqual(json.loads(host.vars["image-edits"].get()), [])
+        editor.undo()
+        self.assertEqual(editor.image.size, (100, 160))
+        project = Path(self.temp.name) / "edited.json"
+        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+            host.slideshow_project(save=True)
+        editor.close()
+        host.vars["image-edits"].set("[]")
+        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        host.slideshow_images()
+        editor = host.slideshow_image_editor
+        self.assertEqual(editor.image.size, (100, 160))
+        editor.undo()
+        self.assertEqual(editor.image.size, (160, 100))
+        self.assertEqual([path.read_bytes() for path in paths], source_bytes)
+        editor.close()
+        host.win.destroy()
+
+    def test_slideshow_picture_cancel_is_atomic_and_preserves_timing(self):
+        import json
+        import threading
+        host = self.window("slideshow")
+        path = Path(self.temp.name) / "picture.png"
+        Image.new("RGB", (200, 120), "red").save(path)
+        host.vars["files"].set(str(path))
+        timing = json.dumps([{"file": str(path), "interval": "3"}])
+        host.vars["slide-settings"].set(timing)
+        host.slideshow_images()
+        editor = host.slideshow_image_editor
+        started = threading.Event()
+        from officertools import slideshow_image_ui
+        original = slideshow_image_ui.prepared_image
+        def blocked(item, check):
+            started.set()
+            deadline = time.monotonic() + 5
+            while not editor.cancel.is_set() and time.monotonic() < deadline:
+                time.sleep(.005)
+            check()
+            return original(item, check)
+        with patch.object(slideshow_image_ui, "prepared_image", side_effect=blocked):
+            editor.apply_operation({"kind": "grayscale"})
+            self.assertTrue(started.wait(2))
+            editor.cancel.set()
+            deadline = time.monotonic() + 5
+            while editor.busy and time.monotonic() < deadline:
+                self.root.update()
+                time.sleep(.01)
+        self.assertFalse(editor.busy)
+        self.assertEqual(host.vars["image-edits"].get(), "[]")
+        self.assertEqual(host.vars["slide-settings"].get(), timing)
+        self.assertIn("取消", editor.status.get())
+        editor.close()
+        host.win.destroy()
+
+    def test_slideshow_batch_deskew_corrects_both_directions(self):
+        from PIL import ImageDraw
+        from officertools.engine.pdf_extended import estimate_angle
+        host = self.window("slideshow")
+        clean = Image.new("RGB", (300, 360), "white")
+        draw = ImageDraw.Draw(clean)
+        for y in range(40, 330, 22):
+            for x in range(35, 260, 21):
+                draw.rectangle((x, y, x + 13, y + 3), fill="black")
+        paths = [Path(self.temp.name) / name for name in ("left.png", "right.png")]
+        for path, angle in zip(paths, (-4, 4)):
+            clean.rotate(angle, expand=True, fillcolor="white").save(path)
+        host.vars["files"].set("|".join(map(str, paths)))
+        host.slideshow_images()
+        editor = host.slideshow_image_editor
+        editor.listing.selection_set(0, 1)
+        editor.maximum.set("8")
+        editor.deskew()
+        deadline = time.monotonic() + 15
+        while editor.busy and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.01)
+        self.assertFalse(editor.busy)
+        from officertools.engine.slideshow_edits import edits, prepared_image
+        changes = edits(host.vars["image-edits"].get())
+        for path, expected in zip(paths, (4, -4)):
+            operations = changes[str(path.resolve())]
+            self.assertAlmostEqual(operations[0]["angle"], expected, delta=.4)
+            image = prepared_image({"file": path, "edits": operations})
+            white = Image.new("RGBA", image.size, "white")
+            white.alpha_composite(image)
+            self.assertAlmostEqual(estimate_angle(white, 8), 0, delta=.3)
+        editor.close()
+        host.win.destroy()
+
 
 if __name__=="__main__": unittest.main()

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
-from officertools.engine import external, files, images, pdf, pdf_extended, dicom, ocr
+from officertools.engine import external, files, images, pdf, pdf_extended, pdf_office, dicom, ocr, swf
 from officertools.engine.common import Job, Result, Cancelled, _current
 
 HANDLERS = {
@@ -14,6 +14,7 @@ HANDLERS = {
     "pdf-nup": pdf.nup,
     "pdf-pagenum": pdf.pagenum,
     "pdf-watermark": pdf_extended.watermark,
+    "pdf-remove-watermark": pdf_extended.remove_image_watermark,
     "pdf-unlock": pdf.unlock,
     "pdf-lock": pdf.lock,
     "pdf-optimize": pdf.optimize,
@@ -27,6 +28,9 @@ HANDLERS = {
     "pdf-to-text": pdf.to_text,
     "pdf-to-html": pdf_extended.to_html,
     "pdf-to-word": pdf_extended.to_docx,
+    "pdf-to-excel": pdf_office.to_excel,
+    "pdf-to-ppt": pdf_office.to_powerpoint,
+    "pdf-to-swf": swf.to_swf,
     "pdf-info": pdf.info,
     "pdf-rename": pdf.rename,
     "img-to-pdf": images.images_to_pdf,
@@ -77,7 +81,7 @@ HANDLERS = {
     "pdf-reader": pdf.pdf_reader,
 }
 
-UI_ONLY = {"pick-color", "annotate", "magnifier", "image-viewer", "pdf-reader"}
+UI_ONLY = {"pick-color", "annotate", "magnifier", "image-viewer", "pdf-reader", "folder-automation"}
 
 
 def run(job: Job) -> Result:
@@ -98,6 +102,8 @@ def run(job: Job) -> Result:
                 job.checkpoint(n * 100 / len(inputs), path.name)
                 opts = dict(job.opts, file=str(path))
                 child = Job(job.tool, opts, job.outdir / ("{:03d}_".format(n + 1) + path.stem), cancel=job.cancel)
+                child.pause = job.pause
+                child.cooperative_pause = job.cooperative_pause
                 _current.job = child
                 try:
                     result = handler(child)

@@ -6,6 +6,7 @@ import filecmp
 import hashlib
 import os
 import shutil
+import tempfile
 import time
 import zipfile
 from datetime import datetime
@@ -38,31 +39,42 @@ def _hash(path: Path) -> str:
 
 
 def duplicates(job: Job, exts=None) -> Result:
-    root = job.directory()
-    groups = {}
-    for path in _walk_files(root):
-        if exts and path.suffix.lower() not in exts:
-            continue
-        try:
-            if path.stat().st_size == 0:
-                continue
-            digest = _hash(path)
-        except OSError:
-            continue
-        groups.setdefault(digest, []).append(path)
+    groups = duplicate_groups(job, exts)
     lines = []
-    count = 0
-    for paths in groups.values():
-        if len(paths) < 2:
-            continue
-        count += 1
+    for count, paths in enumerate(groups, 1):
         lines.append("重复组 {}".format(count))
-        lines.extend("  " + str(p) for p in paths)
+        lines.extend("  " + str(path) for path in paths)
     if not lines:
         lines.append("没有找到重复文件。")
     dest = job.outdir / "duplicates.txt"
     dest.write_text("\n".join(lines), encoding="utf-8")
     return Result("\n".join(lines[:200]), [dest])
+
+
+def duplicate_groups(job, exts=None):
+    root = job.directory()
+    sizes = {}
+    for path in _walk_files(root):
+        job.checkpoint()
+        if exts and path.suffix.lower() not in exts:
+            continue
+        try:
+            if path.is_symlink() or not path.is_file():
+                continue
+            sizes.setdefault(path.stat().st_size, []).append(path)
+        except OSError:
+            continue
+    groups = {}
+    for paths in sizes.values():
+        if len(paths)<2:
+            continue
+        for path in paths:
+            job.checkpoint()
+            try:
+                groups.setdefault(_hash(path), []).append(path)
+            except OSError:
+                continue
+    return [sorted(paths) for paths in groups.values() if len(paths)>1]
 
 
 def dup_files(job: Job) -> Result:
@@ -73,52 +85,69 @@ def dup_audio(job: Job) -> Result:
     return duplicates(job, AUDIO_EXT)
 
 
-def _ahash(path: Path):
-    with Image.open(path) as source:
-        im = source.convert("L").resize((16, 16), Image.Resampling.LANCZOS)
-    pixels = list(im.getdata())
-    avg = sum(pixels) / float(len(pixels))
-    return tuple(1 if p >= avg else 0 for p in pixels)
+def similar_photo_groups(job, warnings=None):
+    from .folder_watch import fingerprint, is_local_entry
+    from .photo_match import matches, signature
 
-
-def similar_photo_groups(job):
     root = job.directory()
-    threshold = int(job.number("threshold", 6))
+    try:
+        raw_threshold = job.number("threshold", 6)
+    except (TypeError, ValueError):
+        raise ValueError("相似图片距离阈值必须是 0～256 的整数。") from None
+    if not 0 <= raw_threshold <= 256 or int(raw_threshold) != raw_threshold:
+        raise ValueError("相似图片距离阈值必须是 0～256 的整数。")
+    threshold = int(raw_threshold)
     items = []
+    warnings = warnings if warnings is not None else []
+    paths = []
     for path in _walk_files(root):
         job.checkpoint()
-        if path.suffix.lower() not in IMAGE_EXT:
+        if path.suffix.lower() in IMAGE_EXT:
+            paths.append(path)
+    for path in sorted(paths, key=lambda p: (str(p).casefold(), str(p))):
+        job.checkpoint()
+        if path.suffix.lower() not in IMAGE_EXT or not is_local_entry(path) or not path.is_file():
             continue
         try:
-            items.append((path, _ahash(path)))
-        except Exception:
-            continue
+            before = fingerprint(path.stat())
+            descriptor = signature(path, job.checkpoint)
+            if fingerprint(path.stat()) != before:
+                raise ValueError("读取期间图片发生变化，请重新扫描。")
+            items.append((path, descriptor))
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            warnings.append("{}：{}".format(path, exc))
+    if warnings:
+        job.progress(0, "有 {} 张图片无法读取，详情见扫描结果。".format(len(warnings)))
     used = set()
     for i, (path, sig) in enumerate(items):
         job.checkpoint()
         if i in used:
             continue
         group = [path]
+        members = [sig]
         for j in range(i + 1, len(items)):
             if j % 128 == 0:
                 job.checkpoint()
             if j in used:
                 continue
-            dist = sum(a != b for a, b in zip(sig, items[j][1]))
-            if dist <= threshold:
+            if all(matches(member, items[j][1], threshold, job.checkpoint) for member in members):
                 used.add(j)
                 group.append(items[j][0])
+                members.append(items[j][1])
         if len(group) > 1:
             yield group
 
 
 def dup_photos(job: Job) -> Result:
-    lines = []
-    for number, group in enumerate(similar_photo_groups(job), 1):
+    lines, warnings = [], []
+    for number, group in enumerate(similar_photo_groups(job, warnings), 1):
         lines.append("相似组 {}".format(number))
         lines.extend("  " + str(path) for path in group)
     if not lines:
         lines.append("没有找到相似图片。")
+    if warnings:
+        lines.append("\n以下 {} 张图片未参与比较：".format(len(warnings)))
+        lines.extend(warnings)
     dest = job.outdir / "similar-photos.txt"
     dest.write_text("\n".join(lines), encoding="utf-8")
     return Result("\n".join(lines[:200]), [dest])
@@ -202,28 +231,41 @@ def filetime(job: Job) -> Result:
 
 def zip_batch(job: Job) -> Result:
     files = job.files()
-    if job.opt("mode") == "each":
-        outputs = []
-        for path in files:
-            dest = job.outdir / (path.name + ".zip")
-            with zipfile.ZipFile(str(dest), "w", zipfile.ZIP_DEFLATED) as zf:
-                zf.write(str(path), path.name)
-            outputs.append(dest)
-        return Result("已分别压缩 {} 个文件。".format(len(outputs)), outputs)
-    dest = job.outdir / "archive.zip"
-    with zipfile.ZipFile(str(dest), "w", zipfile.ZIP_DEFLATED) as zf:
-        for path in files:
-            zf.write(str(path), path.name)
-    return Result("已打包 {} 个文件。".format(len(files)), [dest])
+    if not files:
+        raise ValueError("请先选择要压缩的文件。")
+    archive_root = Path(job.opt("archive-root")).resolve() if job.opt("archive-root") else None
+    names = [path.resolve().relative_to(archive_root).as_posix() if archive_root else path.name for path in files]
+    if job.opt("mode") != "each" and len({name.casefold() for name in names}) != len(files):
+        raise ValueError("输入列表包含同名文件，请先重命名或分批压缩。")
+    import pyzipper
+    password = (job.opts.get("password") or "").encode("utf-8")
+    outputs = []
+    groups = [[path] for path in files] if job.opt("mode") == "each" else [files]
+    for group in groups:
+        dest = unique(job.outdir / (group[0].name + ".zip" if job.opt("mode") == "each" else "archive.zip"))
+        with tempfile.TemporaryDirectory(dir=job.outdir) as folder:
+            staged = Path(folder) / "archive.zip"
+            with pyzipper.AESZipFile(str(staged), "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                if password:
+                    zf.setpassword(password)
+                    zf.setencryption(pyzipper.WZ_AES, nbits=256)
+                for path in group:
+                    job.checkpoint()
+                    zf.write(str(path), path.resolve().relative_to(archive_root).as_posix() if archive_root else path.name)
+            job.checkpoint()
+            os.replace(staged, dest)
+        outputs.append(dest)
+    return Result("已压缩 {} 个文件{}。".format(len(files), "，使用 AES-256 密码加密" if password else ""), outputs)
 
 
 def unzip_batch(job: Job) -> Result:
+    import pyzipper
     outputs = []
     for path in job.files():
         dest = job.outdir / path.stem
         dest.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(str(path)) as zf:
-            password=job.opt("password").encode("utf-8") or None
+        with pyzipper.AESZipFile(str(path)) as zf:
+            password=(job.opts.get("password") or "").encode("utf-8") or None
             for member in zf.infolist():
                 job.checkpoint()
                 target=(dest/member.filename).resolve()

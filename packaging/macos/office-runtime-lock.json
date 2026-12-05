@@ -1,0 +1,14 @@
+{
+  "version": "26.8.3.1",
+  "build_id": "082986e0cae7a351ff1aec9515dba3c453aec5c0",
+  "binary": {
+    "name": "LibreOffice_26.8.3_MacOS_aarch64.dmg",
+    "url": "https://download.documentfoundation.org/libreoffice/stable/26.8.3/mac/aarch64/LibreOffice_26.8.3_MacOS_aarch64.dmg",
+    "sha256": "66524a2350123ab7dfd48c76be86f3e8e371fb2e2acb606cd0e734e9aa455454"
+  },
+  "source": {
+    "name": "libreoffice-26.8.3.1.tar.xz",
+    "url": "https://download.documentfoundation.org/libreoffice/src/26.8.3/libreoffice-26.8.3.1.tar.xz",
+    "sha256": "83006a81376988d04a73eaa4dcf44f6f12774a81fd763726406a831905a9de28"
+  }
+}

@@ -101,7 +101,7 @@ class Session:
         # Parent applications and user profiles must not inject a remote model or endpoint.
         env={k:v for k,v in env.items() if not k.startswith(("LLAMA_ARG_","LLAMA_SERVER_"))}
         if sys.platform.startswith("linux"):
-            libraries=[root/"vendor/lib",root/"vendor/llama.cpp/cpu/lib"]
+            libraries=[root/"vendor/lib",root/"vendor/llama.cpp/cpu",root/"vendor/llama.cpp/cpu/lib"]
             libraries=[path for path in libraries if path.is_dir()]
             if libraries:
                 env["LD_LIBRARY_PATH"] = ":".join(str(path) for path in libraries)+(":"+env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")

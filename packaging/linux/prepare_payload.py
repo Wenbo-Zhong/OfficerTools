@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import urllib.request
 import zipfile
@@ -15,6 +16,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "packaging"))
+from prepare_ocr_confirmation import prepare_confirmation
 PREFIX = ROOT / ".toolchain/linux-runtime"
 STAGE = ROOT / ".toolchain/linux-payload"
 CACHE = ROOT / ".toolchain/vendor"
@@ -50,8 +53,10 @@ def copy_runtime():
     root = STAGE
     bins = root / "vendor/Library/bin"
     bins.mkdir(parents=True)
-    for name in ("ffmpeg", "ffprobe", "pdftoppm", "pdftocairo", "pdfinfo"):
+    for name in ("ffmpeg", "ffprobe", "pdftoppm", "pdftocairo", "pdfinfo", "cjpeg"):
         source = PREFIX / "bin" / name
+        if name == "cjpeg" and not source.is_file():
+            raise RuntimeError("Linux 原版兼容扫描 JPEG 需要 libjpeg-turbo 的 cjpeg。")
         if source.is_file():
             shutil.copy2(source, bins / name)
     gs = PREFIX / "bin/gs"
@@ -80,7 +85,9 @@ def copy_runtime():
     # Chinese even on a minimal Ubuntu installation with no CJK fonts.
     bundled_fonts = root / "vendor/share/fonts/opentype/noto"
     bundled_fonts.mkdir(parents=True, exist_ok=True)
-    for style in ("Regular", "Medium", "Bold"):
+    # The UI requests only normal and bold. Both are supplied by the standard
+    # Ubuntu package; Medium requires the much larger optional extra package.
+    for style in ("Regular", "Bold"):
         name = "NotoSansCJK-" + style + ".ttc"
         candidates = (PREFIX / "share/fonts/opentype/noto" / name,
                       Path("/usr/share/fonts/opentype/noto") / name)
@@ -117,13 +124,20 @@ def copy_runtime():
     for path in bundled.glob("*") if bundled.is_dir() else ():
         if path.is_dir() and path.name == "configs":
             shutil.copytree(path, tessdata / path.name, dirs_exist_ok=True)
-        elif path.is_file() and path.name in ("eng.traineddata", "chi_sim.traineddata", "pdf.ttf"):
+        elif path.is_file() and path.name in ("eng.traineddata", "chi_sim.traineddata", "osd.traineddata", "pdf.ttf"):
             shutil.copy2(path, tessdata / path.name)
-    for lang in ("eng", "chi_sim"):
+    model_lock = json.loads((ROOT / "packaging/macos/ocr-model-lock.json").read_text("utf-8"))
+    for lang, model in model_lock["models"].items():
         path = tessdata / (lang + ".traineddata")
-        if not path.is_file():
-            url = "https://github.com/tesseract-ocr/tessdata_fast/raw/4.1.0/" + path.name
-            download(url, path)
+        download(model["url"], path, model["sha256"])
+    confirmation = prepare_confirmation(model_lock, tessdata.parent, CACHE, download)
+    sources = root / "sources/ocr"
+    sources.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(confirmation / "MODELS.json", sources / "CONFIRMATION-MODELS.json")
+    shutil.copy2(ROOT / "packaging/macos/ocr-model-lock.json", sources / "MODEL-LOCK.json")
+    licenses = root / "licenses/ocr"
+    licenses.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(confirmation / "LICENSE", licenses / "tessdata-best-LICENSE.txt")
 
     records = []
     for metadata in (PREFIX / "conda-meta").glob("*.json"):
@@ -216,25 +230,42 @@ def build_llama():
     source_dir = next(path for path in source_root.iterdir() if path.is_dir())
     build_dir = ROOT / ".toolchain/llama-linux-build"
     install_dir = STAGE / "vendor/llama.cpp/cpu"
+    # Upstream embeds an existing dist even when both provisioning switches
+    # are off. Discard this owned UI cache so stale downloaded assets cannot
+    # break an API-only rebuild; keep the compiled C++ object cache.
+    ui_cache = build_dir / "tools/ui/dist"
+    if ui_cache.is_dir():
+        shutil.rmtree(ui_cache)
+    environment = {**os.environ, "GIT_CEILING_DIRECTORIES": str(source_dir.parent)}
     subprocess.run([
         "cmake", "-S", str(source_dir), "-B", str(build_dir),
         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=" + str(install_dir),
-        "-DGGML_NATIVE=ON", "-DLLAMA_BUILD_SERVER=ON", "-DLLAMA_BUILD_TESTS=OFF",
+        "-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON",
+        # Release builds must select a supported CPU backend at runtime instead
+        # of inheriting the build host's instruction set via -march=native.
+        "-DGGML_NATIVE=OFF", "-DGGML_BACKEND_DL=ON", "-DGGML_CPU_ALL_VARIANTS=ON",
+        "-DLLAMA_BUILD_SERVER=ON", "-DLLAMA_BUILD_TESTS=OFF",
         "-DLLAMA_BUILD_EXAMPLES=OFF", "-DLLAMA_BUILD_TOOLS=ON",
-    ], check=True)
-    subprocess.run(["cmake", "--build", str(build_dir), "--config", "Release", "-j", "8", "--target", "llama-server"], check=True)
+        # OCR calls only the local API with --no-webui. Prebuilt UI downloads
+        # can resolve to incompatible newer assets and are not needed here.
+        "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF",
+        "-DLLAMA_BUILD_NUMBER=11669", "-DLLAMA_BUILD_COMMIT=620d2225c",
+    ], check=True, env=environment)
+    subprocess.run(["cmake", "--build", str(build_dir), "--config", "Release", "-j", "8", "--target", "llama-server"], check=True, env=environment)
     candidates = list(build_dir.rglob("llama-server"))
     if not candidates:
         raise RuntimeError("llama.cpp did not produce llama-server")
     install_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(candidates[0], install_dir / "llama-server")
-    bundled_libs = install_dir / "lib"
-    bundled_libs.mkdir(parents=True, exist_ok=True)
+    # ggml enumerates CPU variants beside the executable (LD_LIBRARY_PATH
+    # resolves linked libraries, but is not a backend discovery directory).
+    bundled_libs = install_dir
     for path in (build_dir / "bin").glob("*.so*"):
         shutil.copy2(path, bundled_libs / path.name)
-    license_file = next((path for path in source_dir.iterdir() if path.name.lower().startswith("license")), None)
-    if license_file:
-        shutil.copy2(license_file, STAGE / "licenses/llama.cpp-LICENSE")
+    license_file = source_dir / "LICENSE"
+    if not license_file.is_file():
+        raise RuntimeError("llama.cpp source license is missing: " + str(license_file))
+    shutil.copy2(license_file, STAGE / "licenses/llama.cpp-LICENSE")
     source_copy = STAGE / "sources/llama.cpp/llama-b11669-source.tar.gz"
     source_copy.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source_archive, source_copy)
@@ -246,6 +277,9 @@ def collect_libraries():
     roots += list((STAGE / "vendor/ghostscript/bin").iterdir())
     roots += list((STAGE / "vendor/tesseract/bin").iterdir())
     roots += list((STAGE / "vendor/llama.cpp/cpu").rglob("llama-server"))
+    # Dynamically selected CPU backends can require libraries (for example
+    # OpenMP) that do not appear in the server executable's direct imports.
+    roots += list((STAGE / "vendor/llama.cpp/cpu").glob("*.so*"))
     wanted: dict[Path, set[str]] = {}
     pending = list(roots)
     scanned: set[Path] = set()
@@ -292,6 +326,7 @@ def split_executables():
         "vendor/Library/bin/ffmpeg", "vendor/Library/bin/ffprobe",
         "vendor/Library/bin/pdftoppm", "vendor/Library/bin/pdftocairo",
         "vendor/Library/bin/pdfinfo", "vendor/ghostscript/bin/gs",
+        "vendor/Library/bin/cjpeg",
         "vendor/tesseract/bin/tesseract", "vendor/llama.cpp/cpu/llama-server",
     ):
         source = STAGE / relative
@@ -311,7 +346,7 @@ def split_executables():
 def add_sources():
     """Include matching upstream sources for the four shipped CLI projects."""
     sources = STAGE / "sources"
-    for package_name in ("ffmpeg", "ghostscript", "poppler", "tesseract"):
+    for package_name in ("ffmpeg", "ghostscript", "poppler", "tesseract", "libjpeg-turbo"):
         metadata_path = next((path for path in (PREFIX / "conda-meta").glob(package_name + "-*.json")
                               if json.loads(path.read_text("utf-8")).get("name") == package_name), None)
         if not metadata_path:
@@ -347,14 +382,8 @@ def add_sources():
             download(url, sources / package_name / filename, digest)
     for name in ("LICENSE", "README.md", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / name, STAGE / name)
-    tracked = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT
-    ).decode("utf-8").split("\0")
-    archive_path = sources / "OfficerTools-source.zip"
-    with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
-        for name in sorted(set(tracked)):
-            if name and (ROOT / name).is_file():
-                archive.write(ROOT / name, "OfficerTools/" + name)
+    from prepare_source_archive import prepare
+    prepare(STAGE)
 
 
 def main():
@@ -362,6 +391,7 @@ def main():
     add_models()
     build_llama()
     collect_libraries()
+    subprocess.run([sys.executable, str(ROOT/"packaging/prepare_python_payload.py"), str(STAGE)], check=True)
     add_sources()
     split_executables()
     records = []

@@ -7,7 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = ROOT / ".toolchain/python-sources"
 PACKAGES = {"PyMuPDF":"1.24.11", "python-docx":"1.1.2", "reportlab":"4.2.5",
-            "pdf417gen":"0.8.1", "lxml":"6.1.3", "chardet":"5.2.0", "pydicom":"2.4.4"}
+            "pdf417gen":"0.8.1", "lxml":"6.1.3", "chardet":"5.2.0", "pydicom":"2.4.4",
+            "pyzipper":"0.3.6", "pycryptodomex":"3.24.2",
+            "python-pptx":"1.0.2", "openpyxl":"3.1.5", "xlsxwriter":"3.2.9", "et-xmlfile":"2.0.0",
+            "pyclipper":"1.4.0", "fonttools":"4.61.1", "numpy":"2.2.6"}
 
 
 def prepare():

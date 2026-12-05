@@ -1,17 +1,22 @@
 """Stage a minimal Tesseract runtime, pinned models and redistribution materials."""
+import hashlib
 import json
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import pefile
 
 from prepare_vendor import ROOT, CACHE, download, sha256, recipe_sources
+sys.path.insert(0, str(ROOT / "packaging"))
+from prepare_ocr_confirmation import prepare_confirmation
 
 PREFIX=ROOT/".toolchain/ocr-env"
 STAGE=ROOT/".toolchain/release-ocr"
 LOCK=Path(__file__).with_name("ocr-lock.json")
+MODEL_LOCK=ROOT/"packaging/macos/ocr-model-lock.json"
 
 
 def prepare():
@@ -52,12 +57,21 @@ def prepare():
     tessdata.mkdir()
     shutil.copytree(str(PREFIX/"Library/share/tessdata/configs"),str(tessdata/"configs"))
     model_records=[]
-    for lang in ("eng","chi_sim"):
+    model_lock=json.loads(MODEL_LOCK.read_text("utf-8"))
+    for lang, model in model_lock["models"].items():
         path=PREFIX/"share/tessdata"/(lang+".traineddata")
-        shutil.copy2(str(path),str(tessdata/path.name))
+        if not path.is_file() or sha256(path) != model["sha256"]:
+            path=download(model["url"], "tessdata-fast-4.1.0-"+lang+".traineddata", model["sha256"])
+        shutil.copy2(str(path),str(tessdata/(lang+".traineddata")))
         model_records.append({"name":lang,"sha256":sha256(path),"bytes":path.stat().st_size,
-            "url":"https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/"+path.name})
+            "url":model["url"]})
     sources=STAGE/"sources/ocr";sources.mkdir(parents=True)
+    confirmation=prepare_confirmation(
+        model_lock, runtime, CACHE, lambda url,path,expected: download(url,path.name,expected))
+    shutil.copy2(confirmation/"MODELS.json", sources/"CONFIRMATION-MODELS.json")
+    license_dir=STAGE/"licenses/ocr"
+    license_dir.mkdir(parents=True,exist_ok=True)
+    shutil.copy2(confirmation/"LICENSE", license_dir/"tessdata-best-LICENSE.txt")
     records=[];jobs=[]
     for package in packages:
         if not any(Path(f).name.lower() in selected for f in package["files"] if f.lower().startswith("library/bin/")): continue
@@ -90,10 +104,10 @@ def prepare():
     shutil.copy2(str(license_path),str(tessdata/"LICENSE"))
     shutil.copy2(str(license_path),str(STAGE/"licenses/ocr/tessdata-fast-LICENSE.txt"))
     (sources/"MODELS.json").write_text(json.dumps(model_records,indent=2),encoding="utf-8")
-    (sources/"README.txt").write_text("Tesseract 5.5.0; Apache-2.0. The unmodified tessdata_fast 4.1.0 eng/chi_sim model files are supplied in ../../vendor/tesseract/tessdata/. Their hashes and upstream URLs are in MODELS.json. Other languages are not bundled. Matching engine and library sources plus original build recipes/licenses accompany this runtime.\n",encoding="utf-8")
+    (sources/"README.txt").write_text("Tesseract 5.5.0; Apache-2.0. The unmodified tessdata_fast 4.1.0 eng/chi_sim language models and osd orientation model are supplied in ../../vendor/tesseract/tessdata/. Their hashes and upstream URLs are in MODELS.json. Companion eng/chi_sim tessdata_best models in ../../vendor/tesseract/confirmation/ are used only for independently checking rejected character crops; their fixed revision and hashes are in CONFIRMATION-MODELS.json. Other languages are not bundled. Matching engine and library sources plus original build recipes/licenses accompany this runtime.\n",encoding="utf-8")
     (STAGE/"components-ocr.json").write_text(json.dumps(records,indent=2),encoding="utf-8")
-    (STAGE/"READY").write_text(sha256(LOCK))
-    print("OCR ready: {} binaries, English + Simplified Chinese".format(len(selected)),flush=True)
+    (STAGE/"READY").write_text(hashlib.sha256(LOCK.read_bytes()+MODEL_LOCK.read_bytes()).hexdigest())
+    print("OCR ready: {} binaries, English + Simplified Chinese + orientation".format(len(selected)),flush=True)
 
 
 if __name__=="__main__": prepare()

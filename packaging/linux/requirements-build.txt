@@ -1,0 +1,2 @@
+# Used to read Conda source recipes while assembling the offline payload.
+PyYAML==6.0.3

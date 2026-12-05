@@ -326,6 +326,14 @@ def _soffice(job=None):
         return str(job.file("component"))
     found=find_tool(["soffice", "libreoffice"])
     if found: return found
+    if sys.platform == "darwin":
+        from officertools.paths import application_root
+        candidates = [application_root()/"office/LibreOffice.app/Contents/MacOS/soffice",
+                      application_root()/"vendor/LibreOffice.app/Contents/MacOS/soffice",
+                      Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
+                      Path.home()/"Applications/LibreOffice.app/Contents/MacOS/soffice",
+                      application_root()/".toolchain/LibreOffice.app/Contents/MacOS/soffice"]
+        return next((str(path) for path in candidates if path.is_file()), None)
     if sys.platform=="win32":
         candidates=[]
         for key in ("PROGRAMFILES","PROGRAMFILES(X86)","LOCALAPPDATA"):
@@ -345,18 +353,59 @@ def _soffice(job=None):
     return None
 
 
+OFFICE_FORMATS = {
+    "pdf": "pdf", "docx": "docx:Office Open XML Text", "doc": "doc:MS Word 97",
+    "odt": "odt:writer8", "rtf": "rtf:Rich Text Format", "txt": "txt:Text",
+    "html": "html", "xlsx": "xlsx:Calc MS Excel 2007 XML", "xls": "xls:MS Excel 97",
+    "ods": "ods:calc8", "pptx": "pptx:Impress MS PowerPoint 2007 XML",
+    "ppt": "ppt:MS PowerPoint 97", "odp": "odp:impress8", "epub": "epub:EPUB",
+}
+
+
+def convert_office_file(job, path, fmt, destination):
+    """Use an isolated profile and staging folder; never accept stale outputs."""
+    if fmt not in OFFICE_FORMATS:
+        raise ValueError("不支持的目标格式：" + fmt)
+    soffice = _soffice(job)
+    if not soffice:
+        raise RuntimeError("未找到 LibreOffice。请安装 LibreOffice，或在「文档转换程序」中选择 soffice。")
+    with tempfile.TemporaryDirectory(prefix="officertools-office-") as temp:
+        folder = Path(temp)
+        source = folder/("input"+path.suffix)
+        shutil.copy2(path, source)
+        profile = (folder/"profile").as_uri()
+        output = folder/"converted"
+        output.mkdir()
+        from .office_fonts import font_environment
+        fonts = font_environment(source, folder)
+        arguments = [soffice, "-env:UserInstallation="+profile, "--headless", "--nologo",
+                     "--nodefault", "--nolockcheck", "--convert-to", OFFICE_FORMATS[fmt],
+                     "--outdir", str(output), str(source)]
+        report = run_cmd(arguments, env=fonts) if fonts else run_cmd(arguments)
+        staged = output/("input."+fmt)
+        if not staged.is_file() or not staged.stat().st_size:
+            raise RuntimeError("{} 无法转换为 {}；请确认源文档与目标类型兼容。\n{}".format(path.name, fmt, report[-1800:]))
+        job.checkpoint()
+        if fmt == "html":
+            # LibreOffice may emit linked images. Publish a dedicated folder to
+            # keep its relative resources intact even when filenames collide.
+            target = unique(destination.with_suffix(""))
+            shutil.copytree(output, target)
+            return target/"input.html"
+        destination = unique(destination)
+        shutil.copy2(staged, destination)
+        return destination
+
+
 def office_convert(job: Job) -> Result:
     fmt = job.opt("fmt") or "pdf"
-    soffice = _soffice(job)
     outputs = []
-    if soffice and fmt in ("pdf", "docx", "html", "txt"):
-        for path in job.files():
-            run_cmd([soffice, "--headless", "--convert-to", fmt, "--outdir", str(job.outdir), str(path)])
-            dest = job.outdir / (safe_stem(path) + "." + fmt)
-            if dest.exists():
-                outputs.append(dest)
-        if outputs:
-            return Result("文档转换完成。", outputs)
+    if job.opt("layout", "preserve") == "preserve":
+        paths = job.files()
+        for n, path in enumerate(paths):
+            job.checkpoint(n*100/len(paths), path.name)
+            outputs.append(convert_office_file(job, path, fmt, job.outdir/(safe_stem(path)+"."+fmt)))
+        return Result("已使用 LibreOffice 转换 {} 份文档。".format(len(outputs)), outputs)
     if fmt == "txt":
         return office_to_text(job)
     if fmt == "docx":
@@ -373,7 +422,7 @@ def office_convert(job: Job) -> Result:
             dest.write_text("<meta charset='utf-8'><pre>{}</pre>".format(text.replace("&", "&amp;").replace("<", "&lt;")), encoding="utf-8")
             outputs.append(dest)
         return Result("已生成 HTML 文本。", outputs)
-    raise RuntimeError("未检测到可用的文档转换组件，无法转换为 PDF。请安装并配置文档转换组件后重试。")
+    raise RuntimeError("文字提取模式仅支持 txt、docx、html；其他格式请选择保留版式模式。")
 
 
 def office_to_image(job: Job) -> Result:
@@ -383,9 +432,11 @@ def office_to_image(job: Job) -> Result:
     dpi = int(job.number("dpi", 150))
     outputs = []
     for path in job.files():
-        run_cmd([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(job.outdir), str(path)])
-        pdf = job.outdir / (safe_stem(path) + ".pdf")
-        outputs.extend(render_pdf(pdf, job.outdir, dpi))
+        with tempfile.TemporaryDirectory(prefix="office-images-") as temp:
+            pdf = convert_office_file(job, path, "pdf", Path(temp)/(safe_stem(path)+".pdf"))
+            target = unique(job.outdir/safe_stem(path))
+            target.mkdir()
+            outputs.extend(render_pdf(pdf, target, dpi))
     return Result("已导出图片。", outputs)
 
 
@@ -429,70 +480,25 @@ def ocr_screen(job: Job) -> Result:
 
 
 def chm_to_pdf(job: Job) -> Result:
+    from .chm import chapters_to_pdf
     path = job.file()
-    work = job.outdir / "chm"
-    if work.exists():
-        shutil.rmtree(str(work))
-    work.mkdir(parents=True)
-    seven = find_tool(["7z", "7za"])
-    if seven:
-        run_cmd([seven, "x", "-y", "-o" + str(work), str(path)])
-    elif sys.platform == "win32":
-        hh = find_tool(["hh"])
-        if not hh:
-            raise RuntimeError("解压 CHM 需要 7-Zip。")
-        run_cmd([hh, "-decompile", str(work), str(path)])
-    else:
-        raise RuntimeError("解压 CHM 需要 7-Zip。")
-    texts = []
-    for file in work.rglob("*"):
-        if file.suffix.lower() in (".html", ".htm", ".txt"):
-            if file.suffix.lower() == ".txt":
-                texts.append(file.read_text(encoding="utf-8", errors="replace"))
-            else:
-                texts.append(_strip_ns(file.read_bytes()))
-    if not texts:
-        raise RuntimeError("CHM 里没有 HTML。")
-    from officertools.engine.pdf import _text_pdf
-    # Write a text PDF via DOCX-like pages of extracted text using Pillow images is heavy.
-    # Produce a readable text file and a simple one-page-per-chunk PDF through report-free text pdf for latin,
-    # and a DOCX which Word can print. Also a PDF of wrapped images so Chinese survives.
-    from PIL import Image, ImageDraw
-    from officertools.engine.pdf import _cjk_font
-    from officertools.engine.raster import save_images_as_pdf
-
-    pages = []
-    blob = "\n".join(texts)
-    lines = blob.splitlines() or [""]
-    chunk = []
-    images = []
-    font = _cjk_font(28)
-
-    def flush(n):
-        im = Image.new("RGB", (1240, 1754), "white")
-        draw = ImageDraw.Draw(im)
-        y = 40
-        for line in chunk:
-            draw.text((40, y), line[:80], fill="black", font=font)
-            y += 40
-        dest = job.outdir / "chm-{:03d}.png".format(n)
-        im.save(dest)
-        images.append(dest)
-
-    n = 1
-    for line in lines:
-        chunk.append(line)
-        if len(chunk) >= 40:
-            flush(n)
-            n += 1
-            chunk = []
-    if chunk:
-        flush(n)
-    pdf = job.outdir / (safe_stem(path) + ".pdf")
-    save_images_as_pdf(images, pdf, 150)
-    txt = job.outdir / (safe_stem(path) + ".txt")
-    txt.write_text(blob, encoding="utf-8")
-    return Result("已把 CHM 正文排成 PDF。", [pdf, txt])
+    with tempfile.TemporaryDirectory(prefix="officertools-chm-") as temp:
+        work = Path(temp)
+        seven = find_tool(["7zz", "7z", "7za"])
+        if seven:
+            run_cmd([seven, "x", "-y", "-o"+str(work), str(path)])
+        elif sys.platform == "win32" and find_tool(["hh"]):
+            run_cmd([find_tool(["hh"]), "-decompile", str(work), str(path)])
+        else:
+            raise RuntimeError("解压 CHM 需要 7-Zip（7zz 或 7z）；Windows 也可使用系统 hh.exe。")
+        dest = unique(job.outdir/(safe_stem(path)+".pdf"))
+        report = chapters_to_pdf(job, work, dest)
+    message = "已按 CHM 目录顺序生成含书签、正文、表格、图片及跨章节链接的 PDF。"
+    if report["unresolved"]:
+        message += "\n以下 {} 个链接未找到目标，已跳过：\n{}".format(len(report["unresolved"]), "\n".join(report["unresolved"][:20]))
+    if report["script_chapters"] and (report["renderer"] != "chromium" or not job.flag("chm-scripts")):
+        message += "\n{} 个章节含脚本，本次未执行；动态正文可选择 Chromium 并勾选执行章节脚本。".format(report["script_chapters"])
+    return Result(message, [dest])
 
 
 def calc(job: Job) -> Result:

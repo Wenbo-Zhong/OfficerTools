@@ -22,6 +22,8 @@ if ($LASTEXITCODE -ne 0) { throw "Local Qwen model or llama.cpp runtimes are inc
 if ($LASTEXITCODE -ne 0) { throw "Python component sources are incomplete. Build stopped." }
 $compiler = Get-Command gcc -ErrorAction SilentlyContinue
 if (-not $compiler) { throw "MinGW-w64 gcc is required to build the small native tool launchers." }
+& $Python -X utf8 packaging\prepare_slideshow.py
+if ($LASTEXITCODE -ne 0) { throw "Native slideshow player build failed." }
 $launcherOutput = Join-Path $PSScriptRoot '.toolchain\tool-launcher.exe'
 & $compiler.Source -mwindows -Os -s -nostdlib -ffreestanding -fno-builtin '-Wl,-e,launcher_start' -finput-charset=UTF-8 packaging\windows\tool_launcher.c -o $launcherOutput -lkernel32 -luser32
 if ($LASTEXITCODE -ne 0) { throw "Native tool launcher build failed." }

@@ -7,6 +7,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 import fitz
 from PIL import Image, ImageTk
+from .engine.page_geometry import bounds as crop_bounds, polygon, split as split_polygon, clip_pdf_page
 
 
 class PdfWorkspace:
@@ -24,6 +25,7 @@ class PdfWorkspace:
         self.thumb_task = None
         self.drag = None
         self.start = None
+        self.stroke = []
         self.bounds = None
         self.mode = tk.StringVar(master=self.win, value="框选裁剪")
         self.status = tk.StringVar(value="拖拽缩略图调整页序，在右侧预览上框选裁剪区域。")
@@ -35,8 +37,16 @@ class PdfWorkspace:
             ("清除裁剪", lambda: self.crop(None)), ("导出 PDF", self.save),
         ):
             ttk.Button(bar, text=label, command=callback).pack(side="left", padx=3)
+        edit = ttk.Frame(self.win, padding=(8, 0, 8, 8))
+        edit.pack(fill="x")
+        for label, callback in (
+            ("复制选中页", self.duplicate), ("插入空白页", self.insert_blank),
+            ("删除选中页", self.delete),
+        ):
+            ttk.Button(edit, text=label, command=callback).pack(side="left", padx=3)
         ttk.Combobox(bar, textvariable=self.mode, state="readonly", width=10,
-                     values=("框选裁剪", "横向切线", "纵向切线")).pack(side="left", padx=8)
+                     values=("框选裁剪", "横向切线", "纵向切线", "斜向切线", "自由切线")).pack(side="left", padx=8)
+        self.mode.trace_add("write", self.mode_changed)
         ttk.Label(self.win, textvariable=self.status, padding=8).pack(side="bottom", fill="x")
         body = ttk.Frame(self.win)
         body.pack(fill="both", expand=True)
@@ -66,6 +76,12 @@ class PdfWorkspace:
             self.cancel_thumbnails()
             if self.doc:
                 self.doc.close()
+
+    def mode_changed(self, *_):
+        self.status.set("自由切线：从当前页面边界拖动到另一处边界，路径不可交叉。"
+                        if self.mode.get() == "自由切线" else
+                        "斜向切线：拖动确定方向，直线自动延伸到页面边界。"
+                        if self.mode.get() == "斜向切线" else "在预览上拖动裁剪或切分页面。")
 
     def cancel_thumbnails(self):
         if self.thumb_task is not None:
@@ -120,6 +136,11 @@ class PdfWorkspace:
         self.thumb_task = self.win.after_idle(self.load_thumbnail, 0)
 
     def render(self, source, width, height):
+        if isinstance(source, tuple):
+            w, h = source
+            scale = min(width / w, height / h)
+            return ImageTk.PhotoImage(Image.new("RGB", (max(1, int(w*scale)), max(1, int(h*scale))), "white"),
+                                      master=self.win)
         page = self.doc[source]
         scale = min(width / page.rect.width, height / page.rect.height)
         pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
@@ -158,8 +179,8 @@ class PdfWorkspace:
         self.bounds = x, y, w, h
         self.canvas.create_image(x, y, image=self.photo, anchor="nw")
         if crop:
-            self.canvas.create_rectangle(x+crop[0]*w, y+crop[1]*h, x+crop[2]*w, y+crop[3]*h,
-                                         outline="#638aff", width=3)
+            self.canvas.create_polygon(*[value for px, py in polygon(crop) for value in (x+px*w, y+py*h)],
+                                       outline="#638aff", fill="", width=3)
 
     def change(self, pages, selected):
         pages = tuple(pages)
@@ -168,6 +189,37 @@ class PdfWorkspace:
             self.redo.clear()
             self.pages = pages
             self.refresh(selected)
+
+    def duplicate(self):
+        indexes = sorted(map(int, self.tree.selection()))
+        if not indexes:
+            return
+        insertion = indexes[-1] + 1
+        copies = tuple(self.pages[i] for i in indexes)
+        self.change(self.pages[:insertion] + copies + self.pages[insertion:],
+                    tuple(str(insertion+i) for i in range(len(copies))))
+
+    def insert_blank(self):
+        if self.doc is None:
+            return
+        selected = self.tree.selection()
+        insertion = int(selected[-1]) + 1 if selected else len(self.pages)
+        source, crop = self.pages[int(selected[0])] if selected else self.pages[-1]
+        size = source if isinstance(source, tuple) else tuple(self.doc[source].rect[2:])
+        if crop:
+            left, top, right, bottom = crop_bounds(crop)
+            size = (size[0]*(right-left), size[1]*(bottom-top))
+        self.change(self.pages[:insertion] + ((size, None),) + self.pages[insertion:], (str(insertion),))
+
+    def delete(self):
+        indexes = set(map(int, self.tree.selection()))
+        if not indexes:
+            return
+        if len(indexes) == len(self.pages):
+            self.status.set("请至少保留一页。")
+            return
+        remaining = tuple(page for i, page in enumerate(self.pages) if i not in indexes)
+        self.change(remaining, (str(min(min(indexes), len(remaining)-1)),))
 
     def restore(self, history, other):
         if history:
@@ -208,6 +260,7 @@ class PdfWorkspace:
     def crop_begin(self, event):
         if self.bounds:
             self.start = self.point(event)
+            self.stroke = [self.start]
 
     def crop_move(self, event):
         if self.start is None:
@@ -215,6 +268,16 @@ class PdfWorkspace:
         x, y, w, h = self.bounds
         end = self.point(event)
         self.canvas.delete("draft")
+        if self.mode.get() in ("斜向切线", "自由切线"):
+            if self.mode.get() == "自由切线":
+                if abs(end[0]-self.stroke[-1][0])+abs(end[1]-self.stroke[-1][1]) > .005:
+                    self.stroke.append(end)
+                points = [*self.stroke, end]
+            else:
+                points = [self.start, end]
+            self.canvas.create_line(*[v for px, py in points for v in (x+px*w, y+py*h)],
+                                    fill="#638aff", width=3, tags="draft")
+            return
         if self.mode.get() != "框选裁剪":
             if self.mode.get() == "横向切线":
                 coords = (x, y+end[1]*h, x+w, y+end[1]*h)
@@ -229,6 +292,12 @@ class PdfWorkspace:
         if self.start is None:
             return
         end = self.point(event)
+        if self.mode.get() in ("斜向切线", "自由切线"):
+            path = [*self.stroke, end] if self.mode.get() == "自由切线" else [self.start, end]
+            self.start = None
+            self.canvas.delete("draft")
+            self.split_path(path, self.mode.get() == "斜向切线")
+            return
         if self.mode.get() != "框选裁剪":
             self.start = None
             self.canvas.delete("draft")
@@ -242,19 +311,19 @@ class PdfWorkspace:
             self.crop((left, top, right, bottom))
 
     def split_page(self, point, horizontal):
+        x, y = point
+        self.split_path(((0, y), (1, y)) if horizontal else ((x, 0), (x, 1)), True)
+
+    def split_path(self, path, straight=False):
         selected = self.tree.selection()
         if not selected:
             return
         i = int(selected[0])
         source, crop = self.pages[i]
-        left, top, right, bottom = crop or (0, 0, 1, 1)
-        x, y = point
-        if horizontal and top + .01 < y < bottom - .01:
-            pieces = ((left, top, right, y), (left, y, right, bottom))
-        elif not horizontal and left + .01 < x < right - .01:
-            pieces = ((left, top, x, bottom), (x, top, right, bottom))
-        else:
-            self.status.set("请在当前页面的裁剪范围内放置切线。")
+        try:
+            pieces = split_polygon(crop, path, straight)
+        except ValueError as exc:
+            self.status.set(str(exc))
             return
         replacement = tuple((source, rect) for rect in pieces)
         self.change(self.pages[:i] + replacement + self.pages[i+1:], (str(i),))
@@ -294,7 +363,10 @@ def export_pdf(source, password, pages, destination):
         seen = set()
         order = []
         for index, _ in pages:
-            if index in seen:
+            if isinstance(index, tuple):
+                doc.new_page(width=index[0], height=index[1])
+                order.append(len(doc) - 1)
+            elif index in seen:
                 doc.fullcopy_page(index)
                 order.append(len(doc) - 1)
             else:
@@ -306,7 +378,9 @@ def export_pdf(source, password, pages, destination):
                 continue
             page = doc[position]
             rect = page.rect
-            left, top, right, bottom = crop
+            if not isinstance(crop[0], (int, float)):
+                clip_pdf_page(doc, page, crop)
+            left, top, right, bottom = crop_bounds(crop)
             visible = fitz.Rect(left*rect.width, top*rect.height, right*rect.width, bottom*rect.height)
             unrotated = visible * page.derotation_matrix
             offset = page.cropbox_position

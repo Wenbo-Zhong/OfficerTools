@@ -99,10 +99,27 @@ TOOLS: List[Tool] = [
         F("dpi", "分辨率", "choice", "200", ("72", "150", "200", "300", "400", "600")),
     ), "PDF转图片"),
     Tool("pdf-to-text", "PDF 转文本", "PDF", "提取可选中文字。扫描件请用 OCR。", (F("file", "PDF 文件", "file"),), "PDF转文本"),
+    Tool("pdf-to-swf", "PDF 转 SWF", "PDF", "生成按页循环播放的 SWF，保留页面外观，文字转为图片。需使用兼容 SWF 的播放器。", (
+        F("file", "PDF 文件", "file"),
+        F("dpi", "画面分辨率", "choice", "96", ("72", "96", "150", "200")),
+        F("interval", "每页时长（秒）", "number", "4"),
+    ), "PDF转SWF"),
     Tool("pdf-to-html", "PDF 转 HTML", "PDF", "把文本按页写成 HTML。", (F("file", "PDF 文件", "file"),), "PDF转HTML"),
     Tool("pdf-to-word", "PDF 转 Word", "PDF", "提取 PDF 文字并按段落生成 DOCX，不保留原始版式。扫描件请先进行 OCR 识别。", (
         F("file", "PDF 文件", "file"),
     ), "PDF转Word"),
+    Tool("pdf-to-excel", "PDF 转 Excel", "PDF", "提取表格到 XLSX，保留合并单元格；表格外正文按行保存，扫描页需先 OCR。", (
+        F("file", "PDF 文件", "file"),
+        F("table-strategy", "表格识别方式", "choice", "auto", ("auto", "lines", "text"),
+          "auto：表格线及对齐数据表；lines：仅表格线；text：文字推断，结果需校对。"),
+    ), "PDF转Excel"),
+    Tool("pdf-to-ppt", "PDF 转 PowerPoint", "PDF", "每页生成一张幻灯片，可保留原貌或导出可编辑文字、常见矢量路径与独立图片。", (
+        F("file", "PDF 文件", "file"),
+        F("ppt-mode", "输出方式", "choice", "visual", ("visual", "editable"),
+          "visual：保留原貌；editable：文字可编辑，字体和位置需校对。"),
+        F("dpi", "图形分辨率", "choice", "150", ("96", "150", "200", "300")),
+        F("embed-fonts", "嵌入源 PDF 字体（允许编辑时）", "check", "1"),
+    ), "PDF转PowerPoint"),
     Tool("pdf-info", "PDF 信息", "PDF", "查看页数、页面尺寸和元数据。", (F("file", "PDF 文件", "file"),), "PDF信息"),
     Tool("pdf-rename", "PDF 批量重命名", "PDF", "用标题或页数给 PDF 重新命名。", (
         F("files", "PDF 文件", "files"),
@@ -116,8 +133,13 @@ TOOLS: List[Tool] = [
         F("files", "TIFF 文件", "files"),
         F("mode", "操作", "choice", "merge", ("merge", "split")),
     ), "TIFF合并分割"),
-    Tool("chm-to-pdf", "CHM 转 PDF", "格式转换", "调用本机 hh.exe 或 7-Zip 解出 HTML，再汇成一个 PDF 文本。", (
+    Tool("chm-to-pdf", "CHM 转 PDF", "格式转换", "解出 HTML 后按目录生成含书签的 PDF，保留正文、图片和表格。", (
         F("file", "CHM 文件", "file"),
+        F("chm-renderer", "网页渲染方式", "choice", "builtin", ("builtin", "chromium"),
+          "builtin：内置静态渲染；chromium：使用已安装的 Chrome/Edge/Chromium，支持现代 CSS。"),
+        F("browser-path", "浏览器程序路径，可空", "file"),
+        F("chm-scripts", "执行章节脚本（仅 Chromium）", "check", "0"),
+        F("script-wait", "脚本等待秒数（0～30）", "number", "1"),
     ), "CHM转PDF"),
     Tool("img-convert", "图片格式转换", "图片", "批量转换为 PNG、JPEG、WEBP、BMP、TIFF 或 GIF。", (
         F("files", "图片", "files"),
@@ -192,7 +214,7 @@ TOOLS: List[Tool] = [
         F("text", "内容", "multiline", "HELLO"),
     ), "PDF417"),
     Tool("pick-color", "屏幕拾色", "图片", "在图片上点选，读取原始像素颜色。", (F("file", "图片", "file"),), "拾色器"),
-    Tool("dicom-preview", "DICOM 转图片", "格式转换", "读取未压缩的灰度 DICOM，导出 16 位窗位调整后的 PNG。", (
+    Tool("dicom-preview", "DICOM 转图片", "格式转换", "按窗宽窗位或调色板，将 DICOM 各帧导出为 8 位 PNG 或 JPEG。", (
         F("file", "DICOM 文件", "file"),
     ), "DICOM转图片"),
     Tool("ocr-image", "图片 OCR", "识别", "调用本机 Tesseract 识别图片文字。", (
@@ -231,9 +253,10 @@ TOOLS: List[Tool] = [
         F("files", "视频文件", "files"),
         F("fmt", "格式", "choice", "mp4", ("mp4", "mkv", "webm", "mov", "avi")),
     ), "视频转换"),
-    Tool("office-convert", "办公文档转换", "格式转换", "使用本机文档转换组件转换格式；未检测到组件时，可提取文字生成文档。", (
+    Tool("office-convert", "办公文档转换", "格式转换", "使用 LibreOffice 保留版式转换；文档、表格和演示文稿需选择兼容的目标类型。", (
         F("files", "文档", "files"),
-        F("fmt", "目标", "choice", "pdf", ("pdf", "txt", "html", "docx")),
+        F("fmt", "目标", "choice", "pdf", ("pdf", "txt", "html", "docx", "doc", "odt", "rtf", "xlsx", "xls", "ods", "pptx", "ppt", "odp", "epub")),
+        F("layout", "转换方式", "choice", "preserve", ("preserve", "text"), "preserve：LibreOffice 保留版式；text：仅提取文字（txt/docx/html）。"),
     ), "办公文档转换"),
     Tool("office-to-image", "文档转图片", "格式转换", "先将文档转成 PDF，再导出 PNG 图片。需要本机文档转换组件。", (
         F("files", "文档", "files"),
@@ -249,9 +272,9 @@ TOOLS: List[Tool] = [
     Tool("dup-files", "重复文件", "文件", "按内容哈希查找完全相同的文件。", (
         F("dir", "文件夹", "dir"),
     ), "重复文件"),
-    Tool("dup-photos", "重复图片", "文件", "用感知哈希找出看起来相同的图片。", (
+    Tool("dup-photos", "重复图片", "文件", "按显示朝向、画面、颜色和比例查找相似图片；并排对比后可移到可恢复备份。", (
         F("dir", "文件夹", "dir"),
-        F("threshold", "距离阈值，越小越严格", "number", "6"),
+        F("threshold", "距离阈值（0～256），越小越严格", "number", "6"),
     ), "重复图片"),
     Tool("dup-audio", "重复音频", "文件", "按文件内容查找重复音频。", (
         F("dir", "文件夹", "dir"),
@@ -267,6 +290,7 @@ TOOLS: List[Tool] = [
     Tool("zip-batch", "批量压缩", "文件", "每个文件单独打包，或打成一个压缩包。", (
         F("files", "文件", "files"),
         F("mode", "方式", "choice", "one", ("one", "each")),
+        F("password", "ZIP 密码，留空不加密", "text", "", (), "填写后使用 AES-256 加密，解压软件需支持 AES ZIP。"),
     ), "批量压缩"),
     Tool("unzip-batch", "批量解压", "文件", "把 ZIP 解到同名文件夹。", (F("files", "ZIP 文件", "files"),), "批量解压"),
     Tool("mkdir-batch", "批量建文件夹", "文件", "一行一个文件夹名。", (
@@ -314,7 +338,32 @@ _extra = {
     "ocr-screen": (F("bbox","识别区域：左,上,宽,高；留空全屏","text"),),
     "office-convert": (F("component","文档转换程序，可空以自动检测","file"),),
     "office-to-image": (F("component","文档转换程序，可空以自动检测","file"),),
-    "dicom-preview": (F("window-width","窗宽，0 使用文件设置或自动范围","number","0"),F("window-center","窗位（指定窗宽时生效）","number","0")),
+    "dicom-preview": (
+        F("fmt","输出格式","choice","png",("png","jpeg"),
+          "PNG 无损保存显示像素；JPEG 默认质量 80。选择 original-gray 时，JPEG 使用已核实的原版灰度编码。"),
+        F("jpeg-quality","JPEG 质量（5～95）","number","80",(),
+          "仅 JPEG 使用，必须为 5～95 的整数；较低质量生成更小文件。PNG 忽略此项。"),
+        F("display-profile","显示兼容方式","choice","standard",("standard","original-gray"),
+          "standard 为标准 DICOM 显示；original-gray 按原版整数窗口与定点缩放输出真实 PNG 或 JPEG。兼容限未压缩单帧 MONOCHROME2、16 位容器、斜率 1 与整数截距，不能组合查找表或覆盖层。"),
+        F("scale","导出缩放比例（%）","text","100",(),"100 为原尺寸，200 为宽高各两倍；可输入小数。"),
+        F("scale-filter","缩放插值","choice","lanczos",("nearest","bilinear","bicubic","lanczos"),
+          "仅标准显示使用此选项：nearest 保留离散像素，其余方式平滑缩放；原版灰度兼容固定使用原版取样。"),
+        F("voi-mode","显示方式","choice","auto",("auto","window","lut","range"),
+          "auto 优先文件 VOI 查找表，其次窗宽窗位；window 使用文件窗口；lut 使用查找表；range 按像素范围。补充调色板中的彩色索引按文件直接查表，以上设置只作用于灰度值。"),
+        F("voi-preset","文件显示预设序号（从 1 开始）","number","1"),
+        F("window-width","手动窗宽，0 使用上方设置","text","0",(),
+          "大于 0 时覆盖文件显示预设，使用 LINEAR 窗宽；可输入小数，至少为 1。"),
+        F("window-center","手动窗位（指定窗宽时生效）","text","0"),
+        F("show-overlays","显示覆盖层（标注/ROI）","check","0",(),
+          "支持独立数据及未压缩整数像素闲置位中的旧式覆盖层，按原点与帧号叠加。"),
+        F("overlay-color","覆盖层颜色","text","#FFFF00"),
+        F("overlay-origin","覆盖层原点：行,列；留空按文件","text","",(),
+          "手动填写时作用于全部覆盖层，坐标从 1 开始，允许负数；仅在显示覆盖层时生效。"),
+        F("acr-nema","兼容 ACR-NEMA 1.0/2.0 旧灰度影像","check","0",(),
+          "仅识别明确的旧格式标识；缺少通道数时使用 1，缺少颜色解释时使用 MONOCHROME2，并报告补用参数。"),
+        F("big-endian-32","32 位大端像素排列","choice","ow",("ow","integer"),
+          "ow：标准 16 位低位字在前；integer：兼容按整 32 位大端写入的文件。仅影响原生 32 位大端整数像素及其覆盖层。"),
+    ),
     "pdf-optimize": (F("preset","压缩级别","choice","ebook",("screen","ebook","printer","prepress","default")),F("dpi","图片目标分辨率","number","150")),
     "pdf-crop": (F("auto","自动检测并裁白边（忽略手动边距）","check","0"),F("padding","自动裁剪保留边距（点）","number","8")),
     "pdf-nup": (F("margin","纸张外边距（点）","number","12"),F("gap","格子间距（点）","number","6"),F("paper","输出纸张","choice","original",("original","A4","A4-landscape","A3","A3-landscape"))),
@@ -329,23 +378,55 @@ _extra = {
     "gif-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),),
     "audio-convert": (F("bitrate","音频码率 kbps，0 自动","number","0"),F("sample-rate","采样率 Hz，0 自动","number","0"),F("channels","声道数，0 保持","choice","0",("0","1","2")),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
     "video-convert": (F("width","输出宽度（偶数），0 保持","number","0"),F("fps","帧率，0 保持","number","0"),F("crf","画质 CRF，越小越清晰（0–51）","number","23"),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
-    "pdf-deskew": (F("max-angle", "最大倾斜角度（0.2–45°）", "number", "10"),
-        F("mode", "输出方式", "choice", "preserve", ("preserve", "raster"), "preserve：保留文字与矢量，页面尺寸不变；raster：重建扫描页，可配合裁白边。"),
-        F("trim", "裁去扫描页白边（重建扫描页）", "check", "0"), F("margin", "裁白边后保留像素", "number", "12"),
-        F("scan-color", "纠偏后色彩", "choice", "original", ("original", "mono", "gray"), "黑白或灰度会重建处理页。"),
+    "pdf-deskew": (F("max-angle", "最大倾斜角度（0.2–90°）", "number", "10"),
+        F("deskew-method", "估角算法", "choice", "hough", ("hough", "projection"), "hough：按原版采样、滤波后投票；projection：水平投影评分。"),
+        F("midline", "从中线纠偏（Deskew by midline）", "check", "0", (), "从右半幅估计倾斜角，随后旋转完整图像。"),
+        F("crop-pages", "旋转后裁剪页面（Crop pages）", "check", "0", (), "按原宽高搜索居中取景尺寸；无解时保留普通旋转。"),
+        F("interpolation", "扫描重建旋转插值（fast 为原版快速）", "choice", "bicubic", ("fast", "nearest", "bilinear", "bicubic"),
+          "RGB：fast 为原版快速，nearest 为最近邻，bilinear 为双线性，bicubic 为双三次。原生 8 位灰度在四个选项下均使用原版灰度取样。fast 暂不支持透明、调色板或黑白图。"),
+        F("rotation-fill", "旋转填充颜色", "text", "#FFFFFF", help="使用 #RRGGBB，例如 #FFFFFF 白色或 #F5F5F5 浅灰色。"),
+        F("scan-jpeg", "扫描图片 JPEG 方式", "choice", "standard", ("standard", "original"), "images 模式可选 original 原版兼容编码；透明与黑白图片保留标准方式。"),
+        F("auto-orient", "自动识别并校正 90° / 180° / 270° 朝向", "check", "0"),
+        F("orientation-confidence", "朝向最低置信度", "number", "5", (), "依赖 Tesseract osd；大幅缩小后低置信度会用高分辨率复核，方向冲突或依据不足时保留原朝向，并输出原因。"),
+        F("mode", "输出方式", "choice", "preserve", ("preserve", "images", "raster"), "preserve：整页旋转并保留文字、矢量和链接；images：分别旋转扫描图片，保持原页尺寸、图片位置及其他对象；raster：重建扫描页。"),
+        F("trim", "裁去页面白边", "check", "0"), F("margin", "裁白边后保留像素", "number", "12"),
+        F("scan-color", "纠偏后色彩", "choice", "original", ("original", "mono", "gray"), "images 模式仅改变图片色彩；其他模式的黑白或灰度会重建处理页。"),
         F("drop-blank", "跳过空白扫描页", "check", "0"),
-        F("min-edge", "忽略短边小于此像素的页面", "number", "0"), F("quality", "重建扫描页 JPEG 质量", "number", "92")),
+        F("min-edge", "忽略短边小于此像素的页面", "number", "0"), F("quality", "重建扫描页 JPEG 质量", "number", "92"),
+        F("replace-original", "处理成功后覆盖原文件并备份", "check", "0"),
+        F("backup-dir", "备份目录，可空", "dir", "", (), "留空时备份到原文件旁的 OfficerTools备份 文件夹。预览不会覆盖原件。")),
     "pdf-bw": (F("bw-mode", "转换方式", "choice", "auto", ("auto", "threshold", "dither", "gray"), "auto：自动二值化；threshold：指定阈值；dither：抖动黑白；gray：灰度。"),
         F("threshold", "黑白阈值（0–255）", "number", "160")),
-    "pdf-to-html": (F("html-mode", "输出方式", "choice", "text", ("text", "visual"), "text：保留可选文字；visual：以矢量图保留原页面外观。"),),
+    "pdf-to-html": (F("html-mode", "输出方式", "choice", "text", ("text", "visual"), "text：文字与图片排版；visual：保留矢量外观，并叠加可选文字。"),),
+    "pdf-to-word": (F("word-mode", "排版方式", "choice", "flow", ("flow", "positioned"),
+                      "flow：段落、多栏与表格，可连续编辑；positioned：按原位置放置文本框和浮动图片。"),
+        F("table-strategy", "表格识别方式", "choice", "auto", ("auto", "lines", "text"),
+          "auto：表格线及对齐数据表；lines：仅表格线；text：文字推断，结果需校对。"),
+        F("embed-fonts", "嵌入源 PDF 字体（允许编辑时）", "check", "1")),
     "pdf-watermark": (F("image", "图片水印，留空用文字", "file"), F("width", "图片水印宽度（点）", "number", "180"),
+        F("watermark-type", "水印类型", "choice", "auto", ("auto", "text", "image", "pdf", "shape"), "auto：有图片时用图片，否则使用文字。"),
+        F("pdf", "PDF 水印文件", "file"), F("pdf-page", "PDF 水印页码", "number", "1"),
+        F("pdf-password", "PDF 水印打开密码，可空", "text"),
+        F("shape", "形状", "choice", "rectangle", ("rectangle", "ellipse", "triangle")),
+        F("height", "形状水印高度（点）", "number", "100"),
         F("angle", "旋转角度", "number", "0"), F("color", "文字颜色", "text", "#505050"),
         F("position", "位置", "choice", "center", ("center","top-left","top-right","bottom-left","bottom-right")),
         F("tile", "平铺水印", "check", "0"), F("parity", "页面奇偶", "choice", "all", ("all","odd","even"))),
     "img-compress": (F("fmt", "输出格式", "choice", "auto", ("auto","jpeg","png","webp")),),
     "pdf417": (F("columns", "数据列数（1–30）", "number", "6"), F("security", "纠错级别（0–8）", "number", "2")),
     "barcode": (F("barcode-format", "条码类型", "choice", "code128", ("code128","code39","ean13","ean8","upca","isbn13","itf")),),
-    "slideshow": (F("interval", "自动切换间隔（秒）", "number", "4"), F("music", "背景音乐，可空", "file")),
+    "slideshow": (F("interval", "默认每张时长（秒）", "number", "4"), F("music", "背景音乐队列，可空", "files"),
+        F("loop", "循环播放图片（HTML / EXE / SCR）", "check", "1"),
+        F("music-loop", "循环播放音乐队列", "check", "1"),
+        F("transition", "默认转场效果", "choice", "fade", ("cut", "fade", "wipe-left", "wipe-right", "slide-left", "slide-right",
+                                                             "wipe-up", "wipe-down", "slide-up", "slide-down",
+                                                             "reveal-horizontal", "close-horizontal", "reveal-vertical", "close-vertical"),
+          "直接切换、淡化、四向擦除/滑动及横纵中央展开/收缩。下方“逐张时长与转场”可预览并覆盖每张设置；四种格式共用。"),
+        F("transition-duration", "转场时长（秒，小于每张时长）", "number", "0.7"),
+        F("format", "导出格式", "choice", "html", ("html", "mp4", "exe", "scr"), "EXE/SCR 是嵌入图片和音乐的 Windows x64 程序。"),
+        F("width", "视频宽度（偶数像素）", "number", "1920"),
+        F("height", "视频高度（偶数像素）", "number", "1080"),
+        F("fps", "视频帧率", "number", "25")),
     "rename": (F("preview", "只预览，不修改文件", "check", "1"),),
     "filetime": (F("offset", "在原时间上偏移秒数，0 表示设置时间", "number", "0"),
         F("access", "修改访问时间", "check", "1"), F("modified", "修改最后修改时间", "check", "1"), F("created", "修改创建时间（Windows）", "check", "0")),
@@ -355,13 +436,14 @@ _summaries = {
     "ocr-image": "离线识别图片或多页 TIFF。优先使用已安装的语言包，缺少时自动改用 Qwen 多语言识别。",
     "ocr-pdf": "离线识别扫描 PDF，支持密码和页码范围。缺少语言包时可用 Qwen 备用识别。",
     "ocr-screen": "框选屏幕区域后离线识别。支持 Tesseract 和 Qwen 多语言备用引擎。",
-    "dicom-preview": "批量转换未压缩 DICOM，支持多帧、灰度窗宽窗位、反色及 8 位 RGB。",
+    "dicom-preview": "批量将 DICOM 导出为 8 位 PNG 或质量 80 JPEG，支持整数/浮点灰度、高位深 RGB、普通/分段调色板、MONOCHROME2 补充调色板、多帧显示预设及标注覆盖层；整数压缩支持 RLE/JPEG/JPEG-LS/JPEG 2000，部分编码需要内置 FFmpeg。original-gray 可选择已核实的原版灰度与 JPEG 编码。",
     "screen-record": "录制全屏或指定区域，可选择音频设备。点击取消会停止并保留已录制内容。",
     "screenshot": "截取全屏或自选区域，按真实像素保存。",
     "pdf-deskew": "批量校正 PDF / TIFF 扫描页。支持密码、页码范围和裁白边，另存输出，保留原件。",
     "pdf-bw": "批量将 PDF / TIFF 转为真正的黑白二值图、抖动黑白或灰度，保留未选中的页面。",
-    "pdf-watermark": "添加文字或图片水印，支持角度、位置、透明度、平铺与奇偶页。",
-    "pdf-to-word": "导出可编辑文字、图片及检测到的表格、双栏和重复页眉页脚。复杂版式可能需要手动调整，扫描页不做 OCR。",
+    "pdf-watermark": "添加文字、图片、PDF 或形状水印，支持多图层方案、角度、位置、透明度、平铺与奇偶页。",
+    "slideshow": "导出 HTML、MP4、Windows EXE 或 SCR 屏保，支持图片排序、每张时长及背景音乐。",
+    "pdf-to-word": "导出可编辑文字、图片及检测到的表格、多栏和重复页眉页脚。按位置模式保留支持的矢量图形。扫描页需先 OCR。",
     "pdf-to-html": "导出带有文字位置、字体与内嵌图片的 HTML 页面。",
     "pdf-reader": "查看 PDF 实际页面，支持翻页、缩放、跳页和文字查找。",
     "pdf-optimize": "选择图片分辨率和压缩级别，或仅压缩 PDF 内容流。",
@@ -379,6 +461,14 @@ for _tool in TOOLS:
         backend_help=("auto：优先 Metal，再尝试 OpenCL，最后回退 CPU。" if sys.platform=="darwin" else "auto：优先 Vulkan，失败后改用 CPU。")+"Qwen 较慢且占用更多内存。"
         _fields += [F("engine","识别引擎","choice","auto",("auto","tesseract","qwen"),"auto：已安装的语言用 Tesseract，缺少语言包时用 Qwen；也可手动指定。"),
                     F("backend","Qwen 运行方式","choice","auto",backends,backend_help),
+                    F("qwen-transcription", "Qwen 识别方式", "choice", "page", ("page", "lines"),
+                      "page：整页识别；lines：适合水平单栏正文，按实测行裁图，另存整页参考正文和裁图报告；多栏请用整页或分别裁栏，须校对漏行及顺序。"),
+                    F("qwen-layer","Qwen 文字定位","choice","aligned",("aligned","approximate","tesseract"),
+                      "aligned：将 Qwen 原文对应到实测词框，另列未匹配文字；approximate：近似文字层；tesseract：独立识别另一份定位文字。"),
+                    F("qwen-granularity", "Qwen 同文定位粒度", "choice", "character", ("character", "word"),
+                      "character：使用实际测得的字符框，缺框文字留在报告；word：按实测词框放置整词。"),
+                    F("layout-lang","Tesseract 定位语言，可空","text","",(),
+                      "用于 Qwen 定位或逐行裁图；留空沿用识别语言，须已安装对应模型。识别语言为 auto 时需填写，如 chi_sim+eng。"),
                     F("psm","Tesseract 页面分割方式","choice","3",("3","4","6","7","11"),"3：自动版面；4：单栏；6：整块文字；7：单行；11：零散文字。"),
                     F("output","输出格式","choice","both" if _tool.id=="ocr-pdf" else "text",("text","both","searchable","hocr","tsv"),"text：文字；both/searchable：另生成可搜索 PDF；hocr/tsv：文字位置与识别信息。")]
         if _tool.id=="ocr-pdf": _fields=[f._replace(kind="files") if f.key=="file" else f for f in _fields]
@@ -390,7 +480,7 @@ for _tool in TOOLS:
         _fields = [f._replace(kind="files", label="输入文件（可多选，按列表顺序）") if f.key == "file" else f for f in _fields]
         if not any(f.key == "password" for f in _fields):
             _fields.append(F("password", "PDF 打开密码，可空", "text"))
-        if _tool.id in ("pdf-deskew","pdf-bw","pdf-watermark","pdf-to-word","pdf-to-html"):
+        if _tool.id in ("pdf-deskew","pdf-bw","pdf-watermark","pdf-to-word","pdf-to-html","pdf-to-excel","pdf-to-ppt","pdf-to-swf"):
             _fields.append(F("ranges", "页码范围，留空处理全部", "text", "", (), "例如 1-3,5；PDF/TIFF 均从第 1 页计数。"))
     _updated.append(_tool._replace(fields=tuple(_fields), summary=_summaries.get(_tool.id,_tool.summary)))
 TOOLS = _updated + [
@@ -399,7 +489,19 @@ TOOLS = _updated + [
     Tool("pdf-page-cut", "PDF 单页切分", "PDF", "按行列把一张大页面切成多张小页面，保留文字和矢量。", (
         F("file","PDF 文件","files"), F("rows","行数","number","2"), F("cols","列数","number","1"), F("ranges","页码范围，可空","text"), F("password","打开密码，可空","text")), "PDF单页切分"),
     Tool("pdf-links", "PDF 添加链接", "PDF", "在指定页面区域添加可点击的网页链接。", (
-        F("file","PDF 文件","files"), F("url","链接地址","text","https://"), F("rect","区域：左,上,右,下（点）","text","36,36,250,90"), F("ranges","页码范围，可空","text"), F("password","打开密码，可空","text")), "PDF添加链接"),
+        F("file","PDF 文件","files"), F("url","链接地址","text","https://"), F("rect","区域：左,上,右,下（点）","text","36,36,250,90"), F("ranges","页码范围，可空","text"), F("password","打开密码，可空","text"),
+        F("link-kind", "链接目标类型", "choice", "url", ("url", "page")),
+        F("target-page", "PDF 内跳转目标页码", "number", "1"),
+        F("border-width", "链接边框宽度（点），0 隐藏", "number", "0"),
+        F("border-color", "链接边框颜色", "text", "#0000ff"),
+        F("border-style", "链接边框样式", "choice", "solid", ("solid", "dashed", "underline", "inset", "beveled"))), "PDF添加链接"),
+    Tool("pdf-remove-watermark", "PDF 图片水印移除", "PDF", "按样板匹配并移除独立图片水印，保留文字和其他图像；已与扫描底图合并的水印无法单独移除。", (
+        F("file", "PDF 文件", "files"), F("sample", "图片水印样板", "file"),
+        F("match", "样板匹配方式", "choice", "exact", ("exact", "similar"), "exact：像素相同；similar：允许重压缩或缩放，先预览分数再移除。"),
+        F("similarity", "相似匹配最低分数（80～100）", "number", "97"),
+        F("ranges", "页码范围，留空全部", "text"), F("password", "打开密码，可空", "text"),
+        F("preview", "只查找并输出匹配报告", "check", "1")), "PDF图片水印移除"),
+    Tool("folder-automation", "目录自动化", "文件", "集中管理压缩、解压和转换工具的目录规则与持久队列，支持直接开始、暂停、恢复和失败重试。", (), "目录自动化"),
 ]
 
 BY_ID: Dict[str, Tool] = {t.id: t for t in TOOLS}

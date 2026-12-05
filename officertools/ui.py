@@ -691,12 +691,16 @@ class ToolWindow(object):
             if tool.id == "pdf-page-master":
                 pill(frm, "打开 PDF 页面工作台", self.open_pdf_workspace, app, primary=True).pack(anchor="w")
             self._form(frm)
+            if tool.id == "pdf-links":
+                pill(frm, "在页面上框选链接区域", self.open_link_editor, app, primary=True).pack(anchor="w", pady=6)
             if tool.id in ("img-crop", "img-watermark"):
                 pill(frm, "打开画布预览", self.open_image_layout, app, primary=True).pack(anchor="w", pady=6)
             if tool.id == "textdiff":
                 pill(frm, "并排比较", self.open_text_comparison, app).pack(anchor="w", pady=6)
             if tool.id == "dup-photos":
                 pill(frm, "并排查看相似图片", self.open_photo_review, app).pack(anchor="w", pady=6)
+            if tool.id in ("dup-files", "dup-audio"):
+                pill(frm, "查看与清理重复项", self.open_duplicate_review, app, primary=True).pack(anchor="w", pady=6)
             if tool.id in ("screen-record", "autocopy"):
                 bar = ttk.Frame(frm)
                 bar.pack(fill="x", pady=6)
@@ -710,6 +714,26 @@ class ToolWindow(object):
                 pill(presets, "导入扫描预设", self.scan_preset, app).pack(side="left", padx=4)
                 pill(presets, "保存扫描预设", lambda: self.scan_preset(save=True), app).pack(side="left", padx=4)
                 pill(presets, "预览处理前后", self.open_scan_preview, app, primary=True).pack(side="left", padx=4)
+            if tool.id == "slideshow":
+                self.vars["slide-settings"] = tk.StringVar(master=self.win, value="[]")
+                self.vars["image-edits"] = tk.StringVar(master=self.win, value="[]")
+                from officertools.engine.slideshow_layout import DEFAULTS
+                from officertools.engine.slideshow_compression import DEFAULTS as COMPRESSION_DEFAULTS
+                for key, value in dict(DEFAULTS, **COMPRESSION_DEFAULTS).items():
+                    self.vars[key] = tk.StringVar(master=self.win, value=value)
+                project = ttk.Frame(frm)
+                project.pack(fill="x", pady=6)
+                pill(project, "打开幻灯片工程", self.slideshow_project, app).pack(side="left", padx=4)
+                pill(project, "保存幻灯片工程", lambda: self.slideshow_project(save=True), app).pack(side="left", padx=4)
+                pill(project, "导出原版 PSK", self.slideshow_export_psk, app).pack(side="left", padx=4)
+                pill(project, "图片编辑、裁剪与纠偏", self.slideshow_images, app).pack(side="left", padx=4)
+                controls = ttk.Frame(frm)
+                controls.pack(fill="x", pady=6)
+                pill(controls, "逐张时长与转场 / 全部应用", self.slideshow_settings, app).pack(side="left", padx=4)
+                from officertools.slideshow_ui import validate_music
+                pill(controls, "验证音乐队列", lambda: validate_music(self), app).pack(side="left", padx=4)
+                pill(controls, "背景、边框与图片位置", self.slideshow_layout, app).pack(side="left", padx=4)
+                pill(frm, "图片压缩与尺寸", self.slideshow_compression, app).pack(anchor="w", pady=6)
             if tool.id == "pdf-watermark":
                 self.watermark_layers = []
                 self.layer_label = tk.StringVar(master=self.win)
@@ -753,6 +777,10 @@ class ToolWindow(object):
         from officertools.photo_review import PhotoReview
         PhotoReview(self.win, self.values(), self.outdir())
 
+    def open_duplicate_review(self):
+        from officertools.duplicate_review import DuplicateReview
+        DuplicateReview(self.win, self.tool.id, self.values(), self.outdir())
+
     def toggle_pause(self):
         job = self.active_job
         if job is None or job.cancel.is_set() or str(self.pause_button["state"]) == "disabled":
@@ -793,28 +821,59 @@ class ToolWindow(object):
         from officertools.pdf_workspace import PdfWorkspace
         PdfWorkspace(self.win)
 
+    def open_link_editor(self):
+        from officertools.pdf_link_editor import PdfLinkEditor
+        try:
+            self.link_editor = PdfLinkEditor(self.win, self.vars)
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror("链接区域", str(exc), parent=self.win)
+
     def update_layer_label(self):
         count = len(self.watermark_layers)
         self.layer_label.set("方案：{} 层".format(count) if count else "使用当前表单水印")
 
     def open_scan_preview(self):
-        from tempfile import TemporaryDirectory
-        from tkinter import simpledialog
-        from PIL import ImageTk
-        from officertools.engine.pdf_extended import scan_preview
-
         options = self.values()
         files = [path for path in options.get("file", "").split("|") if path.strip()]
         if not files:
             messagebox.showinfo("扫描预览", "请先添加 PDF 或 TIFF 文件。", parent=self.win)
             return
-        page = simpledialog.askinteger("扫描预览", "预览列表中第一个文件的哪一页？",
-                                       initialvalue=1, minvalue=1, parent=self.win)
-        if page is None:
-            return
-        options["file"] = files[0]
+        chooser = tk.Toplevel(self.win)
+        chooser.title("选择扫描预览文件与页码")
+        chooser.transient(self.win)
+        chooser.grab_set()
+        frm = ttk.Frame(chooser, padding=16)
+        frm.pack(fill="both", expand=True)
+        ttk.Label(frm, text="从输入队列选择文件").pack(anchor="w")
+        entries = ["{}. {}".format(n + 1, path) for n, path in enumerate(files)]
+        selected = ttk.Combobox(frm, values=entries, state="readonly", width=65)
+        selected.current(0)
+        selected.pack(fill="x", pady=8)
+        ttk.Label(frm, text="预览页码（从 1 开始）").pack(anchor="w")
+        page_var = tk.StringVar(master=chooser, value="1")
+        ttk.Entry(frm, textvariable=page_var).pack(fill="x", pady=8)
+
+        def preview():
+            try:
+                page = int(page_var.get())
+                if page < 1:
+                    raise ValueError()
+            except ValueError:
+                messagebox.showerror("扫描预览", "请输入大于 0 的整数页码。", parent=chooser)
+                return
+            options["file"] = files[selected.current()]
+            chooser.destroy()
+            self.show_scan_preview(options, page)
+
+        ttk.Button(frm, text="预览处理前后", command=preview).pack(anchor="e")
+
+    def show_scan_preview(self, options, page):
+        from tempfile import TemporaryDirectory
+        from PIL import ImageTk
+        from officertools.engine.pdf_extended import scan_preview
+
         window = tk.Toplevel(self.win)
-        window.title("扫描处理预览")
+        window.title("扫描处理预览：" + Path(options["file"]).name)
         status = ttk.Label(window, text="正在处理第 {} 页…".format(page), padding=10)
         status.pack(fill="x")
         result = queue.Queue()
@@ -860,9 +919,75 @@ class ToolWindow(object):
         threading.Thread(target=process, daemon=True).start()
         window.after(80, show)
 
+    def slideshow_settings(self):
+        from officertools.slideshow_ui import SlideEditor
+        try:
+            self.slideshow_editor = SlideEditor(self)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("逐张设置", str(exc), parent=self.win)
+
+    def slideshow_layout(self):
+        from officertools.slideshow_ui import LayoutEditor
+        self.slideshow_layout_editor = LayoutEditor(self)
+
+    def slideshow_images(self):
+        from officertools.slideshow_image_ui import ImageEditor
+        try:
+            self.slideshow_image_editor = ImageEditor(self)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("幻灯片图片编辑", str(exc), parent=self.win)
+
+    def slideshow_compression(self):
+        from officertools.slideshow_ui import CompressionEditor
+        self.slideshow_compression_editor = CompressionEditor(self)
+
+    def slideshow_project(self, save=False):
+        from officertools.engine.slideshow_project import load_project, save_project
+        choose = filedialog.asksaveasfilename if save else filedialog.askopenfilename
+        filetypes = [("幻灯片工程", "*.json")]
+        if not save:
+            filetypes = [("幻灯片工程", "*.json *.psk"), ("原版 PSK 工程", "*.psk")] + filetypes
+        path = choose(parent=self.win, defaultextension=".json", filetypes=filetypes)
+        if not path:
+            return
+        try:
+            if save:
+                save_project(path, self.values())
+                self.write("已保存幻灯片工程；工程引用原图片与音乐文件，请一起保留。")
+            elif Path(path).suffix.lower() == ".psk":
+                from officertools.slideshow_import_ui import ImportDialog
+                self.slideshow_import_dialog = ImportDialog(self, path)
+            else:
+                values = load_project(path)
+                self.restore_slideshow_project(values)
+                self.write("已恢复图片顺序与编辑、逐张转场、音乐队列、循环和导出设置。")
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("幻灯片工程", str(exc), parent=self.win)
+
+    def restore_slideshow_project(self, values):
+        # Apply only after the entire project has been validated. Old projects
+        # restore defaults instead of inheriting another project's settings.
+        values = dict(values)
+        for field in self.tool.fields:
+            values.setdefault(field.key, field.default)
+        for key, value in values.items():
+            self.vars[key].set(value)
+
+    def slideshow_export_psk(self):
+        path = filedialog.askopenfilename(parent=self.win, title="选择提供效果与计时的原版 PSK 样板",
+                                         filetypes=[("原版 PSK 工程", "*.psk")])
+        if not path:
+            return
+        try:
+            from officertools.slideshow_export_ui import ExportDialog
+            self.slideshow_export_dialog = ExportDialog(self, path)
+        except (OSError, RuntimeError, ValueError) as exc:
+            messagebox.showerror("PSK 导出", str(exc), parent=self.win)
+
     def scan_preset(self, save=False):
         keys = {"dpi", "max-angle", "mode", "trim", "margin", "scan-color",
-                "drop-blank", "min-edge", "quality"}
+                "drop-blank", "min-edge", "quality", "auto-orient", "orientation-confidence",
+                "deskew-method", "midline", "crop-pages", "interpolation", "rotation-fill", "scan-jpeg"}
         choose = filedialog.asksaveasfilename if save else filedialog.askopenfilename
         path = choose(parent=self.win, defaultextension=".json", filetypes=[("JSON", "*.json")])
         if not path:
@@ -906,7 +1031,13 @@ class ToolWindow(object):
         def refresh(selected=None):
             entries.delete(0, "end")
             for number, layer in enumerate(self.watermark_layers, 1):
-                name = Path(layer["image"]).name if layer.get("image") else layer.get("text") or "内部资料"
+                kind = layer.get("watermark-type", "auto")
+                if kind == "pdf":
+                    name = "PDF：" + Path(layer.get("pdf", "")).name
+                elif kind == "shape":
+                    name = "形状：" + layer.get("shape", "rectangle")
+                else:
+                    name = Path(layer["image"]).name if layer.get("image") else layer.get("text") or "内部资料"
                 entries.insert("end", "{}. {} · {}".format(number, name, layer.get("position", "center")))
             if selected is not None and self.watermark_layers:
                 entries.selection_set(min(selected, len(self.watermark_layers) - 1))
@@ -995,6 +1126,7 @@ class ToolWindow(object):
                 pill(row, "浏览", lambda f=field, v=var: self.browse(f, v), app).pack(side="left", padx=(8, 0))
                 if field.kind == "files":
                     pill(row, "+文件夹", lambda v=var: self.add_folder(v), app).pack(side="left", padx=4)
+                    pill(row, "+清单", lambda v=var: self.import_file_list(v), app).pack(side="left", padx=4)
                     pill(row, "排序/移除", lambda v=var:self.manage_queue(v), app).pack(side="left")
                 self.vars[field.key] = var
             if field.help:
@@ -1008,6 +1140,10 @@ class ToolWindow(object):
         pill(bar, "打开输出文件夹", self.open_out, app).pack(side="left", padx=8)
         pill(bar, "输出位置", self.choose_output, app).pack(side="left")
         pill(bar, "取消", self.cancel_event.set, app).pack(side="left", padx=8)
+        from officertools.engine.automation import AUTOMATABLE
+        if self.tool.id in AUTOMATABLE:
+            from officertools.automation_ui import save_rule
+            pill(frm, "保存为目录规则", lambda: save_rule(self), app).pack(anchor="w", pady=(8, 0))
         self.progress = ttk.Progressbar(frm, maximum=100, style="App.Horizontal.TProgressbar")
         self.progress.pack(fill="x", pady=(8, 0))
 
@@ -1104,6 +1240,24 @@ class ToolWindow(object):
             current = [p for p in var.get().split("|") if p]
             current.extend(str(p) for p in sorted(Path(path).rglob("*")) if p.is_file())
             var.set("|".join(dict.fromkeys(current)))
+
+    def import_file_list(self, var):
+        path = filedialog.askopenfilename(parent=self.win, title="导入文件清单：每行一个文件路径",
+                                         filetypes=(("文本清单", "*.txt"), ("所有文件", "*")))
+        if not path:
+            return
+        from officertools.file_queue import merge_paths, read_file_list
+        try:
+            imported = read_file_list(path)
+            current = [item for item in var.get().split("|") if item]
+            merged = merge_paths(current, imported)
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.write(str(exc))
+            messagebox.showerror("文件清单未导入", str(exc), parent=self.win)
+            return
+        var.set("|".join(merged))
+        added = len(merged) - len(current)
+        self.write("已从清单添加 {} 个文件，忽略 {} 个重复路径。".format(added, len(imported) - added))
 
     def browse(self, field, var):
         if field.kind == "dir":
@@ -1276,6 +1430,9 @@ class ToolWindow(object):
             self.special = AnnotateTool(self)
         elif tid == "magnifier":
             self.special = MagnifierTool(self)
+        elif tid == "folder-automation":
+            from officertools.automation_ui import AutomationPanel
+            self.special = AutomationPanel(self, frm)
 
 
 class ColorTool(object):

@@ -187,10 +187,10 @@ class ParityTests(unittest.TestCase):
         path=self.root/"slide.png";Image.new("RGB",(20,20),"red").save(path)
         result=self.run_tool("slideshow",files=str(path),interval="3",title="<test>")
         html=result.files[0].read_text("utf-8")
-        self.assertIn("setInterval",html)
+        self.assertIn("setTimeout",html)
         self.assertIn("3000",html)
         self.assertIn("&lt;test&gt;",html)
-        with patch("officertools.engine.external._ffmpeg",return_value="ffmpeg"):
+        with patch("officertools.engine.external._ffmpeg",return_value="ffmpeg"), patch("officertools.engine.external.sys.platform", "win32"):
             cmd,_,_= _record_args(Job("screen-record",{"bbox":"10,20,640,480","audio-device":"Microphone"},self.root),False)
         self.assertIn("640x480",cmd)
         self.assertIn("audio=Microphone",cmd)

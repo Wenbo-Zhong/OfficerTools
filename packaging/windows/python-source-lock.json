@@ -49,6 +49,69 @@
     "file": "pydicom-2.4.4.tar.gz"
   },
   {
+    "name": "pyzipper",
+    "version": "0.3.6",
+    "url": "https://files.pythonhosted.org/packages/ac/97/2f03c67b40e531b30f0e1357476b4db989097a92cd30c6d2389cfa12db49/pyzipper-0.3.6.tar.gz",
+    "sha256": "0adca90a00c36a93fbe49bfa8c5add452bfe4ef85a1b8e3638739dd1c7b26bfc",
+    "file": "pyzipper-0.3.6.tar.gz"
+  },
+  {
+    "name": "pycryptodomex",
+    "version": "3.24.2",
+    "url": "https://files.pythonhosted.org/packages/f3/c2/f5855412372e47d635599a97c00cfcf9fc40accac9436a11bf9ded19f859/pycryptodomex-3.24.2.tar.gz",
+    "sha256": "e4dbc29e2575365d15e272f769329106277649aea081e2119cf43d66950f8f8f",
+    "file": "pycryptodomex-3.24.2.tar.gz"
+  },
+  {
+    "name": "python-pptx",
+    "version": "1.0.2",
+    "url": "https://files.pythonhosted.org/packages/52/a9/0c0db8d37b2b8a645666f7fd8accea4c6224e013c42b1d5c17c93590cd06/python_pptx-1.0.2.tar.gz",
+    "sha256": "479a8af0eaf0f0d76b6f00b0887732874ad2e3188230315290cd1f9dd9cc7095",
+    "file": "python_pptx-1.0.2.tar.gz"
+  },
+  {
+    "name": "openpyxl",
+    "version": "3.1.5",
+    "url": "https://files.pythonhosted.org/packages/3d/f9/88d94a75de065ea32619465d2f77b29a0469500e99012523b91cc4141cd1/openpyxl-3.1.5.tar.gz",
+    "sha256": "cf0e3cf56142039133628b5acffe8ef0c12bc902d2aadd3e0fe5878dc08d1050",
+    "file": "openpyxl-3.1.5.tar.gz"
+  },
+  {
+    "name": "xlsxwriter",
+    "version": "3.2.9",
+    "url": "https://files.pythonhosted.org/packages/46/2c/c06ef49dc36e7954e55b802a8b231770d286a9758b3d936bd1e04ce5ba88/xlsxwriter-3.2.9.tar.gz",
+    "sha256": "254b1c37a368c444eac6e2f867405cc9e461b0ed97a3233b2ac1e574efb4140c",
+    "file": "xlsxwriter-3.2.9.tar.gz"
+  },
+  {
+    "name": "et-xmlfile",
+    "version": "2.0.0",
+    "url": "https://files.pythonhosted.org/packages/d3/38/af70d7ab1ae9d4da450eeec1fa3918940a5fafb9055e934af8d6eb0c2313/et_xmlfile-2.0.0.tar.gz",
+    "sha256": "dab3f4764309081ce75662649be815c4c9081e88f0837825f90fd28317d4da54",
+    "file": "et_xmlfile-2.0.0.tar.gz"
+  },
+  {
+    "name": "pyclipper",
+    "version": "1.4.0",
+    "url": "https://files.pythonhosted.org/packages/f6/21/3c06205bb407e1f79b73b7b4dfb3950bd9537c4f625a68ab5cc41177f5bc/pyclipper-1.4.0.tar.gz",
+    "sha256": "9882bd889f27da78add4dd6f881d25697efc740bf840274e749988d25496c8e1",
+    "file": "pyclipper-1.4.0.tar.gz"
+  },
+  {
+    "name": "fonttools",
+    "version": "4.61.1",
+    "url": "https://files.pythonhosted.org/packages/ec/ca/cf17b88a8df95691275a3d77dc0a5ad9907f328ae53acbe6795da1b2f5ed/fonttools-4.61.1.tar.gz",
+    "sha256": "6675329885c44657f826ef01d9e4fb33b9158e9d93c537d84ad8399539bc6f69",
+    "file": "fonttools-4.61.1.tar.gz"
+  },
+  {
+    "name": "numpy",
+    "version": "2.2.6",
+    "url": "https://files.pythonhosted.org/packages/76/21/7d2a95e4bba9dc13d043ee156a356c0a8f0c6309dff6b21b4d71a073b8a8/numpy-2.2.6.tar.gz",
+    "sha256": "e29554e2bef54a90aa5cc07da6ce955accb83f21ab5de01a62c8478897b264fd",
+    "file": "numpy-2.2.6.tar.gz"
+  },
+  {
     "name": "MuPDF",
     "version": "1.24.10",
     "url": "https://mupdf.com/downloads/archive/mupdf-1.24.10-source.tar.gz",

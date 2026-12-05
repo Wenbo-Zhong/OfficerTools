@@ -19,8 +19,9 @@ if [ -z "$PYTHON" ] && [ -n "$CONDA" ]; then
   PYTHON=.toolchain/linux-build/bin/python
 fi
 if [ -z "$PYTHON" ]; then PYTHON=python3; fi
-"$PYTHON" -m pip install -r requirements.txt
+"$PYTHON" -m pip install -r requirements.txt -r packaging/linux/requirements-build.txt
 PATH="$(pwd)/.toolchain/linux-runtime/bin:$PATH" "$PYTHON" packaging/linux/prepare_payload.py
+"$PYTHON" packaging/prepare_slideshow.py --output .toolchain/linux-payload/vendor/slideshow/player.exe
 BUILD_LIB="$(cd "$(dirname "$PYTHON")/../lib" && pwd)"
 if [ -f "$BUILD_LIB/libtk8.6.so" ] && [ -f "$BUILD_LIB/libtcl8.6.so" ]; then
   TK_BACKUP="$(pwd)/.toolchain/linux-tk-backup"
@@ -48,6 +49,14 @@ done
   --name OfficerTools \
   --collect-submodules officertools \
   --collect-submodules pypdf \
+  --collect-submodules pyzipper \
+  --collect-all pptx \
+  --collect-submodules openpyxl \
+  --collect-submodules fontTools.ttLib \
+  --collect-submodules pyclipper \
+  --hidden-import Cryptodome.Cipher.AES \
+  --hidden-import Cryptodome.Hash.HMAC \
+  --hidden-import Cryptodome.Protocol.KDF \
   --hidden-import PIL._tkinter_finder \
   "$@" \
   --add-data ".toolchain/linux-payload:." \

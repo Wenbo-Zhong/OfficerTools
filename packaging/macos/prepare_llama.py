@@ -4,10 +4,13 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "packaging"))
+from prepare_ocr_confirmation import prepare_confirmation
 LOCK = ROOT / "packaging/windows/llama-lock.json"
 OCR_LOCK = ROOT / "packaging/macos/ocr-model-lock.json"
 CACHE = ROOT / ".toolchain/macos-cache"
@@ -45,6 +48,11 @@ def fetch(item):
 
 def build_backend(name, metal=False, opencl=False):
     build = BUILD / name
+    # The OCR client uses only the local API. A cached upstream web UI can
+    # resolve to assets from a newer revision and break a source-pinned build.
+    ui_cache = build / "tools/ui/dist"
+    if ui_cache.is_dir():
+        shutil.rmtree(ui_cache)
     args = [
         "cmake", "-S", str(SOURCE), "-B", str(build),
         "-DCMAKE_BUILD_TYPE=Release",
@@ -62,6 +70,10 @@ def build_backend(name, metal=False, opencl=False):
         "-DLLAMA_BUILD_SERVER=ON",
         "-DLLAMA_BUILD_TESTS=OFF",
         "-DLLAMA_BUILD_EXAMPLES=OFF",
+        "-DLLAMA_BUILD_UI=OFF",
+        "-DLLAMA_USE_PREBUILT_UI=OFF",
+        "-DLLAMA_BUILD_NUMBER=11669",
+        "-DLLAMA_BUILD_COMMIT=620d2225c",
     ]
     if opencl:
         brew = shutil.which("brew")
@@ -73,10 +85,13 @@ def build_backend(name, metal=False, opencl=False):
         if not (include / "CL/cl.h").is_file():
             raise RuntimeError("OpenCL headers are missing. Run: brew install opencl-headers")
         args.append("-DOpenCL_INCLUDE_DIR=" + str(include))
-    subprocess.run(args, check=True)
+    # Extracted upstream source is nested under this application's Git tree.
+    # Do not let upstream's build-info probe identify OfficerTools as llama.cpp.
+    environment = {**os.environ, "GIT_CEILING_DIRECTORIES": str(SOURCE.parent)}
+    subprocess.run(args, check=True, env=environment)
     subprocess.run(["cmake", "--build", str(build), "--config", "Release",
                     "--target", "llama-server", "--parallel",
-                    str(max(1, min(8, os.cpu_count() or 4)))], check=True)
+                    str(max(1, min(8, os.cpu_count() or 4)))], check=True, env=environment)
     executable = build / "bin/llama-server"
     if not executable.is_file():
         raise RuntimeError("llama-server was not produced for " + name)
@@ -100,6 +115,10 @@ def prepare_tesseract():
     shutil.copy2(binary, target_binary)
     data = STAGE / "vendor/tesseract/tessdata"
     data.mkdir(parents=True, exist_ok=True)
+    configs = Path(prefix) / "share/tessdata/configs"
+    if not configs.is_dir():
+        raise RuntimeError("Tesseract output configs are missing: " + str(configs))
+    shutil.copytree(configs, data / "configs", dirs_exist_ok=True)
     licenses = STAGE / "licenses/tesseract"
     licenses.mkdir(parents=True, exist_ok=True)
     shutil.copy2(license_file, licenses / "LICENSE")
@@ -121,6 +140,14 @@ def prepare_tesseract():
         subprocess.run([curl, "--fail", "--location", "--retry", "5", "--retry-all-errors",
                         "--output", str(license_cache), license_url], check=True)
     shutil.copy2(license_cache, data / "LICENSE")
+    confirmation = prepare_confirmation(
+        lock, data.parent, CACHE,
+        lambda url, path, expected: fetch({"name": path.name, "digest": expected, "urls": url}))
+    shutil.copy2(confirmation / "LICENSE", licenses / "tessdata-best-LICENSE")
+    sources = STAGE / "sources/ocr"
+    sources.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(OCR_LOCK, sources / "MODEL-LOCK.json")
+    shutil.copy2(confirmation / "MODELS.json", sources / "CONFIRMATION-MODELS.json")
 
 
 def prepare():

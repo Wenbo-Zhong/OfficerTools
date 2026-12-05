@@ -39,11 +39,16 @@ class Job(object):
         self.progress = progress or (lambda value, message: None)
         self.cancel = cancel or threading.Event()
         self.pause = threading.Event()
+        self.cooperative_pause = False
+        self.progress_value = 0
 
     def checkpoint(self, value=None, message=""):
+        while self.cooperative_pause and self.pause.is_set() and not self.cancel.is_set():
+            self.cancel.wait(.1)
         if self.cancel.is_set():
             raise Cancelled("任务已取消，已完成的输出会保留。")
         if value is not None:
+            self.progress_value = value
             self.progress(value, message)
 
     def opt(self, key, default=""):
@@ -72,8 +77,8 @@ class Job(object):
             raise RuntimeError("找不到文件夹：" + str(path))
         return path
 
-    def flag(self, key):
-        return self.opt(key) in ("1", "true", "yes", "on")
+    def flag(self, key, default=False):
+        return self.opt(key, "1" if default else "0") in ("1", "true", "yes", "on")
 
     def number(self, key, default=0.0):
         raw = self.opt(key)
@@ -92,8 +97,11 @@ def which(name: str) -> Optional[str]:
     return shutil.which(name)
 
 
-def run_cmd(args: List[str], cwd: Optional[str] = None) -> str:
-    options = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+def run_cmd(args: List[str], cwd: Optional[str] = None, env: Optional[dict] = None) -> str:
+    from .process_control import controller_class, communicate
+    extra_environment = env
+    controller_type = controller_class()
+    options = dict(controller_type.spawn_options)
     program = Path(args[0]).resolve()
     if sys.platform.startswith("linux"):
         root = application_root()
@@ -124,6 +132,8 @@ def run_cmd(args: List[str], cwd: Optional[str] = None) -> str:
         env["FONTCONFIG_FILE"] = str(vendor / "Library/etc/fonts/fonts.conf")
         env["POPPLER_DATADIR"] = str(vendor / "share/poppler")
         options["env"] = env
+    if extra_environment is not None:
+        options["env"] = {**options.get("env", os.environ), **extra_environment}
     job = getattr(_current, "job", None)
     if job:
         job.checkpoint()
@@ -137,19 +147,13 @@ def run_cmd(args: List[str], cwd: Optional[str] = None) -> str:
         errors="replace",
         **options,
     )
-    while True:
-        try:
-            output, _ = proc.communicate(timeout=0.2)
-            break
-        except subprocess.TimeoutExpired:
-            if job and job.cancel.is_set():
-                proc.terminate()
-                try:
-                    proc.communicate(timeout=3)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.communicate()
-                job.checkpoint()
+    try:
+        controller = controller_type(proc)
+    except BaseException:
+        proc.kill()
+        proc.communicate()
+        raise
+    output = communicate(proc, job, controller)
     if proc.returncode != 0:
         raise RuntimeError((output or "命令失败")[-4000:])
     return output or ""

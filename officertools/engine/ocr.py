@@ -1,7 +1,10 @@
 """Offline Tesseract OCR with explicit model discovery and isolated work files."""
 import re
+import csv
+import io
 import tempfile
 import contextlib
+import json
 from pathlib import Path
 from PIL import Image, ImageOps, ImageSequence
 from pypdf import PdfReader, PdfWriter
@@ -83,18 +86,65 @@ def qwen_pdf(path,dest,dpi,text):
     finally: document.close()
 
 
+def measured_layout(path, base, detector, dpi):
+    """Retry an empty layout without Tesseract's row-noise heuristic."""
+    executable, options = detector
+    formats = ["--dpi", str(dpi), "-c", "hocr_char_boxes=1", "tsv", "hocr"]
+    run_cmd([executable, str(path), str(base)]+options+formats)
+    tsv = base.with_suffix(".tsv").read_text("utf-8")
+    hocr = base.with_suffix(".hocr").read_text("utf-8")
+    rows = csv.DictReader(io.StringIO(tsv), delimiter="\t")
+    if any(row.get("level") == "5" and row.get("text", "").strip() for row in rows):
+        return tsv, hocr, None
+    recovered = base.with_name(base.name+"-recovered")
+    run_cmd([executable, str(path), str(recovered)]+options+
+            ["-c", "textord_noise_rejrows=0"]+formats)
+    retry = recovered.with_suffix(".tsv").read_text("utf-8")
+    rows = csv.DictReader(io.StringIO(retry), delimiter="\t")
+    confident = any(row.get("level") == "5" and row.get("text", "").strip()
+                    and float(row.get("conf", -1)) >= 50 for row in rows)
+    if not confident:
+        return tsv, hocr, None
+    return (retry, recovered.with_suffix(".hocr").read_text("utf-8"),
+            {"reason": "standard-layout-empty", "textord_noise_rejrows": 0})
+
+
 def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
+    # Leptonica rewrites literal /tmp paths to TMPDIR on macOS. Canonicalize
+    # both input and output paths so real files in /private/tmp remain usable.
+    workspace = Path(workspace).resolve()
+    inputs = [(Path(path).resolve(), label) for path, label in inputs]
     selected=selected or select_engine(job)
     executable,options=engine(job) if selected=="tesseract" else (None,None)
     output=job.opt("output","both" if pdf_mode else "text")
     if output not in ("text","searchable","both","hocr","tsv"):
         raise RuntimeError("不支持的 OCR 输出格式。")
-    if selected=="qwen" and output in ("hocr","tsv"):
+    layer = job.opt("qwen-layer", "aligned")
+    if layer not in ("approximate", "tesseract", "aligned"):
+        raise RuntimeError("请选择有效的 Qwen 文字定位方式。")
+    positional = output in ("searchable", "both", "hocr", "tsv")
+    hybrid = selected=="qwen" and positional and layer=="tesseract"
+    aligned = selected=="qwen" and positional and layer=="aligned"
+    transcription = job.opt("qwen-transcription", "page")
+    if transcription not in ("page", "lines"):
+        raise RuntimeError("请选择整页或逐行的 Qwen 识别方式。")
+    line_mode = selected=="qwen" and transcription=="lines"
+    if hybrid or aligned or line_mode:
+        options_job = Job(job.tool, dict(job.opts, lang=job.opt("layout-lang") or language(job)), job.outdir,
+                          progress=job.progress, cancel=job.cancel)
+        try:
+            executable, options = engine(options_job)
+        except MissingLanguage as exc:
+            raise MissingLanguage("词框定位模式或逐行识别需要对应语言的 Tesseract 模型；请填写定位语言并安装模型，或使用整页识别与近似文字层。\n" + str(exc)) from exc
+    if selected=="qwen" and output in ("hocr","tsv") and not (hybrid or aligned):
         raise RuntimeError("Qwen 不提供可靠的逐字坐标，暂不导出 hOCR/TSV；请选择 text 或 both。")
     configs=["txt"]
     if output in ("searchable","both"): configs.append("pdf")
     if output in ("hocr","tsv"): configs.append(output)
-    parts=[];outputs=[];writer=PdfWriter()
+    granularity = job.opt("qwen-granularity", "character")
+    if granularity not in ("character", "word"):
+        raise RuntimeError("请选择字符或词的定位粒度。")
+    parts=[];outputs=[];writer=PdfWriter();alignment_totals=[0, 0];character_count=0
     with contextlib.ExitStack() as stack:
         if selected=="qwen":
             from .vlm import Recognizer
@@ -108,7 +158,37 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                 text=base.with_suffix(".txt").read_text("utf-8")
             else:
                 text=recognizer.transcribe(path,language(job))
-                if output in ("searchable","both"):
+                layout = None
+                recognition = None
+                if line_mode:
+                    from .ocr_lines import transcribe_rows
+                    layout = measured_layout(path, base, (executable, options), int(job.number("dpi", 300)))
+                    text, recognition = transcribe_rows(job, recognizer, path, base, layout[0], text)
+                    if layout[2]:
+                        recognition["layout_recovery"] = layout[2]
+                    dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".recognition.json")
+                    dest.write_text(json.dumps(recognition, ensure_ascii=False, indent=2), encoding="utf-8")
+                    outputs.append(dest)
+                    dest = dest.with_name(dest.name.removesuffix(".recognition.json")+".page.txt")
+                    dest.write_text(recognition["page_transcript"], encoding="utf-8")
+                    outputs.append(dest)
+                if hybrid:
+                    run_cmd([executable,str(path),str(base)]+options+["--dpi",str(int(job.number("dpi",300)))]+configs)
+                elif aligned:
+                    from .ocr_alignment import write_outputs
+                    dpi = int(job.number("dpi", 300))
+                    tsv, hocr, recovery = layout or measured_layout(path, base, (executable, options), dpi)
+                    report = write_outputs(path, base, text, tsv, dpi, output, hocr=hocr,
+                                           granularity=granularity, detector=(executable, options),
+                                           layout_recovery=recovery,
+                                           transcription_regions=recognition["lines"] if recognition else None)
+                    alignment_totals[0] += report["matched_characters"]
+                    alignment_totals[1] += report["total_characters"]
+                    character_count += len(report["characters"])
+                    dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".alignment.json")
+                    dest.write_bytes(base.with_suffix(".alignment.json").read_bytes())
+                    outputs.append(dest)
+                elif output in ("searchable","both"):
                     qwen_pdf(path,base.with_suffix(".pdf"),int(job.number("dpi",300)),text)
             parts.append("===== {} =====\n{}".format(label,text))
             if output in ("searchable","both"):
@@ -127,7 +207,16 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     message="已使用 {} 离线识别 {} 页/张。".format("Qwen3.5-2B" if selected=="qwen" else "Tesseract",len(inputs))
     if output in ("searchable","both"):
         message+="已生成带文字层的 PDF（识别结果可能有误，请校对）。"
-        if selected=="qwen": message+="Qwen 文字层位置为估计，仅用于检索与复制，不提供精确字框。"
+        if selected=="qwen" and not (hybrid or aligned): message+="Qwen 文字层位置为估计，仅用于检索与复制，不提供精确字框。"
+    if hybrid:
+        message+="文本由 Qwen 识别；PDF/hOCR/TSV 的文字及坐标由 Tesseract 独立识别，两份结果可能不同，请分别校对。"
+    if line_mode:
+        message+="逐行识别使用实测行裁图及检测器阅读顺序；整页参考正文另存 .page.txt，裁图范围与两份正文差异另存 .recognition.json，请核对遗漏和顺序。"
+    if aligned:
+        message+="PDF/hOCR/TSV 使用同一份 Qwen 转写，已将 {} / {} 个非空白字符对应到实测词框。".format(*alignment_totals)
+        message+="其中 {} 个字符已对应到实测字符框；PDF/hOCR 按{}定位，TSV 保留词行，逐字坐标在 alignment.json。".format(
+            character_count, "字符" if granularity == "character" else "词")
+        message+="未匹配文字保留在 ocr.txt 和 alignment.json，不写入猜测坐标。"
     return Result(message+"\n\n"+text[:8000],outputs)
 
 

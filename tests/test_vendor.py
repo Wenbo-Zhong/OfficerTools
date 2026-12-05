@@ -19,8 +19,8 @@ class VendorDiscoveryTests(unittest.TestCase):
             with patch.object(sys, "frozen", True, create=True), patch.object(sys, "platform", "win32"), patch.object(
                 sys, "executable", str(root / "OfficerTools.exe")
             ), patch("officertools.engine.common.which", return_value="C:/other.exe"):
-                self.assertEqual(find_tool(["ffmpeg"]), str(ffmpeg))
-                self.assertEqual(find_tool(["gswin64c", "gs"]), str(gs))
+                self.assertEqual(Path(find_tool(["ffmpeg"])).resolve(), ffmpeg.resolve())
+                self.assertEqual(Path(find_tool(["gswin64c", "gs"])).resolve(), gs.resolve())
 
     def test_missing_bundle_falls_back_to_path(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(sys, "frozen", True, create=True), patch.object(
@@ -37,7 +37,7 @@ class VendorDiscoveryTests(unittest.TestCase):
             with patch.object(sys, "frozen", True, create=True), patch.object(sys, "platform", "win32"), patch.object(
                 sys, "executable", str(root / "tools/media/convert.exe")
             ), patch("officertools.engine.common.which", return_value=None):
-                self.assertEqual(find_tool(["ffmpeg"]), str(ffmpeg))
+                self.assertEqual(Path(find_tool(["ffmpeg"])).resolve(), ffmpeg.resolve())
 
 
 if __name__ == "__main__":

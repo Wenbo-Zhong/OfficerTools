@@ -49,6 +49,12 @@ def main(argv=None):
 
 
 def _cli(tool_id, argv):
+    if sys.platform == "win32":
+        # Redirected output uses the Western Windows code page under some
+        # launchers. Keep Chinese messages and paths intact in CLI pipes.
+        for stream in (sys.stdout, sys.stderr):
+            if stream is not None and hasattr(stream, "reconfigure"):
+                stream.reconfigure(encoding="utf-8", errors="strict")
     if not tool_id:
         print("用法: python -m officertools <工具id> --run key=value ...")
         print("工具: " + ", ".join(sorted(BY_ID)))

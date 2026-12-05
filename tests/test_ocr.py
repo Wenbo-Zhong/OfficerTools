@@ -1,19 +1,22 @@
 import os
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from pypdf import PdfReader
 from officertools.engine.common import Job
 from officertools.engine.dispatch import run
+from officertools.engine.pdf import _cjk_font
 
-STAGE=Path(__file__).resolve().parents[1]/".toolchain/release-ocr"
+STAGE=Path(os.environ.get("OFFICERTOOLS_OCR_STAGE", str(Path(__file__).resolve().parents[1]/".toolchain/release-ocr")))
+TESSERACT=STAGE/"vendor/tesseract/bin"/("tesseract.exe" if sys.platform=="win32" else "tesseract")
 
 
-@unittest.skipUnless((STAGE/"vendor/tesseract/bin/tesseract.exe").exists(),"OCR native runtime is not staged")
+@unittest.skipUnless(TESSERACT.exists(),"OCR native runtime is not staged")
 class OfflineOcrTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory()
@@ -21,7 +24,7 @@ class OfflineOcrTests(unittest.TestCase):
         self.image=self.root/"中文样本.png"
         self.sample=Image.new("RGB",(1500,400),"white")
         draw=ImageDraw.Draw(self.sample)
-        font=ImageFont.truetype(r"C:\Windows\Fonts\msyh.ttc",58)
+        font=_cjk_font(58)
         draw.text((60,60),"中文识别测试",font=font,fill="black")
         draw.text((60,180),"OFFLINE OCR 123456",font=font,fill="black")
         self.sample.save(self.image,dpi=(300,300))

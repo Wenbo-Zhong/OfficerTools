@@ -26,7 +26,8 @@ def is_local_entry(path):
 def matching(source, patterns, cancelled):
     for directory, subdirs, filenames in os.walk(source):
         root = Path(directory)
-        subdirs[:] = [name for name in subdirs if is_local_entry(root / name)]
+        subdirs[:] = [name for name in subdirs if not name.startswith((".automation-", ".officertools-"))
+                      and is_local_entry(root / name)]
         for name in filenames:
             if cancelled.is_set():
                 return
