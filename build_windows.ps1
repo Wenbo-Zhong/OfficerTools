@@ -12,17 +12,17 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed. Build stopped." }
 & $Python -X utf8 -m pip install 'PyYAML>=6,<7'
 if ($LASTEXITCODE -ne 0) { throw "Build dependency installation failed." }
-& $Python -X utf8 packaging\windows\prepare_vendor.py
+& $Python -X utf8 -m officertools_build.windows.prepare_vendor
 if ($LASTEXITCODE -ne 0) { throw "Vendor binaries or matching sources are incomplete. Build stopped." }
-& $Python -X utf8 packaging\windows\prepare_ocr.py
+& $Python -X utf8 -m officertools_build.windows.prepare_ocr
 if ($LASTEXITCODE -ne 0) { throw "OCR runtime, models or source materials are incomplete." }
-& $Python -X utf8 packaging\windows\prepare_llama.py
+& $Python -X utf8 -m officertools_build.windows.prepare_llama
 if ($LASTEXITCODE -ne 0) { throw "Local Qwen model or llama.cpp runtimes are incomplete." }
-& $Python -X utf8 packaging\windows\prepare_python_sources.py
+& $Python -X utf8 -m officertools_build.python_sources
 if ($LASTEXITCODE -ne 0) { throw "Python component sources are incomplete. Build stopped." }
 $compiler = Get-Command gcc -ErrorAction SilentlyContinue
 if (-not $compiler) { throw "MinGW-w64 gcc is required to build the small native tool launchers." }
-& $Python -X utf8 packaging\prepare_slideshow.py
+& $Python -X utf8 -m officertools_build.prepare_slideshow
 if ($LASTEXITCODE -ne 0) { throw "Native slideshow player build failed." }
 $launcherOutput = Join-Path $PSScriptRoot '.toolchain\tool-launcher.exe'
 & $compiler.Source -mwindows -Os -s -nostdlib -ffreestanding -fno-builtin '-Wl,-e,launcher_start' -finput-charset=UTF-8 packaging\windows\tool_launcher.c -o $launcherOutput -lkernel32 -luser32
@@ -48,13 +48,13 @@ if (Test-Path -LiteralPath $distRoot) {
 if (Test-Path -LiteralPath $buildRoot) { Remove-Item -LiteralPath $buildRoot -Recurse -Force }
 $releaseOutput = Join-Path $distRoot 'OfficerTools-release'
 New-Item -ItemType Directory -Path $releaseOutput -Force | Out-Null
-& $Python -X utf8 packaging\windows\executable_icons.py
+& $Python -X utf8 -m officertools_build.windows.executable_icons
 if ($LASTEXITCODE -ne 0) { throw "Executable icon generation failed." }
 & $Python -m PyInstaller --noconfirm --clean --distpath $releaseOutput packaging\windows\officertools.spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed. Build stopped." }
-& $Python -X utf8 packaging\windows\executable_icons.py --output $releaseOutput --template $launcherOutput
+& $Python -X utf8 -m officertools_build.windows.executable_icons --output $releaseOutput --template $launcherOutput
 if ($LASTEXITCODE -ne 0) { throw "Tool entry point generation failed." }
 $mainExecutableName = (-join [char[]](0x529e,0x516c,0x5de5,0x5177,0x7bb1)) + '.exe'
 Remove-Item -LiteralPath (Join-Path $releaseOutput $mainExecutableName) -Force
-& $Python -X utf8 packaging\windows\package_release.py $releaseOutput
+& $Python -X utf8 -m officertools_build.windows.package_release $releaseOutput
 if ($LASTEXITCODE -ne 0) { throw "Release assembly failed." }

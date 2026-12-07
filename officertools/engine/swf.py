@@ -7,7 +7,7 @@ from PIL import Image
 
 from .common import Result, safe_stem, unique
 from .pdf import parse_ranges
-from .pdf_extended import open_pdf, page_image
+from .pdf.document import open_pdf, page_image
 
 
 class Bits:

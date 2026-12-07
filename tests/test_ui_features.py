@@ -1,8 +1,11 @@
 import tempfile
 import time
+import sys
 import tkinter as tk
+from tkinter import filedialog, messagebox
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import fitz
@@ -16,7 +19,7 @@ class FeatureUiTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.root=tk.Tk()
         self.root.withdraw()
-        with patch.object(ui,"load_state",return_value={"favorites":[],"recent":[]}):
+        with patch("officertools.ui.app.load_state",return_value={"favorites":[],"recent":[]}):
             self.app=ui.App(self.root)
         self.root.withdraw()
 
@@ -30,6 +33,27 @@ class FeatureUiTests(unittest.TestCase):
         host.output_folder=Path(self.temp.name)/name
         self.root.update()
         return host
+
+    def test_theme_updates_existing_and_new_windows_across_modules(self):
+        from officertools.ui import theme
+        from officertools.ui.widgets import ScrollArea
+        self.app.apply_theme("light")
+        existing = self.window("pdf-watermark")
+        existing.vars["text"].set("保留输入")
+        existing.write("保留日志")
+        self.app.apply_theme("dark")
+        opened = self.window("pdf-reader")
+        self.assertEqual(existing.win.cget("background"), theme.PAGE)
+        self.assertEqual(opened.win.cget("background"), theme.PAGE)
+        self.assertEqual(opened.area.bar.cget("style"), "Page.dark.Vertical.TScrollbar")
+        sidebar = ScrollArea(tk.Frame(self.root, bg=theme.SIDE), theme.SIDE)
+        self.assertEqual(sidebar.bar.cget("style"), "Side.dark.Vertical.TScrollbar")
+        self.assertEqual(existing.vars["text"].get(), "保留输入")
+        self.assertIn("保留日志", existing.log.get("1.0", "end"))
+        sidebar.inner.master.master.destroy()
+        self.app.apply_theme("light")
+        self.assertEqual(existing.win.cget("background"), theme.PAGE)
+        self.assertEqual(opened.win.cget("background"), theme.PAGE)
 
     def test_actual_pdf_view_and_search(self):
         path=Path(self.temp.name)/"sample.pdf"
@@ -47,6 +71,26 @@ class FeatureUiTests(unittest.TestCase):
         self.assertEqual(viewer.page,1)
         viewer.set_zoom(2)
         self.assertEqual(viewer.photo.width(),334)
+        host.win.destroy()
+        self.assertIsNone(viewer.document)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Native macOS navigation")
+    def test_native_search_shortcuts_and_pdf_wheel_page_navigation(self):
+        self.assertTrue(self.root.bind("<Command-f>"))
+        self.assertTrue(self.root.bind("<Control-f>"))
+        self.assertEqual(tk.ttk.Style(self.root).theme_use(), "aqua")
+        host = self.window("pdf-reader")
+        viewer = host.special
+        viewer.document = fitz.open()
+        for _ in range(2):
+            viewer.document.new_page(width=100, height=120)
+        viewer.go(0)
+        viewer.canvas.yview_moveto(1)
+        viewer._wheel_page(SimpleNamespace(delta=-1))
+        self.assertEqual(viewer.page, 1)
+        viewer.canvas.yview_moveto(0)
+        viewer._wheel_page(SimpleNamespace(delta=1))
+        self.assertEqual(viewer.page, 0)
         host.win.destroy()
         self.assertIsNone(viewer.document)
 
@@ -184,14 +228,14 @@ class FeatureUiTests(unittest.TestCase):
         source = root / "list.txt"
         source.write_text("\n".join([path.name for path in paths] + [paths[0].name]), encoding="utf-8")
         host = self.window("dicom-preview")
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(source)):
+        with patch.object(filedialog, "askopenfilename", return_value=str(source)):
             host.import_file_list(host.vars["file"])
         self.assertEqual(host.vars["file"].get().split("|"), [str(path.resolve()) for path in paths])
         self.assertIn("添加 2 个文件，忽略 1 个重复路径", host.log.get("1.0", "end"))
         previous = host.vars["file"].get()
         source.write_text(paths[0].name + "\nmissing.dcm", encoding="utf-8")
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(source)), \
-                patch.object(ui.messagebox, "showerror") as error:
+        with patch.object(filedialog, "askopenfilename", return_value=str(source)), \
+                patch.object(messagebox, "showerror") as error:
             host.import_file_list(host.vars["file"])
             error.assert_called_once()
         self.assertEqual(host.vars["file"].get(), previous)
@@ -253,7 +297,7 @@ class FeatureUiTests(unittest.TestCase):
         host.vars["transition"].set("wipe-left")
         host.vars["transition-duration"].set("0.4")
         project = root / "slides.json"
-        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+        with patch.object(filedialog, "asksaveasfilename", return_value=str(project)):
             host.slideshow_project(save=True)
         import json
         data = json.loads(project.read_text())
@@ -261,7 +305,7 @@ class FeatureUiTests(unittest.TestCase):
         host.vars["files"].set("")
         host.vars["format"].set("html")
         host.vars["transition"].set("cut")
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
             host.slideshow_project()
         self.assertEqual(host.vars["files"].get(), "|".join(str(path.resolve()) for path in paths))
         self.assertEqual(host.vars["format"].get(), "scr")
@@ -270,8 +314,8 @@ class FeatureUiTests(unittest.TestCase):
         self.assertEqual(host.vars["transition-duration"].get(), "0.4")
         paths[1].unlink()
         before = host.values()
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)), \
-             patch.object(ui.messagebox, "showerror") as error:
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)), \
+             patch.object(messagebox, "showerror") as error:
             host.slideshow_project()
         self.assertIn("素材不存在", error.call_args.args[1])
         self.assertEqual(host.values(), before)
@@ -323,11 +367,11 @@ class FeatureUiTests(unittest.TestCase):
         editor.apply()
         self.assertEqual(host.vars["border-width"].get(), "8")
         project = root / "layout.json"
-        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+        with patch.object(filedialog, "asksaveasfilename", return_value=str(project)):
             host.slideshow_project(save=True)
         host.vars["background-image"].set("")
         host.vars["image-aspect"].set("1")
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
             host.slideshow_project()
         self.assertEqual(host.vars["background-image"].get(), str((root / "background.png").resolve()))
         self.assertEqual(host.vars["image-aspect"].get(), "0")
@@ -367,10 +411,10 @@ class FeatureUiTests(unittest.TestCase):
         self.assertIn("80×80", editor.status.get())
         editor.close()
         project = Path(self.temp.name) / "compressed.json"
-        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+        with patch.object(filedialog, "asksaveasfilename", return_value=str(project)):
             host.slideshow_project(save=True)
         host.vars["image-compress"].set("0")
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
             host.slideshow_project()
         self.assertEqual(host.vars["image-compress"].get(), "1")
         self.assertEqual(host.vars["image-max-height"].get(), "80")
@@ -378,7 +422,7 @@ class FeatureUiTests(unittest.TestCase):
         data["settings"] = {}
         data["version"] = 4
         project.write_text(json.dumps(data))
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
             host.slideshow_project()
         self.assertEqual(host.vars["image-compress"].get(), "0")
         host.win.destroy()
@@ -459,11 +503,11 @@ class FeatureUiTests(unittest.TestCase):
         editor.undo()
         self.assertEqual(editor.image.size, (100, 160))
         project = Path(self.temp.name) / "edited.json"
-        with patch.object(ui.filedialog, "asksaveasfilename", return_value=str(project)):
+        with patch.object(filedialog, "asksaveasfilename", return_value=str(project)):
             host.slideshow_project(save=True)
         editor.close()
         host.vars["image-edits"].set("[]")
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(project)):
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
             host.slideshow_project()
         host.slideshow_images()
         editor = host.slideshow_image_editor
@@ -512,7 +556,7 @@ class FeatureUiTests(unittest.TestCase):
 
     def test_slideshow_batch_deskew_corrects_both_directions(self):
         from PIL import ImageDraw
-        from officertools.engine.pdf_extended import estimate_angle
+        from officertools.engine.pdf.analysis import estimate_angle
         host = self.window("slideshow")
         clean = Image.new("RGB", (300, 360), "white")
         draw = ImageDraw.Draw(clean)

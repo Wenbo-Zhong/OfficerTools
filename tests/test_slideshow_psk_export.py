@@ -166,14 +166,14 @@ class PskExportTests(unittest.TestCase):
             root.destroy()
             gc.collect()
         self.addCleanup(cleanup)
-        with patch.object(ui, "load_state", return_value={"favorites": [], "recent": []}):
+        with patch("officertools.ui.app.load_state", return_value={"favorites": [], "recent": []}):
             app = ui.App(root)
         host = ui.ToolWindow(app, BY_ID["slideshow"])
         host.win.withdraw()
         for key, value in self.values.items():
             host.vars[key].set(value)
         before = host.values()
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(self.template)):
+        with patch("tkinter.filedialog.askopenfilename", return_value=str(self.template)):
             host.slideshow_export_psk()
         dialog = host.slideshow_export_dialog
         dialog.window.withdraw()

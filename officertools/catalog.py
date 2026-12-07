@@ -2,8 +2,8 @@
 """Tool catalog aligned with the OfficeBox suites."""
 from __future__ import annotations
 
-import sys
 from typing import Dict, List, NamedTuple
+from officertools.platform_support import platform_profile
 
 
 class Field(NamedTuple):
@@ -457,8 +457,8 @@ for _tool in TOOLS:
     _fields = list(_tool.fields) + list(_extra.get(_tool.id, ()))
     if _tool.id.startswith("ocr-"):
         _fields=[f._replace(label="识别语言",help="默认 chi_sim+eng；也可填日语、jpn、俄语、rus 等。填 auto 自动判断语言，将直接使用 Qwen。") if f.key=="lang" else f for f in _fields]
-        backends=("auto","metal","opencl","cpu") if sys.platform=="darwin" else ("auto","vulkan","cpu")
-        backend_help=("auto：优先 Metal，再尝试 OpenCL，最后回退 CPU。" if sys.platform=="darwin" else "auto：优先 Vulkan，失败后改用 CPU。")+"Qwen 较慢且占用更多内存。"
+        backends=platform_profile().qwen_choices
+        backend_help=platform_profile().qwen_help
         _fields += [F("engine","识别引擎","choice","auto",("auto","tesseract","qwen"),"auto：已安装的语言用 Tesseract，缺少语言包时用 Qwen；也可手动指定。"),
                     F("backend","Qwen 运行方式","choice","auto",backends,backend_help),
                     F("qwen-transcription", "Qwen 识别方式", "choice", "page", ("page", "lines"),

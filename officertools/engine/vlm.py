@@ -8,7 +8,6 @@ import re
 import secrets
 import socket
 import subprocess
-import sys
 import threading
 import time
 import urllib.request
@@ -17,6 +16,8 @@ from pathlib import Path
 
 from PIL import Image
 from officertools.paths import application_root
+from officertools.platform_support import platform_profile
+from officertools.runtime import child_environment, child_spawn_options
 from .common import Cancelled
 
 _active=set()
@@ -24,9 +25,7 @@ _active_lock=threading.Lock()
 
 
 def backend_order():
-    if sys.platform == "darwin": return ["metal","opencl","cpu"]
-    if sys.platform == "win32": return ["vulkan","cpu"]
-    return ["cpu"]
+    return list(platform_profile().qwen_backends)
 
 
 def stop_owned_servers():
@@ -96,15 +95,9 @@ class Session:
         args += ["--threads",str(max(1,min(8,(os.cpu_count() or 4)//2)))]
         self.job.checkpoint(0,"正在加载 Qwen3.5-2B（"+self.backend+"），首次加载可能较慢…")
         self.log=(self.job.outdir/("qwen-"+self.backend+".log")).open("wb")
-        options={"creationflags":subprocess.CREATE_NO_WINDOW} if os.name=="nt" else {}
-        env=os.environ.copy()
-        # Parent applications and user profiles must not inject a remote model or endpoint.
-        env={k:v for k,v in env.items() if not k.startswith(("LLAMA_ARG_","LLAMA_SERVER_"))}
-        if sys.platform.startswith("linux"):
-            libraries=[root/"vendor/lib",root/"vendor/llama.cpp/cpu",root/"vendor/llama.cpp/cpu/lib"]
-            libraries=[path for path in libraries if path.is_dir()]
-            if libraries:
-                env["LD_LIBRARY_PATH"] = ":".join(str(path) for path in libraries)+(":"+env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
+        options=child_spawn_options()
+        env=child_environment(executable, root=root, isolated_llama=True,
+                              extra_library_dirs=(root/"vendor/llama.cpp/cpu",))
         if self.backend!="cpu":
             listed=subprocess.run([str(executable),"--list-devices"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                   env=env,cwd=str(executable.parent),timeout=15,encoding="utf-8",errors="replace",**options)
@@ -198,9 +191,7 @@ class Recognizer:
     def __init__(self,job):
         self.job=job;self.session=None
         self.backend=job.opt("backend","auto")
-        if sys.platform=="darwin": choices=("auto","metal","opencl","cpu")
-        elif sys.platform=="win32": choices=("auto","vulkan","cpu")
-        else: choices=("auto","cpu")
+        choices=platform_profile().qwen_choices
         if self.backend not in choices: raise RuntimeError("当前系统不支持所选 Qwen 运行方式。")
         model_files()
 

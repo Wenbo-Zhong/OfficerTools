@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 from officertools.engine.common import Job
 from officertools.engine.dispatch import run
-from officertools.engine.pdf_extended import estimate_angle, otsu
+from officertools.engine.pdf.analysis import estimate_angle, otsu
 from officertools.engine.scan_geometry import centered_box, fixed_round, hough_votes, midline_size
 
 
@@ -94,7 +94,7 @@ class ScanGeometryTests(unittest.TestCase):
             source = root/"input.tiff"
             image.save(source)
             for angle, size in ((5, (720, 940)), (45, image.rotate(45, expand=True).size)):
-                with patch("officertools.engine.pdf_extended.estimate_angle", return_value=angle):
+                with patch("officertools.engine.pdf.scan.estimate_angle", return_value=angle):
                     result = run(Job("pdf-deskew", {"file": str(source), "crop-pages": "1"}, root/"out"))
                 with Image.open(result.files[0]) as output:
                     self.assertEqual(output.size, size)
@@ -112,7 +112,7 @@ class ScanGeometryTests(unittest.TestCase):
                 page.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(120, 185, 230, 205),
                                   "uri": "https://example.org"})
                 doc.save(source)
-            with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5):
+            with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5):
                 result = run(Job("pdf-deskew", {"file": str(source), "trim": "1", "crop-pages": "1",
                                                "margin": "10", "dpi": "144"}, root/"out"))
             with fitz.open(result.files[0]) as doc:

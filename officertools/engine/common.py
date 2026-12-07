@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 from typing import Dict, List, Optional
 from officertools.paths import application_root
+from officertools.runtime import child_launch_options
 
 
 class Cancelled(RuntimeError):
@@ -99,41 +100,9 @@ def which(name: str) -> Optional[str]:
 
 def run_cmd(args: List[str], cwd: Optional[str] = None, env: Optional[dict] = None) -> str:
     from .process_control import controller_class, communicate
-    extra_environment = env
     controller_type = controller_class()
-    options = dict(controller_type.spawn_options)
-    program = Path(args[0]).resolve()
-    if sys.platform.startswith("linux"):
-        root = application_root()
-        library = root / "vendor/lib"
-        env = os.environ.copy()
-        library_dirs = [library, root / "vendor/llama.cpp/cpu/lib"]
-        library_dirs = [path for path in library_dirs if path.is_dir()]
-        if library_dirs:
-            env["LD_LIBRARY_PATH"] = ":".join(str(path) for path in library_dirs) + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
-        poppler_data = root / "vendor/share/poppler"
-        if poppler_data.is_dir():
-            env["POPPLER_DATADIR"] = str(poppler_data)
-        fonts = root / "vendor/etc/fonts"
-        if fonts.is_dir():
-            env["FONTCONFIG_PATH"] = str(fonts)
-            if (fonts / "fonts.conf").is_file():
-                env["FONTCONFIG_FILE"] = str(fonts / "fonts.conf")
-        gs_share = root / "vendor/ghostscript/share/ghostscript"
-        if gs_share.is_dir():
-            resources = sorted(gs_share.glob("*/Resource"))
-            if resources:
-                env["GS_LIB"] = str(resources[-1])
-        options["env"] = env
-    if sys.platform == "win32" and program.parent.name == "bin" and program.parent.parent.name == "Library" and program.parent.parent.parent.name == "vendor":
-        vendor = program.parent.parent.parent
-        env = os.environ.copy()
-        env["FONTCONFIG_PATH"] = str(vendor / "Library/etc/fonts")
-        env["FONTCONFIG_FILE"] = str(vendor / "Library/etc/fonts/fonts.conf")
-        env["POPPLER_DATADIR"] = str(vendor / "share/poppler")
-        options["env"] = env
-    if extra_environment is not None:
-        options["env"] = {**options.get("env", os.environ), **extra_environment}
+    options = child_launch_options(args[0], env, root=application_root())
+    options.update(controller_type.spawn_options)
     job = getattr(_current, "job", None)
     if job:
         job.checkpoint()

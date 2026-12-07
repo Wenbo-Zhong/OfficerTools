@@ -54,7 +54,7 @@ Windows 上 Qwen 的 `auto` 运行方式先尝试 Vulkan，失败后回退 CPU�
 
 Windows 包的 `vendor/llama.cpp/cpu/` 与 `vendor/llama.cpp/vulkan/` 只包含服务程序和实际依赖。macOS `.app` 的 `Contents/Resources/vendor/llama.cpp/` 含本机编译的 metal、opencl、cpu 服务程序。所有工具共用 `models/Qwen3.5-2B/`，模型权重和视觉投影文件与 Windows 锁定版本一致。
 
-`packaging/windows/llama-lock.json` 记录下载地址与哈希；`prepare_llama.py` 可断点下载并校验。对应源码、许可证及组件记录随 ZIP 发布。模型与构建缓存受 `.gitignore` 排除，不推入源码仓库。
+`officertools_build/locks/llama-lock.json` 记录下载地址与哈希；三平台的 `officertools_build` 构建模块可断点下载并校验。对应源码、许可证及组件记录随 ZIP 发布。模型与构建缓存受 `.gitignore` 排除，不推入源码仓库。
 
 官方多模态文档：https://github.com/ggml-org/llama.cpp/blob/master/docs/multimodal.md
 官方 OpenCL 文档：https://github.com/ggml-org/llama.cpp/blob/master/docs/backend/OPENCL.md

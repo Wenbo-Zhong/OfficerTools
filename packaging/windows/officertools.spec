@@ -1,22 +1,19 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
 
-from PyInstaller.utils.hooks import collect_submodules, collect_data_files
-
 block_cipher = None
 root = os.path.abspath(os.path.join(SPECPATH, "..", ".."))
+from officertools_build.freeze import spec_dependencies
+datas, binaries, hiddenimports = spec_dependencies("win32")
 
 a = Analysis(
     [os.path.join(root, "officertools", "__main__.py")],
     pathex=[root],
-    binaries=[],
+    binaries=binaries,
     # python-pptx opens oxml/../templates without normalizing the path. Keep
     # package directories on disk, even when Python modules live in PYZ.
-    datas=collect_data_files("pptx", include_py_files=True),
-    hiddenimports=collect_submodules("officertools") + collect_submodules("pypdf") + collect_submodules("pyzipper")
-        + collect_submodules("pptx") + collect_submodules("openpyxl")
-        + collect_submodules("fontTools.ttLib") + collect_submodules("pyclipper")
-        + ["PIL.ImageGrab", "qrcode", "barcode", "Cryptodome.Cipher.AES", "Cryptodome.Hash.HMAC", "Cryptodome.Protocol.KDF"],
+    datas=datas,
+    hiddenimports=hiddenimports,
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

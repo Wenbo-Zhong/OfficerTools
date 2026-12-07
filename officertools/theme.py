@@ -1,6 +1,7 @@
 """System appearance detection with a light fallback and no extra dependencies."""
 import subprocess
 import sys
+from officertools.platform_support import platform_profile
 
 
 LIGHT = {
@@ -25,19 +26,16 @@ DARK = {
 
 def system_theme():
     try:
-        if sys.platform == "win32":
+        profile = platform_profile(sys.platform)
+        if profile.name == "win32":
             import winreg
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
                                 r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as key:
                 value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
             return "dark" if value == 0 else "light"
-        if sys.platform == "darwin":
-            command = ["defaults", "read", "-g", "AppleInterfaceStyle"]
-        elif sys.platform.startswith("linux"):
-            command = ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"]
-        else:
+        if not profile.appearance_command:
             return "light"
-        result = subprocess.run(command, capture_output=True, text=True, timeout=1)
+        result = subprocess.run(list(profile.appearance_command), capture_output=True, text=True, timeout=1)
         if result.returncode == 0 and "dark" in result.stdout.lower():
             return "dark"
     except (OSError, ValueError, subprocess.SubprocessError):

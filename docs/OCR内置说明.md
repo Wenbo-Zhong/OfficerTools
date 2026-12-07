@@ -19,7 +19,7 @@ Apple Silicon macOS `.app` 同样内置 Tesseract、tessdata_fast 4.1.0 的 `chi
 
 ## 发布与验证
 
-运行时放在 `vendor/tesseract/`；每个工具仍使用小型原生入口及共享主程序。引擎与依赖包版本、下载地址和哈希锁定于 `packaging/windows/ocr-lock.json`。许可证和原始构建材料随包位于 `licenses/ocr/`；对应引擎、库源码位于 `sources/ocr/` 或共享 `sources/`；模型版本、哈希及上游链接位于 `sources/ocr/MODELS.json`。
+运行时放在 `vendor/tesseract/`；每个工具仍使用小型原生入口及共享主程序。引擎与依赖包版本、下载地址和哈希锁定于 `officertools_build/locks/windows/ocr-lock.json`。许可证和原始构建材料随包位于 `licenses/ocr/`；对应引擎、库源码位于 `sources/ocr/` 或共享 `sources/`；模型版本、哈希及上游链接位于 `sources/ocr/MODELS.json`。
 
 自动测试在空 PATH、错误的全局模型路径下验证真实中英文识别、搜索 PDF 的文字层、加密扫描 PDF、页码选择、屏幕区域调用、hOCR/TSV 和缺少语言提示。屏幕测试使用生成的样本图，未采集用户屏幕内容。
 

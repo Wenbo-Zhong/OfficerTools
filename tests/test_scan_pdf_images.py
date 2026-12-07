@@ -26,7 +26,7 @@ class ScanPDFImageTests(unittest.TestCase):
             original = source.read_bytes()
             for interpolation in ("fast", "nearest", "bilinear", "bicubic"):
                 with self.subTest(interpolation=interpolation), \
-                        patch("officertools.engine.pdf_extended.estimate_angle", return_value=5.3):
+                        patch("officertools.engine.pdf.scan.estimate_angle", return_value=5.3):
                     result = run(Job("pdf-deskew", {"file": str(source), "ranges": "1",
                                      "interpolation": interpolation}, root / interpolation))
                 self.assertEqual(source.read_bytes(), original)
@@ -47,7 +47,7 @@ class ScanPDFImageTests(unittest.TestCase):
             source = root / "fast.tiff"
             image.save(source, save_all=True, append_images=[image])
             original = source.read_bytes()
-            with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5.3):
+            with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5.3):
                 result = run(Job("pdf-deskew", {"file": str(source), "ranges": "1",
                                  "interpolation": "fast", "rotation-fill": "#236EC8"}, root / "out"))
             self.assertEqual(source.read_bytes(), original)
@@ -78,7 +78,7 @@ class ScanPDFImageTests(unittest.TestCase):
             with fitz.open(source) as before:
                 untouched = before[1].get_pixmap().samples
                 matrix = before[0].get_image_info()[0]["transform"]
-            with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5.3):
+            with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5.3):
                 result = run(Job("pdf-deskew", {"file": str(source), "mode": "images",
                                  "ranges": "1", "interpolation": "fast", "rotation-fill": "#236EC8",
                                  "scan-jpeg": "original", "quality": "90"}, root / "out"))
@@ -123,7 +123,7 @@ class ScanPDFImageTests(unittest.TestCase):
                 with fitz.open(source) as before:
                     untouched = before[1].get_pixmap().samples
                     matrix = before[0].get_image_info()[0]["transform"]
-                with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5.3):
+                with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5.3):
                     result = run(Job("pdf-deskew", {"file": str(source), "mode": "images", "ranges": "1",
                                      "rotation-fill": color, "scan-jpeg": "original", "quality": "90",
                                      "interpolation": "bilinear", "scan-color": "gray" if mode == "L" else "original"},
@@ -165,7 +165,7 @@ class ScanPDFImageTests(unittest.TestCase):
             with fitz.open(source) as before:
                 matrix = before[1].get_image_info()[0]["transform"]
                 pixels = [page.get_pixmap().samples for page in before]
-            with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5):
+            with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5):
                 result = run(Job("pdf-deskew", {"file": str(source), "mode": "images",
                                                "ranges": "2"}, root / "out"))
             self.assertEqual(source.read_bytes(), original)
@@ -203,7 +203,7 @@ class ScanPDFImageTests(unittest.TestCase):
             with fitz.open(source) as before:
                 untouched = before[1].get_pixmap().samples
                 matrices = [info["transform"] for info in before[0].get_image_info()]
-            with patch("officertools.engine.pdf_extended.estimate_angle",
+            with patch("officertools.engine.pdf.scan.estimate_angle",
                        side_effect=lambda image, *args, **kwargs: 5 if image.width == 60 else -8) as estimate:
                 result = run(Job("pdf-deskew", {"file": str(source), "mode": "images",
                                                "ranges": "1,3", "crop-pages": "1"}, root / "out"))
@@ -242,7 +242,7 @@ class ScanPDFImageTests(unittest.TestCase):
             page[NameObject("/Contents")] = writer._add_object(content)
             with source.open("wb") as target:
                 writer.write(target)
-            with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5) as estimate:
+            with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5) as estimate:
                 result = run(Job("pdf-deskew", {"file": str(source), "mode": "images",
                                                "min-edge": "100", "scan-color": "gray"}, root/"out"))
             self.assertEqual(estimate.call_count, 1)

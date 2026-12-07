@@ -65,7 +65,7 @@ vendored dependency notices and the binary distribution's LLVM OpenMP notice
 are in `licenses/llama.cpp/`. Microsoft runtime notices remain in their shared
 vendor license folders. Qwen model artifacts and their license are under
 `models/Qwen3.5-2B/`; exact binary/model/source URLs and SHA256 digests are in
-`components-llama.json` and the application's `packaging/windows/llama-lock.json`.
+`components-llama.json` and the application's `officertools_build/locks/llama-lock.json`.
 The GGUF files are a quantized conversion of Qwen/Qwen3.5-2B, not a new model
 trained by OfficerTools. No upstream endorsement is implied.
 For conda-forge binaries, the complete packaged build recipes, local inputs,

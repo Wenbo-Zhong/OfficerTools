@@ -21,7 +21,7 @@ python -m officertools pdf-merge --run files=a.pdf|b.pdf
 
 Windows：最低支持 64 位 Windows 10。执行 `powershell -ExecutionPolicy Bypass -File build_windows.ps1`，需要 64 位 Python 3.12 和 MinGW-w64 GCC/G++。每次构建先清理旧输出，最终只保留 `dist/OfficerTools-release/`，内含 `OfficerTools/` 和完整发布包 `OfficerTools-Windows-x64.zip`；`build/` 只保留当前构建目录。重新构建前请关闭正在运行的旧版程序。`办公工具箱.exe` 保存共用运行环境，各工具 EXE 是仅依赖 Windows 系统 DLL 的原生启动器，不再重复打包 Python 或转换依赖。请保留完整目录结构，各工具启动器需要根目录的主程序；使用内置组件时还需要 `vendor` 文件夹。对外分发时请保留完整的 `sources` 和 `licenses`。发布包内置 Ghostscript、Poppler、FFmpeg、Tesseract 和 llama.cpp，优先使用内置组件，无需配置 PATH。应用和扩展组件均以现代 64 位 Windows 为目标，不支持 Windows 7/8/8.1。
 
-构建脚本会按 `packaging/windows/vendor-lock.json` 下载并校验组件及对应源码，收集许可证、补丁和构建材料。首次构建需要网络和足够的磁盘空间；组件缓存位于 `.toolchain/`。
+构建脚本会按 `officertools_build/locks/windows/vendor-lock.json` 下载并校验组件及对应源码，收集许可证、补丁和构建材料。首次构建需要网络和足够的磁盘空间；组件缓存位于 `.toolchain/`。Python 构建工具统一位于 `officertools_build`，平台脚本使用 `python -m` 启动；`packaging` 保留原生源码、manifest、spec、许可证和 Linux 环境配置。
 
 程序目录根部仅保留总入口，独立工具按 `tools/类别/工具名.exe` 整理，例如 `tools/PDF/PDF合并.exe`。分类目录中的工具会自动查找根目录共享的组件、许可证和源码文件夹。
 
@@ -29,7 +29,7 @@ macOS：在 Apple Silicon Mac 上安装 Xcode Command Line Tools、OpenCL header
 
 Ubuntu x86_64：先安装 Conda，以及 `build-essential`、`pkg-config`、`g++-mingw-w64-x86-64-posix`、`fonts-noto-cjk`，再执行 `sh build_linux.sh`，得到可双击启动的单文件 `dist/OfficerTools`。脚本会在 `.toolchain/` 下创建 Conda 构建环境和 Ubuntu 原生运行环境，并预置 FFmpeg、Poppler、Ghostscript、Tesseract 英文/简中模型、llama.cpp CPU 运行时，以及与 Windows 版相同哈希的 Qwen3.5-2B 模型。CPU 后端按运行机器的指令集自动选择，不使用构建机器的 `-march=native`。界面会读取 Ubuntu 的 Xft DPI，并打包 Xft 版 Tk 与 Noto CJK 普通/粗体中文字体，支持高分辨率屏幕及没有预装中文字体的系统。单文件约 2 GB；首次启动会解压运行资源，需要额外约 2.5 GB 临时磁盘空间。Qwen 在 Ubuntu 使用 CPU 推理；有 Tesseract 语言模型时优先使用 Tesseract。
 
-三平台发布均携带 EXE/SCR 幻灯片导出组件；Ubuntu 构建机需先安装 `g++-mingw-w64-x86-64`。源码运行时执行 `python packaging/prepare_slideshow.py` 即可生成组件到 `.toolchain/slideshow/`，首次构建会下载并校验运行库许可。导出的播放器仅在 Windows x64 上运行。
+三平台发布均携带 EXE/SCR 幻灯片导出组件；Ubuntu 构建机需先安装 `g++-mingw-w64-x86-64`。源码运行时执行 `python -m officertools_build.prepare_slideshow` 即可生成组件到 `.toolchain/slideshow/`，首次构建会下载并校验运行库许可。导出的播放器仅在 Windows x64 上运行。
 
 ## 需要另外安装的程序
 
@@ -69,7 +69,7 @@ Word/PPT 默认勾选「嵌入源 PDF 字体（允许编辑时）」，按字体
 
 ZIP 压缩可填写密码，使用 AES-256 加密。图片幻灯片的「导出格式」可选 `html`、`mp4`、`exe`、`scr`。MP4 可设置尺寸与帧率；EXE/SCR 内嵌图片和音乐，Windows 上无需 Python 或浏览器即可播放，EXE 有翻页、暂停、全屏和退出按钮，SCR 支持 `/s` 播放、`/p` 预览、`/c` 设置说明。MP4 编码和原生播放器的音乐转换需要 FFmpeg。分享 EXE/SCR 时请同时提供生成的源码与许可 ZIP。
 
-四种幻灯片格式共用二十八种「转场效果」：直接切换、淡化、四向擦除、四向推出、横纵中央展开/收缩、八方向单图滑入，以及盒状/椭圆/菱形展开与收缩。`slide-*` 保持原工程 ID，界面名称校正为“推出”；`cover-*` 滑入时旧图静止。「逐张时长与转场 / 全部应用」窗口选择效果后会播放预览，可重播、暂停或拖动进度条；预览包含图片编辑、压缩、背景和边框。可选中一张或多张图片设置，也可应用到全部图片；独立设置跟随图片，调整队列顺序后仍保留。「转场时长」须小于该张时长；从第二张开始在每张起始时转场，MP4 总时长不因叠加转场缩短，视频时长按帧率取整。原生播放器组件升级后，源码运行需重新执行 `python packaging/prepare_slideshow.py`。原版资源有 174 条效果定义，尚未逐项对齐；[原版核验记录](docs/原版资源核验-2026-12-03.md)区分了已确认范围和待验证算法。
+四种幻灯片格式共用二十八种「转场效果」：直接切换、淡化、四向擦除、四向推出、横纵中央展开/收缩、八方向单图滑入，以及盒状/椭圆/菱形展开与收缩。`slide-*` 保持原工程 ID，界面名称校正为“推出”；`cover-*` 滑入时旧图静止。「逐张时长与转场 / 全部应用」窗口选择效果后会播放预览，可重播、暂停或拖动进度条；预览包含图片编辑、压缩、背景和边框。可选中一张或多张图片设置，也可应用到全部图片；独立设置跟随图片，调整队列顺序后仍保留。「转场时长」须小于该张时长；从第二张开始在每张起始时转场，MP4 总时长不因叠加转场缩短，视频时长按帧率取整。原生播放器组件升级后，源码运行需重新执行 `python -m officertools_build.prepare_slideshow`。原版资源有 174 条效果定义，尚未逐项对齐；[原版核验记录](docs/原版资源核验-2026-12-03.md)区分了已确认范围和待验证算法。
 
 「图片编辑、裁剪与纠偏」可在预览中拖选裁剪，也可填写原像素坐标；支持双向翻转、90°/自定义旋转、边缘柔化、批量自动纠偏、亮度/对比度/锐化、灰度、边缘检测及阈值/有序抖动黑白处理。先在左侧选图片，再点对应操作按钮；Ctrl / ⌘ / Shift 可多选，裁剪只作用于当前预览图片。支持缩放预览、撤销/重做、恢复原图和取消批量处理。操作顺序按图片路径保存到工程，打开工程后仍可撤销；导出共用编辑后的图片，原文件不会被修改。纠偏适合有水平文字行的扫描图；原版编辑算法与效果仍待同样本对测。
 
@@ -99,7 +99,7 @@ Windows 完整包的图片、PDF、屏幕 OCR 可离线运行，无需安装识�
 
 ## Qwen 多语言备用 OCR
 
-Windows 完整包另带 llama.cpp 的 Vulkan/CPU 运行时，以及 Qwen3.5-2B Q4_K_M 和 F16 视觉投影文件，运行时不下载模型、不上传文档。两份模型合计约 1.95 GB，集中放在 `models/Qwen3.5-2B/`，各工具 EXE 不重复携带。构建时按 `packaging/windows/llama-lock.json` 下载并校验；模型、缓存和发布文件不提交到 Git。
+Windows 完整包另带 llama.cpp 的 Vulkan/CPU 运行时，以及 Qwen3.5-2B Q4_K_M 和 F16 视觉投影文件，运行时不下载模型、不上传文档。两份模型合计约 1.95 GB，集中放在 `models/Qwen3.5-2B/`，各工具 EXE 不重复携带。构建时按 `officertools_build/locks/llama-lock.json` 下载并校验；模型、缓存和发布文件不提交到 Git。
 
 - `engine=auto`：有对应的 Tesseract 语言模型就使用它，缺少时自动使用 Qwen。
 - 语言填 `日语` / `jpn`、`俄语` / `rus` 等可触发相应判断；填 `auto` 表示不确定语言，直接由 Qwen 识别。默认 `chi_sim+eng` 仍走已安装的中英文模型，并不会先检测图片的实际语言。

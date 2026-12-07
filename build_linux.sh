@@ -20,8 +20,8 @@ if [ -z "$PYTHON" ] && [ -n "$CONDA" ]; then
 fi
 if [ -z "$PYTHON" ]; then PYTHON=python3; fi
 "$PYTHON" -m pip install -r requirements.txt -r packaging/linux/requirements-build.txt
-PATH="$(pwd)/.toolchain/linux-runtime/bin:$PATH" "$PYTHON" packaging/linux/prepare_payload.py
-"$PYTHON" packaging/prepare_slideshow.py --output .toolchain/linux-payload/vendor/slideshow/player.exe
+PATH="$(pwd)/.toolchain/linux-runtime/bin:$PATH" "$PYTHON" -m officertools_build.linux.prepare_payload
+"$PYTHON" -m officertools_build.prepare_slideshow --output .toolchain/linux-payload/vendor/slideshow/player.exe
 BUILD_LIB="$(cd "$(dirname "$PYTHON")/../lib" && pwd)"
 if [ -f "$BUILD_LIB/libtk8.6.so" ] && [ -f "$BUILD_LIB/libtcl8.6.so" ]; then
   TK_BACKUP="$(pwd)/.toolchain/linux-tk-backup"
@@ -45,19 +45,8 @@ for binary in .toolchain/linux-binaries/vendor/Library/bin/* .toolchain/linux-bi
     set -- "$@" --add-binary "$binary:$(dirname "$relative")"
   fi
 done
-"$PYTHON" -m PyInstaller --noconfirm --clean --onefile --windowed \
+"$PYTHON" -m officertools_build.freeze --platform linux -- --noconfirm --clean --onefile --windowed \
   --name OfficerTools \
-  --collect-submodules officertools \
-  --collect-submodules pypdf \
-  --collect-submodules pyzipper \
-  --collect-all pptx \
-  --collect-submodules openpyxl \
-  --collect-submodules fontTools.ttLib \
-  --collect-submodules pyclipper \
-  --hidden-import Cryptodome.Cipher.AES \
-  --hidden-import Cryptodome.Hash.HMAC \
-  --hidden-import Cryptodome.Protocol.KDF \
-  --hidden-import PIL._tkinter_finder \
   "$@" \
   --add-data ".toolchain/linux-payload:." \
   officertools/__main__.py

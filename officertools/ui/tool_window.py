@@ -1,0 +1,433 @@
+"""Shared tool form, queue and window composition."""
+from __future__ import annotations
+
+import json
+import sys
+import queue
+import threading
+import tkinter as tk
+import tkinter.filedialog as filedialog
+import tkinter.scrolledtext as scrolledtext
+from pathlib import Path
+from tkinter import messagebox, ttk
+from officertools.catalog import Tool
+from officertools.engine.common import open_folder
+from officertools.engine.dispatch import UI_ONLY
+from officertools.icons import category_colors, tool_icon
+from typing import TYPE_CHECKING
+from officertools.state import state_dir
+from . import theme
+from .tasks import TaskActions
+from .pdf_actions import PdfActions
+from .slideshow_actions import SlideshowActions
+from .widgets import ScrollArea, pill
+from .viewers import ViewerTool, PdfViewerTool
+from .editors import ColorTool, AnnotateTool, MagnifierTool
+
+if TYPE_CHECKING:
+    from .app import App
+
+class ToolWindow(TaskActions, PdfActions, SlideshowActions):
+    def __init__(self, app: App, tool: Tool):
+        self.app = app
+        self.tool = tool
+        self.win = tk.Toplevel(app.root)
+        self.win.title(tool.name)
+        self.win.configure(bg=theme.PAGE)
+        self.win.geometry(app._geo(780, 680))
+        self.win.minsize(app.px(640), app.px(500))
+        self.vars = {}
+        self.events = queue.Queue()
+        self.worker = None
+        self.cancel_event = threading.Event()
+        self.active_job = None
+        self.pointer_highlight = None
+        self.record_hotkeys = None
+        self.win.bind("<Destroy>", self.cancel_window_job, add="+")
+        self.win.protocol("WM_DELETE_WINDOW", lambda: self.close_window(self.win.destroy))
+        self.output_folder = None
+        self._wrapping_labels = []
+        pad = app.px(22)
+        host = tk.Frame(self.win, bg=theme.PAGE)
+        host.pack(fill="both", expand=True)
+        self.area = ScrollArea(host, theme.PAGE)
+        frm = tk.Frame(self.area.inner, bg=theme.PAGE)
+        frm.pack(fill="both", expand=True, padx=pad, pady=pad)
+        header = tk.Frame(frm, bg=theme.PAGE)
+        header.pack(fill="x", pady=(0, app.px(12)))
+        tk.Label(header, image=tool_icon(app, tool, 64), bg=theme.PAGE).pack(side="left", padx=(0, app.px(14)))
+        titles = tk.Frame(header, bg=theme.PAGE)
+        titles.pack(side="left", fill="x", expand=True)
+        tk.Label(titles, text=tool.category, font=app.font_small, bg=theme.PAGE, fg=category_colors(app.theme == "dark")[tool.category][0]).pack(anchor="w")
+        tk.Label(titles, text=tool.name, font=app.font_title, bg=theme.PAGE, fg=theme.INK).pack(anchor="w", pady=(2, 0))
+        summary = tk.Label(frm, text=tool.summary, font=app.font, bg=theme.PAGE, fg=theme.MUTED,
+                           wraplength=app.px(700), justify="left", anchor="w")
+        summary.pack(anchor="w", fill="x", pady=(4, app.px(14)))
+        self._wrapping_labels.append(summary)
+        if tool.id in UI_ONLY or tool.id == "calc":
+            self._special(frm)
+        else:
+            if tool.id == "pdf-page-master":
+                pill(frm, "打开 PDF 页面工作台", self.open_pdf_workspace, app, primary=True).pack(anchor="w")
+            self._form(frm)
+            if tool.id == "pdf-links":
+                pill(frm, "在页面上框选链接区域", self.open_link_editor, app, primary=True).pack(anchor="w", pady=6)
+            if tool.id in ("img-crop", "img-watermark"):
+                pill(frm, "打开画布预览", self.open_image_layout, app, primary=True).pack(anchor="w", pady=6)
+            if tool.id == "textdiff":
+                pill(frm, "并排比较", self.open_text_comparison, app).pack(anchor="w", pady=6)
+            if tool.id == "dup-photos":
+                pill(frm, "并排查看相似图片", self.open_photo_review, app).pack(anchor="w", pady=6)
+            if tool.id in ("dup-files", "dup-audio"):
+                pill(frm, "查看与清理重复项", self.open_duplicate_review, app, primary=True).pack(anchor="w", pady=6)
+            if tool.id in ("screen-record", "autocopy"):
+                bar = ttk.Frame(frm)
+                bar.pack(fill="x", pady=6)
+                self.pause_button = ttk.Button(bar, text="暂停", command=self.toggle_pause, state="disabled")
+                self.pause_button.pack(side="left", padx=4)
+                if tool.id == "screen-record" and sys.platform == "win32":
+                    ttk.Label(bar, text="Ctrl+Shift+F9 暂停/继续 · Ctrl+Shift+F10 停止").pack(side="left", padx=5)
+            if tool.id == "pdf-deskew":
+                presets = ttk.Frame(frm)
+                presets.pack(fill="x", pady=6)
+                pill(presets, "导入扫描预设", self.scan_preset, app).pack(side="left", padx=4)
+                pill(presets, "保存扫描预设", lambda: self.scan_preset(save=True), app).pack(side="left", padx=4)
+                pill(presets, "预览处理前后", self.open_scan_preview, app, primary=True).pack(side="left", padx=4)
+            if tool.id == "slideshow":
+                self.vars["slide-settings"] = tk.StringVar(master=self.win, value="[]")
+                self.vars["image-edits"] = tk.StringVar(master=self.win, value="[]")
+                from officertools.engine.slideshow_layout import DEFAULTS
+                from officertools.engine.slideshow_compression import DEFAULTS as COMPRESSION_DEFAULTS
+                for key, value in dict(DEFAULTS, **COMPRESSION_DEFAULTS).items():
+                    self.vars[key] = tk.StringVar(master=self.win, value=value)
+                project = ttk.Frame(frm)
+                project.pack(fill="x", pady=6)
+                pill(project, "打开幻灯片工程", self.slideshow_project, app).pack(side="left", padx=4)
+                pill(project, "保存幻灯片工程", lambda: self.slideshow_project(save=True), app).pack(side="left", padx=4)
+                pill(project, "导出原版 PSK", self.slideshow_export_psk, app).pack(side="left", padx=4)
+                pill(project, "图片编辑、裁剪与纠偏", self.slideshow_images, app).pack(side="left", padx=4)
+                controls = ttk.Frame(frm)
+                controls.pack(fill="x", pady=6)
+                pill(controls, "逐张时长与转场 / 全部应用", self.slideshow_settings, app).pack(side="left", padx=4)
+                from officertools.slideshow_ui import validate_music
+                pill(controls, "验证音乐队列", lambda: validate_music(self), app).pack(side="left", padx=4)
+                pill(controls, "背景、边框与图片位置", self.slideshow_layout, app).pack(side="left", padx=4)
+                pill(frm, "图片压缩与尺寸", self.slideshow_compression, app).pack(anchor="w", pady=6)
+            if tool.id == "pdf-watermark":
+                self.watermark_layers = []
+                self.layer_label = tk.StringVar(master=self.win)
+                self.update_layer_label()
+                layers = ttk.Frame(frm)
+                layers.pack(fill="x", pady=6)
+                ttk.Label(layers, textvariable=self.layer_label).pack(side="left", padx=4)
+                for label, callback in (
+                    ("加入当前图层", self.add_watermark_layer),
+                    ("管理方案", self.manage_watermark_layers),
+                ):
+                    pill(layers, label, callback, app).pack(side="left", padx=4)
+        frm.bind("<Configure>", self._fit_wrapping_labels, add="+")
+        self.log = scrolledtext.ScrolledText(
+            frm, height=10, font=app.font, wrap="word",
+            bg=theme.CARD, fg=theme.INK, insertbackground=theme.INK, relief="flat",
+            highlightbackground=theme.LINE, highlightthickness=1, bd=0, padx=10, pady=8,
+        )
+        self.log.pack(fill="x", pady=(pad, 0))
+        self.log.vbar.configure(bg=theme.SCROLL, activebackground=theme.SCROLL_HOVER, troughcolor=theme.CARD, relief="flat", bd=0)
+
+    def open_photo_review(self):
+        from officertools.photo_review import PhotoReview
+        PhotoReview(self.win, self.values(), self.outdir())
+
+    def open_duplicate_review(self):
+        from officertools.duplicate_review import DuplicateReview
+        DuplicateReview(self.win, self.tool.id, self.values(), self.outdir())
+
+    def open_image_layout(self):
+        from officertools.image_layout import ImageLayout
+        try:
+            ImageLayout(self.win, self.tool.id, self.vars)
+        except (OSError, ValueError) as exc:
+            messagebox.showerror("图片预览", str(exc), parent=self.win)
+
+    def open_text_comparison(self):
+        from officertools.text_comparison import show_comparison
+        show_comparison(self.win, self.values())
+
+    def _fit_wrapping_labels(self, event):
+        width = max(self.app.px(140), min(self.app.px(700), event.width - self.app.px(8)))
+        for label in self._wrapping_labels:
+            label.configure(wraplength=width)
+
+    def _form(self, frm):
+        app = self.app
+        for field in self.tool.fields:
+            tk.Label(frm, text=field.label, font=app.font_small, bg=theme.PAGE, fg=theme.MUTED).pack(anchor="w", pady=(app.px(8), 2))
+            if field.kind in ("text", "number"):
+                var = tk.StringVar(value=field.default)
+                if field.key == "audio-device" and sys.platform == "win32":
+                    devices = ttk.Combobox(frm, textvariable=var, font=app.font)
+                    devices.pack(fill="x")
+                    audio_controls = ttk.Frame(frm)
+                    audio_controls.pack(fill="x", pady=4)
+                    pill(audio_controls, "检测音频设备", lambda: self.detect_audio_devices(devices), app).pack(side="left", padx=4)
+                    pill(audio_controls, "测试音量", lambda: self.test_audio_level(devices.get()), app).pack(side="left", padx=4)
+                else:
+                    tk.Entry(frm, textvariable=var, show="•" if "password" in field.key else "", font=app.font, bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK).pack(fill="x", ipady=app.px(3))
+                self.vars[field.key] = var
+                if field.key == "bbox":
+                    pill(frm,"在屏幕上选择区域",lambda v=var:self.select_region(v),app).pack(anchor="w",pady=4)
+            elif field.kind == "choice":
+                var = tk.StringVar(value=field.default or (field.options[0] if field.options else ""))
+                ttk.Combobox(frm, textvariable=var, values=field.options, state="readonly", font=app.font).pack(fill="x", ipady=2)
+                self.vars[field.key] = var
+            elif field.kind == "check":
+                var = tk.StringVar(value=field.default or "0")
+                ttk.Checkbutton(frm, variable=var, onvalue="1", offvalue="0").pack(anchor="w")
+                self.vars[field.key] = var
+            elif field.kind == "multiline":
+                text = tk.Text(frm, height=5, font=app.font, wrap="word", bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK, padx=8, pady=6)
+                text.insert("1.0", field.default)
+                text.pack(fill="x")
+                self.vars[field.key] = text
+            elif field.kind in ("file", "files", "dir"):
+                row = tk.Frame(frm, bg=theme.PAGE)
+                row.pack(fill="x")
+                var = tk.StringVar()
+                tk.Entry(row, textvariable=var, font=app.font, bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK).pack(side="left", fill="x", expand=True, ipady=app.px(3))
+                pill(row, "浏览", lambda f=field, v=var: self.browse(f, v), app).pack(side="left", padx=(8, 0))
+                if field.kind == "files":
+                    pill(row, "+文件夹", lambda v=var: self.add_folder(v), app).pack(side="left", padx=4)
+                    pill(row, "+清单", lambda v=var: self.import_file_list(v), app).pack(side="left", padx=4)
+                    pill(row, "排序/移除", lambda v=var:self.manage_queue(v), app).pack(side="left")
+                self.vars[field.key] = var
+            if field.help:
+                help_label = tk.Label(frm, text=field.help, font=app.font_small, bg=theme.PAGE, fg=theme.MUTED,
+                                      wraplength=app.px(700), justify="left", anchor="w")
+                help_label.pack(anchor="w", fill="x", pady=(2, 0))
+                self._wrapping_labels.append(help_label)
+        bar = tk.Frame(frm, bg=theme.PAGE)
+        bar.pack(fill="x", pady=(app.px(16), 0))
+        pill(bar, "开始", self.execute, app, primary=True).pack(side="left")
+        pill(bar, "打开输出文件夹", self.open_out, app).pack(side="left", padx=8)
+        pill(bar, "输出位置", self.choose_output, app).pack(side="left")
+        pill(bar, "取消", self.cancel_event.set, app).pack(side="left", padx=8)
+        from officertools.engine.automation import AUTOMATABLE
+        if self.tool.id in AUTOMATABLE:
+            from officertools.automation_ui import save_rule
+            pill(frm, "保存为目录规则", lambda: save_rule(self), app).pack(anchor="w", pady=(8, 0))
+        self.progress = ttk.Progressbar(frm, maximum=100, style="App.Horizontal.TProgressbar")
+        self.progress.pack(fill="x", pady=(8, 0))
+
+    def manage_queue(self,var):
+        dialog=tk.Toplevel(self.win)
+        dialog.title("文件队列：按列表顺序处理")
+        dialog.geometry(self.app._geo(700,400))
+        listing=tk.Listbox(dialog,selectmode="extended",font=self.app.font)
+        listing.pack(fill="both",expand=True,padx=12,pady=12)
+        for path in var.get().split("|"):
+            if path: listing.insert("end",path)
+        def move(delta):
+            selected=list(listing.curselection())
+            if not selected or min(selected)+delta<0 or max(selected)+delta>=listing.size(): return
+            items=list(listing.get(0,"end"))
+            for index in (selected if delta<0 else reversed(selected)):
+                items[index],items[index+delta]=items[index+delta],items[index]
+            listing.delete(0,"end")
+            for item in items: listing.insert("end",item)
+            for index in selected: listing.selection_set(index+delta)
+        def remove():
+            for index in reversed(listing.curselection()): listing.delete(index)
+        def save():
+            var.set("|".join(listing.get(0,"end")))
+            dialog.destroy()
+        bar=tk.Frame(dialog)
+        bar.pack(fill="x",padx=12,pady=8)
+        for label,command in (("上移",lambda:move(-1)),("下移",lambda:move(1)),("移除",remove),("清空",lambda:listing.delete(0,"end")),("完成",save)):
+            pill(bar,label,command,self.app).pack(side="left",padx=4)
+
+    def choose_output(self):
+        path = filedialog.askdirectory(parent=self.win)
+        if path:
+            self.output_folder = Path(path)
+            self.write("输出到：" + path)
+
+    def select_region(self,var):
+        from PIL import ImageGrab, ImageTk
+        root_visible = self.app.root.state() != "withdrawn"
+        self.win.withdraw()
+        self.app.root.withdraw()
+        def show():
+            try:
+                capture=ImageGrab.grab(all_screens=True)
+                left=top=0
+                if sys.platform=="win32":
+                    import ctypes
+                    left=ctypes.windll.user32.GetSystemMetrics(76)
+                    top=ctypes.windll.user32.GetSystemMetrics(77)
+                overlay=tk.Toplevel(self.win)
+                overlay.overrideredirect(True)
+                overlay.attributes("-topmost",True)
+                overlay.geometry("{}x{}{:+d}{:+d}".format(capture.width,capture.height,left,top))
+                canvas=tk.Canvas(overlay,highlightthickness=0,cursor="crosshair")
+                canvas.pack(fill="both",expand=True)
+                photo=ImageTk.PhotoImage(capture)
+                canvas.photo=photo
+                canvas.create_image(0,0,anchor="nw",image=photo)
+                canvas.create_text(24,24,anchor="nw",text="拖动选择区域，Esc 取消",fill="#ff3355",font=self.app.font)
+                state={}
+                def finish(event=None):
+                    overlay.destroy()
+                    self.win.deiconify()
+                    if root_visible:
+                        self.app.root.deiconify()
+                def down(event):
+                    state["start"]=(event.x,event.y)
+                def drag(event):
+                    if "start" in state:
+                        canvas.delete("selection")
+                        canvas.create_rectangle(*state["start"],event.x,event.y,outline="#ff3355",width=3,tags="selection")
+                def up(event):
+                    if "start" in state:
+                        x,y=state["start"]
+                        w,h=abs(event.x-x),abs(event.y-y)
+                        if w>1 and h>1:
+                            # Even dimensions are required by the MP4 encoder.
+                            var.set("{},{},{},{}".format(left+min(x,event.x),top+min(y,event.y),w-w%2,h-h%2))
+                    finish()
+                canvas.bind("<ButtonPress-1>",down)
+                canvas.bind("<B1-Motion>",drag)
+                canvas.bind("<ButtonRelease-1>",up)
+                overlay.bind("<Escape>",finish)
+                overlay.focus_force()
+            except Exception as exc:
+                self.win.deiconify()
+                if root_visible: self.app.root.deiconify()
+                self.write(str(exc))
+        self.win.after(200,show)
+
+    def add_folder(self, var):
+        path = filedialog.askdirectory(parent=self.win)
+        if path:
+            current = [p for p in var.get().split("|") if p]
+            current.extend(str(p) for p in sorted(Path(path).rglob("*")) if p.is_file())
+            var.set("|".join(dict.fromkeys(current)))
+
+    def import_file_list(self, var):
+        path = filedialog.askopenfilename(parent=self.win, title="导入文件清单：每行一个文件路径",
+                                         filetypes=(("文本清单", "*.txt"), ("所有文件", "*")))
+        if not path:
+            return
+        from officertools.file_queue import merge_paths, read_file_list
+        try:
+            imported = read_file_list(path)
+            current = [item for item in var.get().split("|") if item]
+            merged = merge_paths(current, imported)
+        except (OSError, ValueError, RuntimeError) as exc:
+            self.write(str(exc))
+            messagebox.showerror("文件清单未导入", str(exc), parent=self.win)
+            return
+        var.set("|".join(merged))
+        added = len(merged) - len(current)
+        self.write("已从清单添加 {} 个文件，忽略 {} 个重复路径。".format(added, len(imported) - added))
+
+    def browse(self, field, var):
+        if field.kind == "dir":
+            path = filedialog.askdirectory(parent=self.win)
+            if path:
+                var.set(path)
+            return
+        if field.kind == "files":
+            paths = filedialog.askopenfilenames(parent=self.win)
+            if paths:
+                current = [p for p in var.get().split("|") if p]
+                var.set("|".join(dict.fromkeys(current + list(paths))))
+            return
+        path = filedialog.askopenfilename(parent=self.win)
+        if path:
+            var.set(path)
+
+    def detect_audio_devices(self, selector):
+        from officertools.engine.media.recording import recording_audio_devices
+        results = queue.Queue()
+
+        def detect():
+            try:
+                results.put((recording_audio_devices(), None))
+            except (OSError, RuntimeError) as exc:
+                results.put(([], str(exc)))
+
+        def show():
+            try:
+                devices, error = results.get_nowait()
+            except queue.Empty:
+                self.win.after(100, show)
+                return
+            selector.configure(values=("", *devices))
+            self.write(error or ("可用设备：" + "、".join(devices) if devices else "未找到可用音频设备。"))
+            if devices:
+                selector.focus_set()
+
+        threading.Thread(target=detect, daemon=True).start()
+        self.win.after(100, show)
+
+    def test_audio_level(self, device):
+        from officertools.engine.media.recording import recording_audio_level
+        outcome = queue.Queue()
+
+        def test():
+            try:
+                outcome.put(recording_audio_level(device))
+            except (OSError, RuntimeError, ValueError) as exc:
+                outcome.put(str(exc))
+
+        def show():
+            try:
+                self.write(outcome.get_nowait())
+            except queue.Empty:
+                self.win.after(100, show)
+
+        self.write("正在测试所选设备的音量。")
+        threading.Thread(target=test, daemon=True).start()
+        self.win.after(100, show)
+
+    def values(self):
+        data = {}
+        for key, widget in self.vars.items():
+            if isinstance(widget, tk.Text):
+                data[key] = widget.get("1.0", "end").strip("\n")
+            else:
+                data[key] = widget.get()
+        if getattr(self, "watermark_layers", None):
+            data["layers"] = json.dumps(self.watermark_layers, ensure_ascii=False)
+        return data
+
+    def outdir(self):
+        folder = self.output_folder or state_dir() / "output" / self.tool.id
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+
+    def write(self, text):
+        self.log.insert("end", text + "\n")
+        self.log.see("end")
+
+    def open_out(self):
+        open_folder(self.outdir())
+
+    def _special(self, frm):
+        tid = self.tool.id
+        if tid == "calc":
+            self._form(frm)
+            return
+        if tid == "pick-color":
+            self.special = ColorTool(self)
+        elif tid == "image-viewer":
+            self.special = ViewerTool(self)
+        elif tid == "pdf-reader":
+            self.special = PdfViewerTool(self)
+        elif tid == "annotate":
+            self.special = AnnotateTool(self)
+        elif tid == "magnifier":
+            self.special = MagnifierTool(self)
+        elif tid == "folder-automation":
+            from officertools.automation_ui import AutomationPanel
+            self.special = AutomationPanel(self, frm)

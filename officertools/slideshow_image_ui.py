@@ -291,7 +291,7 @@ class ImageEditor:
                     image = prepared_image({"file": path, "edits": before}, check)
                     op = operation
                     if maximum is not None:
-                        from .engine.pdf_extended import estimate_angle
+                        from .engine.pdf.analysis import estimate_angle
                         white = Image.new("RGBA", image.size, "white")
                         white.alpha_composite(image)
                         angle = estimate_angle(white.convert("RGB"), maximum, check)

@@ -14,7 +14,7 @@ class ScrollTests(unittest.TestCase):
             self.skipTest(str(exc))
         self.errors = []
         self.root.report_callback_exception = lambda *args: self.errors.append(args)
-        with patch.object(ui, "load_state", return_value={"favorites": [], "recent": []}):
+        with patch("officertools.ui.app.load_state", return_value={"favorites": [], "recent": []}):
             self.app = ui.App(self.root)
         self.root.geometry(self.app._geo(920, 600))
         self.root.update()

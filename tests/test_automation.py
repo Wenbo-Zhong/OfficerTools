@@ -176,7 +176,7 @@ class AutomationTests(unittest.TestCase):
     def test_gui_entry_can_start_pause_retry_and_show_outputs(self):
         from officertools.ui import App, ToolWindow
         self.rule()
-        with patch("officertools.ui.STATE_PATH", self.root/"state.json"):
+        with patch("officertools.state.STATE_PATH", self.root/"state.json"):
             app = App(tk.Tk())
             app.root.withdraw()
             app.automation = self.engine

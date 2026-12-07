@@ -5,7 +5,7 @@ import fitz
 
 from .common import Result, safe_stem, unique
 from .pdf import parse_ranges
-from .pdf_extended import open_pdf
+from .pdf.document import open_pdf
 from .pdf_layout import table_cells, span_box, positioned_spans, positioned_image, detected_tables
 from .pdf_shapes import font_name, add_ppt_path
 

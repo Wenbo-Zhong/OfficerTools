@@ -8,11 +8,11 @@ from tkinter import filedialog, messagebox, ttk
 from officertools.catalog import BY_ID
 from officertools.engine.automation import AUTOMATABLE, BATCH_TOOLS, AutomationQueue
 from officertools.engine.common import open_folder
+from officertools.state import state_dir
 
 
 def app_queue(app):
     if not hasattr(app, "automation"):
-        from officertools.ui import state_dir
         app.automation_events = queue.Queue()
         app.automation = AutomationQueue(state_dir() / "automation.sqlite3", app.automation_events.put)
         app.root.bind("<Destroy>", lambda e: app.automation.stop() if e.widget == app.root else None, add="+")

@@ -100,7 +100,7 @@ class AlignmentTests(unittest.TestCase):
             doc.save(self.root/"linked.pdf")
         self.source = self.root/"linked.pdf"
         original = self.source.read_bytes()
-        with patch("officertools.engine.pdf_extended.estimate_angle", return_value=8):
+        with patch("officertools.engine.pdf.scan.estimate_angle", return_value=8):
             result = self.tool("pdf-deskew", ranges="1", mode="preserve", dpi="72")
         self.assertEqual(original, self.source.read_bytes())
         with fitz.open(result.files[0]) as doc:
@@ -115,10 +115,10 @@ class AlignmentTests(unittest.TestCase):
             self.assertEqual(doc[1].rect, fitz.Rect(0, 0, 300, 400))
 
     def test_scan_backup_and_preview_never_replaces_input(self):
-        from officertools.engine.pdf_extended import scan_preview
+        from officertools.engine.pdf.scan import scan_preview
         original = self.source.read_bytes()
         options = {"file": str(self.source), "dpi": "72", "replace-original": "1"}
-        with patch("officertools.engine.pdf_extended.estimate_angle", return_value=5):
+        with patch("officertools.engine.pdf.scan.estimate_angle", return_value=5):
             scan_preview(Job("pdf-deskew", options, self.root/"preview"), 1)
         self.assertEqual(self.source.read_bytes(), original)
         self.assertFalse((self.root/"OfficerTools备份").exists())
@@ -235,7 +235,8 @@ class AlignmentTests(unittest.TestCase):
 
     @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract not installed")
     def test_real_orientation_corrects_rotated_pdf_and_keeps_text(self):
-        from officertools.engine.pdf_extended import detect_orientation, page_image
+        from officertools.engine.pdf.analysis import detect_orientation
+        from officertools.engine.pdf.document import page_image
         with fitz.open() as doc:
             page = doc.new_page(width=500, height=700)
             for line in range(26):
@@ -256,7 +257,7 @@ class AlignmentTests(unittest.TestCase):
         self.assertIn("朝向", result.message)
 
     def test_low_confidence_orientation_preserves_original_direction(self):
-        from officertools.engine.pdf_extended import detect_orientation
+        from officertools.engine.pdf.analysis import detect_orientation
         image = Image.new("RGB", (300, 400), "white")
         with patch("officertools.engine.common.find_tool", return_value="/missing/tesseract"), \
              patch("officertools.engine.common.run_cmd", return_value="Rotate: 90\nOrientation confidence: 1.50\n"):
@@ -265,7 +266,7 @@ class AlignmentTests(unittest.TestCase):
         self.assertIn("保留原朝向", message)
 
     def test_dense_orientation_recovers_without_lowering_threshold(self):
-        from officertools.engine.pdf_extended import detect_orientation
+        from officertools.engine.pdf.analysis import detect_orientation
         image = Image.new("RGB", (4200, 2700), "white")
         sizes = []
 
@@ -284,7 +285,7 @@ class AlignmentTests(unittest.TestCase):
         self.assertIn("3.50", message)
 
     def test_orientation_recheck_rejects_conflicting_directions(self):
-        from officertools.engine.pdf_extended import detect_orientation
+        from officertools.engine.pdf.analysis import detect_orientation
         image = Image.new("RGB", (4200, 2700), "white")
         with patch("officertools.engine.common.find_tool", return_value="/missing/tesseract"), \
              patch("officertools.engine.common.run_cmd", side_effect=[
@@ -296,7 +297,7 @@ class AlignmentTests(unittest.TestCase):
         self.assertIn("方向不一致", message)
 
     def test_orientation_without_initial_candidate_requires_two_strong_results(self):
-        from officertools.engine.pdf_extended import detect_orientation
+        from officertools.engine.pdf.analysis import detect_orientation
         image = Image.new("RGB", (4200, 2700), "white")
         for last_confidence, expected in ((8, -90), (2, 0)):
             with self.subTest(confidence=last_confidence), \

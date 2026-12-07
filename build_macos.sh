@@ -3,13 +3,13 @@
 set -eu
 cd "$(dirname "$0")"
 python3 -m pip install -r requirements.txt 'cmake>=3.24,<4'
-python3 packaging/macos/prepare_llama.py
-python3 packaging/macos/prepare_media.py
-python3 packaging/macos/prepare_office.py
-python3 packaging/prepare_python_payload.py .toolchain/release-macos
-python3 packaging/prepare_slideshow.py --output .toolchain/release-macos/vendor/slideshow/player.exe
-python3 packaging/prepare_source_archive.py .toolchain/release-macos
-python3 -m PyInstaller --noconfirm --clean --windowed --name OfficerTools \
+python3 -m officertools_build.macos.prepare_llama
+python3 -m officertools_build.macos.prepare_media
+python3 -m officertools_build.macos.prepare_office
+python3 -m officertools_build.prepare_python_payload .toolchain/release-macos
+python3 -m officertools_build.prepare_slideshow --output .toolchain/release-macos/vendor/slideshow/player.exe
+python3 -m officertools_build.prepare_source_archive .toolchain/release-macos
+python3 -m officertools_build.freeze --platform darwin -- --noconfirm --clean --windowed --name OfficerTools \
   --osx-bundle-identifier local.officertools.app \
   --add-data ".toolchain/release-macos/models:models" \
   --add-data ".toolchain/release-macos/vendor:vendor" \
@@ -21,16 +21,6 @@ python3 -m PyInstaller --noconfirm --clean --windowed --name OfficerTools \
   --add-binary ".toolchain/release-macos/media-bin/ffmpeg:vendor/Library/bin" \
   --add-binary ".toolchain/release-macos/media-bin/ffprobe:vendor/Library/bin" \
   --add-binary ".toolchain/release-macos/media-bin/cjpeg:vendor/Library/bin" \
-  --collect-submodules officertools \
-  --collect-submodules pypdf \
-  --collect-submodules pyzipper \
-  --collect-all pptx \
-  --collect-submodules openpyxl \
-  --collect-submodules fontTools.ttLib \
-  --collect-submodules pyclipper \
-  --hidden-import Cryptodome.Cipher.AES \
-  --hidden-import Cryptodome.Hash.HMAC \
-  --hidden-import Cryptodome.Protocol.KDF \
   officertools/__main__.py
 # Copy the native bundle intact after freezing, retaining its own Frameworks,
 # PlugIns and code signatures instead of normalizing it as PyInstaller data.

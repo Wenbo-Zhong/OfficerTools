@@ -11,7 +11,7 @@ from pypdf import PdfReader
 
 from officertools.engine.common import Job, Cancelled
 from officertools.engine.dispatch import run
-from officertools.engine.pdf_extended import estimate_angle
+from officertools.engine.pdf.analysis import estimate_angle
 
 
 class ParityTests(unittest.TestCase):
@@ -182,7 +182,7 @@ class ParityTests(unittest.TestCase):
             self.assertEqual(im.getpixel((1,1)),0)
 
     def test_slideshow_controls_and_media_args(self):
-        from officertools.engine.external import _record_args
+        from officertools.engine.media.recording import _record_args
         from unittest.mock import patch
         path=self.root/"slide.png";Image.new("RGB",(20,20),"red").save(path)
         result=self.run_tool("slideshow",files=str(path),interval="3",title="<test>")
@@ -190,7 +190,7 @@ class ParityTests(unittest.TestCase):
         self.assertIn("setTimeout",html)
         self.assertIn("3000",html)
         self.assertIn("&lt;test&gt;",html)
-        with patch("officertools.engine.external._ffmpeg",return_value="ffmpeg"), patch("officertools.engine.external.sys.platform", "win32"):
+        with patch("officertools.engine.media.recording._ffmpeg",return_value="ffmpeg"), patch("officertools.engine.media.recording.sys.platform", "win32"):
             cmd,_,_= _record_args(Job("screen-record",{"bbox":"10,20,640,480","audio-device":"Microphone"},self.root),False)
         self.assertIn("640x480",cmd)
         self.assertIn("audio=Microphone",cmd)

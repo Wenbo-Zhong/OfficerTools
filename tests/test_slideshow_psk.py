@@ -128,11 +128,11 @@ class PskImportTests(unittest.TestCase):
         root = tk.Tk()
         root.withdraw()
         self.addCleanup(root.destroy)
-        with patch.object(ui, "load_state", return_value={"favorites": [], "recent": []}):
+        with patch("officertools.ui.app.load_state", return_value={"favorites": [], "recent": []}):
             app = ui.App(root)
         host = ui.ToolWindow(app, BY_ID["slideshow"])
         host.win.withdraw()
-        with patch.object(ui.filedialog, "askopenfilename", return_value=str(self.source)):
+        with patch("tkinter.filedialog.askopenfilename", return_value=str(self.source)):
             host.slideshow_project()
         dialog = host.slideshow_import_dialog
         dialog.window.withdraw()

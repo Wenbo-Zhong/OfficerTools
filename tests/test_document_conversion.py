@@ -15,7 +15,7 @@ from pptx import Presentation
 from officertools.engine.chm import chapters_to_pdf, browser_executable
 from officertools.engine.common import Job
 from officertools.engine.dispatch import run
-from officertools.engine.external import _soffice, convert_office_file
+from officertools.engine.office import _soffice, convert_office_file
 
 
 class DocumentConversionTests(unittest.TestCase):
@@ -139,7 +139,7 @@ class DocumentConversionTests(unittest.TestCase):
                     self.assertTrue(100 < pix.pixel(40, 140)[1] < 160, tool)
 
     def test_mixed_columns_restart_after_full_width_heading(self):
-        from officertools.engine.pdf_extended import _reading_sections
+        from officertools.engine.pdf.export import _reading_sections
         elements = [(box, "block", name) for box, name in (
             ((20, 20, 170, 75), "left1"), ((220, 20, 380, 75), "right1"),
             ((20, 90, 380, 110), "heading"),
@@ -530,8 +530,8 @@ class DocumentConversionTests(unittest.TestCase):
     def test_office_failure_does_not_accept_existing_output(self):
         destination = self.root/"already.pdf"
         destination.write_bytes(b"must remain")
-        with patch("officertools.engine.external._soffice", return_value="/fake/soffice"), \
-             patch("officertools.engine.external.run_cmd", return_value="Error: no export filter"):
+        with patch("officertools.engine.office._soffice", return_value="/fake/soffice"), \
+             patch("officertools.engine.office.run_cmd", return_value="Error: no export filter"):
             with self.assertRaisesRegex(RuntimeError, "无法转换"):
                 convert_office_file(Job("office-convert", {}, self.root), self.pdf, "pdf", destination)
         self.assertEqual(destination.read_bytes(), b"must remain")

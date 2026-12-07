@@ -4,7 +4,7 @@ import unittest
 
 from PIL import Image, ImageDraw
 
-from officertools.engine.pdf_extended import estimate_angle
+from officertools.engine.pdf.analysis import estimate_angle
 from officertools.engine.scan_preprocess import filter_sample, prepare_sample, resize_sample
 
 

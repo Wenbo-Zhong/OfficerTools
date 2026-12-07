@@ -10,7 +10,7 @@ from PIL import Image, ImageOps, ImageSequence
 from pypdf import PdfReader, PdfWriter
 
 from .common import Job, Result, find_tool, run_cmd, safe_stem
-from .pdf_extended import open_pdf, page_image
+from .pdf.document import open_pdf, page_image
 from .pdf import parse_ranges, _write
 
 
@@ -256,7 +256,7 @@ def pdf(job):
 
 
 def screen(job):
-    from .external import screenshot
+    from .capture import screenshot
     select_engine(job)
     shot=screenshot(job)
     job.checkpoint(0,"屏幕截图已完成")

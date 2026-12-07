@@ -25,7 +25,7 @@ def player_template():
             if not (path.parent / "source.zip").is_file():
                 raise RuntimeError("幻灯片组件缺少随附源码与许可，请重新构建组件或安装完整包。")
             return path
-    raise RuntimeError("缺少 EXE/SCR 播放组件。请使用完整发布包；源码运行时先执行 python packaging/prepare_slideshow.py。")
+    raise RuntimeError("缺少 EXE/SCR 播放组件。请使用完整发布包；源码运行时先执行 python -m officertools_build.prepare_slideshow。")
 
 
 def export(job):
