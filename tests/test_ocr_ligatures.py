@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from officertools.engine import ocr_geometry
+from officertools.engine.ocr_geometry import latin as ocr_geometry
 
 
 class LigatureGeometryTests(unittest.TestCase):

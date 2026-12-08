@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from officertools.engine import ocr_geometry
+from officertools.engine.ocr_geometry import cjk_edges as ocr_geometry
 
 
 class CjkWordEdgeTests(unittest.TestCase):

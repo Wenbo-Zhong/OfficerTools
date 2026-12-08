@@ -96,8 +96,8 @@ class ImageCompressionTests(unittest.TestCase):
                 start = len(data) - 16 - struct.unpack_from("<Q", data, len(data) - 8)[0]
                 header = struct.unpack_from("<13I", data, start)
                 offset = start + 52 + header[2] + header[3] + header[12]
-                size = struct.unpack_from("<I", data, offset + 12)[0]
-                decoded = Image.open(io.BytesIO(data[offset + 16:offset + 16 + size]))
+                size = struct.unpack_from("<I", data, offset + 28)[0]
+                decoded = Image.open(io.BytesIO(data[offset + 32:offset + 32 + size]))
             else:
                 frame = self.root / "decoded.png"
                 run_cmd([find_tool(["ffmpeg"]), "-v", "error", "-i", str(result.files[0]),

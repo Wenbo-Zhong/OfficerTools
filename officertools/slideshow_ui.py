@@ -2,7 +2,6 @@
 import json
 import queue
 import threading
-import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import colorchooser, filedialog, messagebox, ttk
@@ -11,11 +10,15 @@ from PIL import Image, ImageOps, ImageTk
 
 from .engine.common import Job
 from .engine.slideshow_effects import EFFECTS, EFFECT_LABELS, overrides, settings, preview_frame
+from .engine.slideshow_random import prepare as prepare_random
+from .engine.slideshow_uneven import UnevenTransition
 from .engine.slideshow_layout import (DEFAULTS as LAYOUT_DEFAULTS, BACKGROUND_MODES, BACKGROUND_LABELS,
                                       settings as layout_settings, compose, open_image)
 from .engine.slideshow_edits import edits, apply as apply_edits, prepared_image
 from .engine.slideshow_compression import (DEFAULTS as COMPRESSION_DEFAULTS,
                                            settings as compression_settings, resize)
+from .engine.slideshow_timing import (DEFAULTS as TIMING_DEFAULTS, MODES as TIMING_MODES,
+                                      LABELS as TIMING_LABELS, settings as timing_settings, TransitionClock)
 
 
 class CompressionEditor:
@@ -253,13 +256,15 @@ class SlideEditor:
             raise ValueError("请先添加幻灯片图片。")
         self.custom = overrides(host.vars["slide-settings"].get())
         self.preview_after, self.loading = None, False
+        self.preview_clock = None
         self.frames, self.frame_key = None, None
+        self.random_state = None
         self.window = tk.Toplevel(host.win)
         self.window.title("逐张时长与转场")
-        self.window.geometry(host.app._geo(900, 660))
-        self.window.minsize(720, 560)
+        self.window.geometry(host.app._geo(900, 850))
+        self.window.minsize(720, 720)
         self.window.protocol("WM_DELETE_WINDOW", self.close)
-        self.window.bind("<Destroy>", lambda event: self.stop_preview() if event.widget == self.window else None)
+        self.window.bind("<Destroy>", lambda event: self.release_preview() if event.widget == self.window else None)
         body = ttk.Frame(self.window, padding=12)
         body.pack(fill="both", expand=True)
         self.listing = tk.Listbox(body, selectmode="extended", exportselection=False, width=46)
@@ -274,19 +279,29 @@ class SlideEditor:
         preview_actions.pack(fill="x")
         ttk.Button(preview_actions, text="重播转场", command=self.play_preview).pack(side="left")
         ttk.Button(preview_actions, text="暂停预览", command=self.stop_preview).pack(side="left", padx=5)
+        ttk.Button(preview_actions, text="继续预览", command=self.resume_preview).pack(side="left")
         self.status = tk.StringVar(master=self.window)
         ttk.Label(side, textvariable=self.status, wraplength=330).pack(fill="x", pady=5)
         self.vars = {}
-        for key, label in (("interval", "该张时长（秒）"), ("transition", "进入该张时的效果"),
-                           ("transition-duration", "转场时长（秒）")):
+        for key, label in (("interval", "该张时长 / 转场后停留（秒）"), ("transition", "进入该张时的效果"),
+                           ("transition-duration", "转场时长（秒，仅按时长模式）"),
+                           ("transition-timing", "转场计时"),
+                           ("transition-step", "百分比步长（1～25）"),
+                           ("transition-delay", "步进间隔（5～5000 毫秒）"),
+                           ("transition-exact", "精确计时（按实际回调间隔调整步长）")):
             ttk.Label(side, text=label).pack(anchor="w", pady=(8, 2))
             value = tk.StringVar(master=self.window)
             self.vars[key] = value
             if key == "transition":
                 ttk.Combobox(side, textvariable=value, values=EFFECT_LABELS, state="readonly").pack(fill="x")
+            elif key == "transition-timing":
+                ttk.Combobox(side, textvariable=value, values=TIMING_LABELS, state="readonly").pack(fill="x")
+            elif key == "transition-exact":
+                ttk.Checkbutton(side, variable=value, onvalue="1", offvalue="0").pack(anchor="w")
             else:
                 ttk.Entry(side, textvariable=value).pack(fill="x")
-        ttk.Label(side, text="开始播放时直接显示首张；循环回到首张时应用它的转场。",
+        ttk.Label(side, text="开始播放时直接显示首张；循环回到首张时应用它的转场。"
+                  "步进模式在转场完成后才开始停留，时长模式则包含转场。",
                   wraplength=280).pack(anchor="w", pady=8)
         actions = ttk.Frame(self.window, padding=12)
         actions.pack(fill="x")
@@ -303,9 +318,27 @@ class SlideEditor:
         if self.preview_after:
             self.window.after_cancel(self.preview_after)
         self.preview_after = None
+        if self.preview_clock:
+            self.preview_clock.pause()
+
+    def release_random(self):
+        if self.random_state is not None:
+            self.random_state.close()
+            self.random_state = None
+
+    def release_preview(self):
+        self.stop_preview()
+        self.release_random()
+        for frame in self.frames or ():
+            frame.close()
+        rendered = getattr(self, "rendered", None)
+        if rendered is not None:
+            rendered.close()
+        self.frames, self.frame_key = None, None
+        self.rendered, self.photo, self.preview_clock = None, None, None
 
     def close(self):
-        self.stop_preview()
+        self.release_preview()
         self.window.destroy()
 
     def queue_preview(self, *_):
@@ -314,10 +347,14 @@ class SlideEditor:
         self.stop_preview()
         self.preview_after = self.window.after(180, self.play_preview)
 
-    def preview_settings(self):
+    def preview_values(self):
         values = {key: var.get() for key, var in self.vars.items()}
         values["transition"] = EFFECTS[EFFECT_LABELS.index(values["transition"])]
-        return settings(Job("slideshow", values, self.host.outdir()))
+        values["transition-timing"] = TIMING_MODES[TIMING_LABELS.index(values["transition-timing"])]
+        return values
+
+    def preview_settings(self):
+        return settings(Job("slideshow", self.preview_values(), self.host.outdir()))
 
     def load_frames(self):
         selected = self.listing.curselection()
@@ -335,6 +372,7 @@ class SlideEditor:
         references = paths + ([Path(layout["background-image"])] if layout["background-image"] else [])
         key = ([(str(path), path.stat().st_mtime_ns) for path in references], raw, layout, bounds, size)
         if key != self.frame_key:
+            self.release_random()
             background = open_image(layout["background-image"]) if layout["background-image"] else None
             operations = edits(raw)
             frames = []
@@ -343,17 +381,34 @@ class SlideEditor:
                 image = compose(image, size, layout, background)
                 image.thumbnail((340, 240), Image.Resampling.LANCZOS)
                 frames.append(image)
+            for old in self.frames or ():
+                old.close()
             self.frames, self.frame_key = frames, key
         return index
 
     def show_frame(self, progress, effect):
-        self.rendered = preview_frame(*self.frames, effect, progress)
+        if self.random_state is not None and self.random_state.effect != effect:
+            self.release_random()
+        if self.random_state is None and 0 < progress < 1:
+            self.random_state = prepare_random(effect, self.frames[1])
+        if isinstance(self.random_state, UnevenTransition):
+            timing = (self.preview_clock.timing if self.preview_clock else
+                      timing_settings(Job("slideshow", self.preview_values(), self.host.outdir())))
+            if timing["mode"] == "duration":
+                self.random_state.update_duration(progress)
+        previous = getattr(self, "rendered", None)
+        self.rendered = preview_frame(*self.frames, effect, progress, self.random_state)
         self.photo = ImageTk.PhotoImage(self.rendered, master=self.window)
         self.preview.configure(image=self.photo, text="")
         self.progress.set(progress * 100)
+        if previous is not None:
+            previous.close()
+        if progress >= 1:
+            self.release_random()
 
     def scrub(self, value):
         self.stop_preview()
+        self.preview_clock = None
         try:
             self.load_frames()
             _, effect, _ = self.preview_settings()
@@ -364,21 +419,33 @@ class SlideEditor:
 
     def play_preview(self):
         self.stop_preview()
+        self.release_random()
+        self.preview_clock = None
         try:
             index = self.load_frames()
             _, effect, duration = self.preview_settings()
             self.status.set("{} → {} · {}".format((index - 1) % len(self.files) + 1, index + 1,
                                                   EFFECT_LABELS[EFFECTS.index(effect)]))
-            started = time.monotonic()
-            def tick():
-                self.preview_after = None
-                progress = min(1, (time.monotonic() - started) / duration) if duration else 1
-                self.show_frame(progress, effect)
-                if progress < 1:
-                    self.preview_after = self.window.after(16, tick)
-            tick()
+            timing = timing_settings(Job("slideshow", self.preview_values(), self.host.outdir()))
+            self.preview_clock = TransitionClock(timing, duration)
+            self.preview_effect = effect
+            self.show_frame(self.preview_clock.progress, effect)
+            if self.preview_clock.progress < 1:
+                self.preview_after = self.window.after(self.preview_clock.delay, self.tick_preview)
         except (OSError, ValueError, OverflowError) as exc:
             self.status.set("预览失败：" + str(exc))
+
+    def tick_preview(self):
+        self.preview_after = None
+        progress = self.preview_clock.tick()
+        self.show_frame(progress, self.preview_effect)
+        if progress < 1:
+            self.preview_after = self.window.after(self.preview_clock.delay, self.tick_preview)
+
+    def resume_preview(self):
+        if self.preview_clock and self.preview_after is None and self.preview_clock.progress < 1:
+            self.preview_clock.resume()
+            self.preview_after = self.window.after(self.preview_clock.delay, self.tick_preview)
 
     def refresh(self, selected):
         self.listing.delete(0, "end")
@@ -402,9 +469,11 @@ class SlideEditor:
         self.loading = True
         try:
             for key, var in self.vars.items():
-                value = values.get(key, "")
+                value = values.get(key, TIMING_DEFAULTS.get(key, ""))
                 if key == "transition" and value in EFFECTS:
                     value = EFFECT_LABELS[EFFECTS.index(value)]
+                if key == "transition-timing" and value in TIMING_MODES:
+                    value = TIMING_LABELS[TIMING_MODES.index(value)]
                 var.set(value)
         finally:
             self.loading = False
@@ -420,8 +489,7 @@ class SlideEditor:
         if not indices:
             return
         try:
-            values = {key: var.get() for key, var in self.vars.items()}
-            values["transition"] = EFFECTS[EFFECT_LABELS.index(values["transition"])]
+            values = self.preview_values()
             settings(Job("slideshow", values, self.host.outdir()))
             for index in indices:
                 self.custom[str(self.files[index])] = values.copy()

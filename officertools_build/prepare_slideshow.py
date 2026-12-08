@@ -7,6 +7,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 from officertools_build.build_support import cached_download, sha256
+from officertools.engine.slideshow_rules import player_geometry
 
 
 
@@ -22,7 +23,9 @@ def build(target):
     flags = ["-std=c++17", "-mwindows", "-municode", "-Os", "-s", "-static",
              "-Wall", "-Wextra", "-Werror", "-finput-charset=UTF-8"]
     libraries = ["-lgdiplus", "-lole32", "-lwinmm", "-lshell32"]
-    subprocess.run([compiler] + flags + [str(ROOT / "packaging/windows/slideshow_player.cpp"),
+    header = target.parent / "slideshow_rules.h"
+    header.write_text(player_geometry("cpp"), encoding="utf-8")
+    subprocess.run([compiler] + flags + ["-I", str(header.parent), str(ROOT / "packaging/windows/slideshow_player.cpp"),
                                         "-o", str(target)] + libraries, check=True)
     runtime_lock = lock_path("slideshow-runtime-lock.json")
     lock = json.loads(runtime_lock.read_text("utf-8"))
@@ -34,8 +37,20 @@ def build(target):
     with zipfile.ZipFile(target.parent / "source.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         for name in ("LICENSE", "officertools_build/__init__.py",
                      "officertools_build/paths.py", "officertools_build/prepare_slideshow.py", "officertools_build/build_support.py",
+                     "officertools/__init__.py", "officertools/engine/__init__.py",
+                     "officertools/engine/slideshow_rules.py",
+                     "officertools/engine/slideshow_random.py",
+                     "officertools/engine/slideshow_uneven.py",
+                     "officertools/engine/slideshow_stretch.py",
+                     "officertools/engine/slideshow_polygon.py",
+                     "officertools/engine/slideshow_rounded.py",
+                     "officertools/engine/slideshow_region.py",
+                     "officertools/engine/slideshow_rotation.py",
+                     "officertools/engine/slideshow_pivot.py",
+                     "officertools/engine/slideshow_curl.py",
                      "packaging/windows/slideshow_player.cpp", "officertools_build/locks/slideshow-runtime-lock.json"):
             archive.write(ROOT / name, name)
+        archive.write(header, "packaging/windows/slideshow_rules.h")
         for name in lock:
             archive.write(cache / name, "licenses/" + name)
         archive.writestr("BUILD.txt",

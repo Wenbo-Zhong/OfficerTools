@@ -146,7 +146,7 @@ def main():
     parser.add_argument("--random-cases", type=int, default=200)
     args = parser.parse_args()
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from officertools.engine.pdf_extended import otsu
+    from officertools.engine.pdf.analysis import otsu
     from officertools.engine.scan_geometry import _hough_components, hough_votes
     oracle = OriginalHough(args.binary)
     image = Image.new("1", (30, 35), 1)

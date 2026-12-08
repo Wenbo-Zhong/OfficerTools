@@ -1,0 +1,47 @@
+{
+  "boundary": "Independent bounded execution of shipped TPicShow instructions, not Windows GUI playback. Bitmap/GDI/clock interfaces are explicitly substituted. TTimer OS registration is bypassed after the original interval store.",
+  "style_ids": [3, 4, 5, 6, 11, 12, 20, 21, 22, 23, 28, 29, 39, 40, 41, 42, 43, 44, 45, 46, 53, 54, 55, 57, 119, 129, 130, 133, 134],
+  "preview_source_sha256": "713c1c9978de2b7406fc8c1154db1c84ef024112b4aa7a73536803f20953a87a",
+  "preview_fixture_sha256_at_verification": "84cde528d87ed6596a478db6cf3dca261b4f9117115219a6902b2853140d6189",
+  "canonical_pixel_and_calls_sha256": "98991b0c02aa4f43128cc0b56f77a3b170a9f4101df6f6265760361404c747b0",
+  "timing_states": 10800,
+  "timing_states_sha256": "091de3f6d028d1cb58e055a3ef86d21403c2f9506aed3f8244f835c9a1ff6bcc",
+  "configuration_cases": 240,
+  "configuration_cases_sha256": "5f2601e868d3ab78c6ff115c8be299e7c6bf469527fd4084a0848b17d4232398",
+  "timer_capability_cases": 960,
+  "preview_timer_function": "0x678018",
+  "preview_timer_cases_sha256": "008895cc6402e6f7ce2eb601d40128d2fba8b43903dd00072b97dff69f99e8be",
+  "display_intervals_copied_unchanged": [0, 1, 500, 1000, 10000, 2147483647],
+  "players": [
+    {
+      "file": "ShowExecutor.exe",
+      "source_sha256": "c9bf5df46313a7047fec69bf06a687cb1001150c0fbd8c639f65faa962b106ed",
+      "effect_table": "0x5d231c",
+      "reference_records": 1740,
+      "matching_records": 1740,
+      "full_rgb_fade_combinations": 524288,
+      "reference_output_sha256": "85c568ca841a8a9a99ddce36b4416ad74615cb6ff6992b052cfac8502b03130c",
+      "quantization_instructions": ["0x49b1ff", "0x49b279"],
+      "timing_function": "0x49ac9c",
+      "configuration_instructions": ["0x5ceaa6", "0x5ceaea"],
+      "display_transfer_instructions": ["0x5cfcf9", "0x5cfd11"],
+      "timer_function": "0x49a85c",
+      "timer_cases_sha256": "4b0bd44de6e66af28cfbd96011d95c4aa03b59b03dab8257a3b2f38844c9d0de"
+    },
+    {
+      "file": "ShowScr.scr",
+      "source_sha256": "6f897e6c8001584bdd1354ebb45f1ba25ad46973e7a909b2b93f5f7b8bf10394",
+      "effect_table": "0x5cb298",
+      "reference_records": 1740,
+      "matching_records": 1740,
+      "full_rgb_fade_combinations": 524288,
+      "reference_output_sha256": "7b9cd5bedcc8faf73770d3895b6e2638cdad0ce3fd859790943dadcfb13a09ca",
+      "quantization_instructions": ["0x494277", "0x4942f1"],
+      "timing_function": "0x493d14",
+      "configuration_instructions": ["0x5c795a", "0x5c799e"],
+      "display_transfer_instructions": ["0x5c8783", "0x5c879b"],
+      "timer_function": "0x4938d4",
+      "timer_cases_sha256": "f8e4e0b4fdc77b9a0dca8d41bcd1d34da18b3b4d61ad428db9509a35f8a48ca6"
+    }
+  ]
+}

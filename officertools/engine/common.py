@@ -34,7 +34,7 @@ class InputPaths(list):
 class Job(object):
     def __init__(self, tool, opts, outdir, progress=None, cancel=None):
         self.tool = tool
-        self.opts = opts  # type: Dict[str, str]
+        self.opts: Dict[str, str] = opts
         self.outdir = Path(outdir)
         self.outdir.mkdir(parents=True, exist_ok=True)
         self.progress = progress or (lambda value, message: None)
@@ -98,7 +98,8 @@ def which(name: str) -> Optional[str]:
     return shutil.which(name)
 
 
-def run_cmd(args: List[str], cwd: Optional[str] = None, env: Optional[dict] = None) -> str:
+def run_cmd(args: List[str], cwd: Optional[str] = None, env: Optional[dict] = None,
+            input_chunks=None) -> str:
     from .process_control import controller_class, communicate
     controller_type = controller_class()
     options = child_launch_options(args[0], env, root=application_root())
@@ -106,14 +107,15 @@ def run_cmd(args: List[str], cwd: Optional[str] = None, env: Optional[dict] = No
     job = getattr(_current, "job", None)
     if job:
         job.checkpoint()
+    streaming = input_chunks is not None
+    pipe_options = {"stdin": subprocess.PIPE} if streaming else {
+        "universal_newlines": True, "encoding": "utf-8", "errors": "replace"}
     proc = subprocess.Popen(
         args,
         cwd=cwd,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        universal_newlines=True,
-        encoding="utf-8",
-        errors="replace",
+        **pipe_options,
         **options,
     )
     try:
@@ -122,9 +124,69 @@ def run_cmd(args: List[str], cwd: Optional[str] = None, env: Optional[dict] = No
         proc.kill()
         proc.communicate()
         raise
-    output = communicate(proc, job, controller)
+    stopped, failed = threading.Event(), threading.Event()
+    errors, writer = [], None
+    if streaming:
+        pipe, proc.stdin = proc.stdin, None
+
+        def write_input():
+            # The writer inherits the task's cooperative pause/cancel checks.
+            _current.job = job
+            iterator = None
+            try:
+                iterator = iter(input_chunks)
+                while not stopped.is_set():
+                    if job:
+                        job.checkpoint()
+                    try:
+                        chunk = next(iterator)
+                    except StopIteration:
+                        break
+                    if stopped.is_set():
+                        break
+                    pipe.write(chunk)
+            except BaseException as error:
+                errors.append(error)
+                failed.set()
+            finally:
+                try:
+                    pipe.close()
+                except BrokenPipeError as error:
+                    errors.append(error)
+                    failed.set()
+                finally:
+                    try:
+                        if iterator is not None and hasattr(iterator, "close"):
+                            iterator.close()
+                    except BaseException as error:
+                        errors.append(error)
+                        failed.set()
+                    finally:
+                        del _current.job
+
+        writer = threading.Thread(target=write_input, name="conversion-input")
+        try:
+            writer.start()
+        except BaseException:
+            controller.kill()
+            pipe.close()
+            proc.communicate()
+            controller.close()
+            raise
+    try:
+        output = communicate(proc, job, controller, failed if streaming else None)
+    finally:
+        stopped.set()
+        if writer:
+            writer.join()
+    if isinstance(output, bytes):
+        output = output.decode("utf-8", errors="replace")
+    if errors and not isinstance(errors[0], BrokenPipeError):
+        raise errors[0]
     if proc.returncode != 0:
         raise RuntimeError((output or "命令失败")[-4000:])
+    if errors:
+        raise RuntimeError("转换程序提前关闭了输入，任务未完成。\n" + (output or "")[-4000:])
     return output or ""
 
 

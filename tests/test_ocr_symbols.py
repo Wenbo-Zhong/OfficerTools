@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from officertools.engine import ocr_geometry
+from officertools.engine.ocr_geometry import symbols as ocr_geometry
 
 
 class SymbolGeometryTests(unittest.TestCase):

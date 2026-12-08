@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from officertools.engine import ocr_geometry
+from officertools.engine.ocr_geometry import cjk_refine, confirmation
 
 
 class ConfirmationTests(unittest.TestCase):
@@ -25,14 +25,14 @@ class ConfirmationTests(unittest.TestCase):
             }))
             detector = ("tesseract", ["--tessdata-dir", str(root / "tessdata"),
                                      "-l", "chi_sim", "--oem", "1", "--psm", "6"])
-            selected, version = ocr_geometry._confirmation_detector(detector)
+            selected, version = confirmation._confirmation_detector(detector)
             self.assertEqual(version, "test revision")
             self.assertEqual(selected[1][1], str(companion))
             self.assertEqual(detector[1][1], str(root / "tessdata"))
-            self.assertIsNone(ocr_geometry._confirmation_detector(
+            self.assertIsNone(confirmation._confirmation_detector(
                 ("tesseract", ["-l", "chi_sim", "--psm", "6"])))
             model.write_bytes(b"x" * len(data))
-            self.assertIsNone(ocr_geometry._confirmation_detector(detector))
+            self.assertIsNone(confirmation._confirmation_detector(detector))
 
     def test_whole_fragment_confirmation_preserves_primary_word_and_rejects_overlap(self):
         for overlaps in (False, True):
@@ -59,9 +59,10 @@ class ConfirmationTests(unittest.TestCase):
                                  "detected": "文", "confidence": 95}]
                     return None
 
-                with patch.object(ocr_geometry, "_confirmation_detector", return_value=companion), \
-                        patch.object(ocr_geometry, "_confirmed_partition", side_effect=partition):
-                    ocr_geometry.refine_cjk(
+                with patch.object(cjk_refine, "_confirmation_detector", return_value=companion), \
+                        patch.object(cjk_refine, "_confirmed_partition", side_effect=partition), \
+                        patch.object(confirmation, "_confirmed_partition", side_effect=partition):
+                    cjk_refine.refine_cjk(
                         path, report, characters, {(1, 1, 1): [0, 0, 100, 40]}, primary,
                         {(0, 0, 100, 40): [item["box"] for item in report["matches"]]})
                 self.assertEqual(characters[0]["box"], [10, 10, 20, 30])

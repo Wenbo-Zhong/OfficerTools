@@ -50,7 +50,7 @@ class LatinRecoveryTests(unittest.TestCase):
             root = Path(folder)
             path, tsv, hocr = self.fixture(root)
             detector = ("unused", ["-l", "eng", "--psm", "6"])
-            with patch("officertools.engine.ocr_geometry._confirm_components", self.verify_reference):
+            with patch("officertools.engine.ocr_geometry.latin._confirm_components", self.verify_reference):
                 report = write_outputs(path, root/"result", "AIA\nOOO III WWW", tsv, 300,
                                        "hocr", hocr=hocr, detector=detector)
             self.assertEqual(report["character_coverage"], 1)
@@ -71,7 +71,7 @@ class LatinRecoveryTests(unittest.TestCase):
                                           (False, "AIA\nOOO IIX WWW")):
                 with self.subTest(incorrect=incorrect, transcript=transcript):
                     path, tsv, hocr = self.fixture(root, incorrect)
-                    with patch("officertools.engine.ocr_geometry._confirm_components", self.verify_reference):
+                    with patch("officertools.engine.ocr_geometry.latin._confirm_components", self.verify_reference):
                         report = write_outputs(path, root/"negative", transcript, tsv, 300,
                                                "hocr", hocr=hocr, detector=detector)
                     self.assertNotEqual(report["character_coverage"], 1)

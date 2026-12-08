@@ -14,6 +14,7 @@ from PIL import Image, ImageDraw
 from officertools.engine import ocr, slideshow_native
 from officertools.engine.common import Job, find_tool, run_cmd
 from officertools.engine.dispatch import run
+from officertools.engine.slideshow_rules import PLAYER_FORMAT
 
 
 def swf_tags(path):
@@ -106,7 +107,7 @@ class LegacyExportTests(unittest.TestCase):
             pe_offset = struct.unpack_from("<I", data, 0x3c)[0]
             self.assertEqual(data[pe_offset:pe_offset+4], b"PE\0\0")
             self.assertEqual(struct.unpack_from("<H", data, pe_offset+4)[0], 0x8664)
-            self.assertEqual(data[-16:-8], b"OBSLIDE6")
+            self.assertEqual(data[-16:-8], PLAYER_FORMAT)
             size = struct.unpack_from("<Q", data, len(data)-8)[0]
             start = len(data)-16-size
             self.assertEqual(data[:start], template.read_bytes())
@@ -126,7 +127,8 @@ class LegacyExportTests(unittest.TestCase):
             offset += audio_size
             pictures = []
             for _ in range(count):
-                hold, fx, ms, n = struct.unpack_from("<IIII", data, offset); offset += 16
+                hold, fx, ms, mode, step, delay, exact, n = struct.unpack_from("<8I", data, offset); offset += 32
+                self.assertEqual((mode, step, delay, exact), (0, 3, 30, 1))
                 self.assertEqual((hold, fx, ms), (500, 4, 200))
                 pictures.append(Image.open(io.BytesIO(data[offset:offset+n])).copy())
                 offset += n

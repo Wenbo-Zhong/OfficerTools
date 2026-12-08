@@ -326,6 +326,8 @@ class FeatureUiTests(unittest.TestCase):
         from officertools.engine.slideshow_effects import EFFECT_LABELS, EFFECTS, slides
         from officertools.engine.common import Job
         host = self.window("slideshow")
+        field = next(field for field in host.tool.fields if field.key == "transition")
+        self.assertEqual(field.options, EFFECTS)
         root = Path(self.temp.name)
         paths = [root / name for name in ("one.png", "two.png")]
         for path in paths:
@@ -458,6 +460,246 @@ class FeatureUiTests(unittest.TestCase):
         editor.close()
         self.assertIsNone(editor.preview_after)
         host.win.destroy()
+
+    def test_slideshow_step_preview_pause_resume_and_project_restore(self):
+        from officertools.engine.slideshow_timing import LABELS
+        host = self.window("slideshow")
+        paths = [Path(self.temp.name) / (color + ".png") for color in ("red", "blue")]
+        for path, color in zip(paths, ("red", "blue")):
+            Image.new("RGB", (160, 90), color).save(path)
+        host.vars["files"].set("|".join(map(str, paths)))
+        host.vars["width"].set("160")
+        host.vars["height"].set("90")
+        host.vars["transition-timing"].set("step")
+        self.assertEqual(host.slideshow_timing_label.get(), LABELS[1])
+        host.vars["transition-step"].set("25")
+        host.vars["transition-delay"].set("60")
+        host.vars["transition-exact"].set("0")
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.listing.selection_clear(0, "end")
+        editor.listing.selection_set(1)
+        editor.select()
+        editor.play_preview()
+        deadline = time.monotonic() + 2
+        while editor.progress.get() == 0 and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.005)
+        self.assertEqual(editor.progress.get(), 25)
+        editor.stop_preview()
+        paused_pixel = editor.rendered.getpixel((80, 45))
+        until = time.monotonic() + .15
+        while time.monotonic() < until:
+            self.root.update()
+            time.sleep(.005)
+        self.assertEqual(editor.progress.get(), 25)
+        self.assertEqual(editor.rendered.getpixel((80, 45)), paused_pixel)
+        editor.resume_preview()
+        deadline = time.monotonic() + 2
+        while editor.preview_after and time.monotonic() < deadline:
+            self.root.update()
+            time.sleep(.005)
+        self.assertEqual(editor.progress.get(), 100)
+        self.assertEqual(editor.rendered.getpixel((80, 45)), (0, 0, 255))
+        editor.apply()
+        editor.close()
+        project = Path(self.temp.name) / "step.json"
+        with patch.object(filedialog, "asksaveasfilename", return_value=str(project)):
+            host.slideshow_project(save=True)
+        host.vars["transition-timing"].set("duration")
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        self.assertEqual(host.vars["transition-timing"].get(), "step")
+        self.assertEqual(host.slideshow_timing_label.get(), LABELS[1])
+        host.slideshow_settings()
+        self.assertEqual(host.slideshow_editor.vars["transition-timing"].get(), LABELS[1])
+        host.win.destroy()
+
+    def test_slideshow_region_choices_preview_and_project_use_original_pixels(self):
+        import hashlib
+        import json
+        from officertools.engine.slideshow_effects import EFFECTS, EFFECT_LABELS
+        rows = [row for name in ("slideshow_original_blinds.json", "slideshow_original_rectangular.json",
+                                "slideshow_original_bars.json", "slideshow_original_intersection.json",
+                                "slideshow_original_polygons.json")
+                for row in json.loads((Path(__file__).parent / "fixtures" / name).read_text())["records"]]
+        rows += [row for row in json.loads((Path(__file__).parent /
+                                           "fixtures/slideshow_original_random.json").read_text())["records"]
+                 if row["seed_kind"] == "bitmap-crc32"]
+        rows = [row for row in rows if row["size"] == [65, 49]]
+        host = self.window("slideshow")
+        paths = [Path(self.temp.name) / (name + ".png") for name in ("before", "after")]
+        for index, path in enumerate(paths):
+            image = Image.new("RGB", (65, 49))
+            image.putdata([((x*7+y*23+41)%256, (x*29+y*5+89)%256, (x*11+y*31+173)%256)
+                           if index else ((x*17+y*11)%256, (x*3+y*19)%256, (x*13+y*7)%256)
+                           for y in range(49) for x in range(65)])
+            image.save(path)
+        host.vars["files"].set("|".join(map(str, paths)))
+        host.vars["width"].set("65")
+        host.vars["height"].set("49")
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.listing.selection_clear(0, "end")
+        editor.listing.selection_set(1)
+        editor.select()
+        for row in rows:
+            with self.subTest(effect=row["effect"], progress=row["progress"]):
+                editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index(row["effect"])])
+                editor.scrub(row["progress"])
+                self.assertEqual(hashlib.sha256(editor.rendered.tobytes()).hexdigest(), row["sha256"])
+        editor.apply()
+        editor.close()
+        project = Path(self.temp.name) / "regions.json"
+        with patch.object(filedialog, "asksaveasfilename", return_value=str(project)):
+            host.slideshow_project(save=True)
+        host.vars["slide-settings"].set("")
+        with patch.object(filedialog, "askopenfilename", return_value=str(project)):
+            host.slideshow_project()
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.listing.selection_clear(0, "end")
+        editor.listing.selection_set(1)
+        editor.select()
+        self.assertEqual(editor.vars["transition"].get(), EFFECT_LABELS[EFFECTS.index(rows[-1]["effect"])])
+        editor.close()
+        host.win.destroy()
+
+    def test_slideshow_random_preview_releases_buffers_at_end_and_parent_destroy(self):
+        from officertools.engine.slideshow_effects import EFFECTS, EFFECT_LABELS
+        for action in ("complete", "parent-destroy"):
+            with self.subTest(action=action):
+                host = self.window("slideshow")
+                paths = [Path(self.temp.name) / (color + ".png") for color in ("red", "blue")]
+                for path, color in zip(paths, ("red", "blue")):
+                    Image.new("RGB", (160, 90), color).save(path)
+                host.vars["files"].set("|".join(map(str, paths)))
+                host.vars["width"].set("160")
+                host.vars["height"].set("90")
+                host.slideshow_settings()
+                editor = host.slideshow_editor
+                editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index("dissolve")])
+                editor.scrub(50)
+                plan, frames, rendered = editor.random_state, editor.frames, editor.rendered
+                self.assertIsNotNone(plan.thresholds)
+                if action == "complete":
+                    editor.scrub(100)
+                    self.assertIsNone(editor.random_state)
+                    self.assertIsNone(plan.thresholds)
+                    self.assertEqual(editor.rendered.tobytes(), editor.frames[1].tobytes())
+                    host.win.destroy()
+                else:
+                    editor.play_preview()
+                    host.win.destroy()
+                    self.assertIsNone(editor.preview_after)
+                    self.assertIsNone(editor.random_state)
+                    self.assertIsNone(plan.thresholds)
+                    self.assertIsNone(editor.frames)
+                    for image in frames + [rendered]:
+                        with self.assertRaises(ValueError):
+                            image.getpixel((0, 0))
+
+    def test_slideshow_uneven_scrub_pixels_pause_and_replay_seed(self):
+        import hashlib
+        import json
+        from officertools.engine.slideshow_effects import EFFECTS, EFFECT_LABELS
+        from tests.test_slideshow_random import patterns
+        sequences = []
+        for name in ("slideshow_original_uneven.json", "slideshow_original_speckle.json"):
+            reference = json.loads((Path(__file__).parent / "fixtures" / name).read_text())
+            sequences.extend(row for row in reference["sequences"] if row["size"] == [31, 19]
+                             and row["percentages"][:5] == [0, 1, 1, 10, 25])
+        self.assertEqual(len(sequences), 22)
+        before, after = patterns(31, 19)
+        files = [Path(self.temp.name)/"uneven-before.png", Path(self.temp.name)/"uneven-after.png"]
+        before.save(files[0])
+        after.save(files[1])
+        before.close()
+        after.close()
+        host = self.window("slideshow")
+        for key, value in {"files": "|".join(map(str, files)), "width": "31", "height": "19"}.items():
+            host.vars[key].set(value)
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.window.withdraw()
+        editor.listing.selection_clear(0, "end")
+        editor.listing.selection_set(1)
+        editor.select()
+        editor.stop_preview()
+        editor.loading = True
+        editor.vars["transition-timing"].set("按原版百分比步进")
+        editor.loading = False
+        for sequence in sequences:
+            editor.loading = True
+            editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index(sequence["effect"])])
+            editor.loading = False
+            editor.release_random()
+            for percent, row in zip(sequence["percentages"], sequence["frames"]):
+                editor.scrub(str(percent))
+                self.assertEqual(hashlib.sha256(editor.rendered.tobytes()).hexdigest(), row["sha256"],
+                                 (sequence["effect"], percent))
+                self.assertEqual(editor.photo.width(), 31)
+                self.assertEqual(editor.photo.height(), 19)
+                if 0 < percent < 100:
+                    self.assertEqual(editor.random_state.seed, row["seed_after"])
+                    seed = editor.random_state.seed
+                    editor.stop_preview()
+                    self.assertEqual(editor.random_state.seed, seed)
+            editor.scrub("50")
+            editor.play_preview()
+            editor.stop_preview()
+            self.assertIsNone(editor.random_state)
+            editor.scrub("1")
+            self.assertEqual(editor.random_state.seed, sequence["frames"][1]["seed_after"])
+        state = editor.random_state
+        host.win.destroy()
+        self.assertEqual(state.copies, ())
+
+    def test_slideshow_duration_scrub_seek_and_pause_match_original_one_percent_sequence(self):
+        import hashlib
+        import json
+        from officertools.engine.slideshow_effects import EFFECTS, EFFECT_LABELS
+        from tests.test_slideshow_random import patterns
+        sequences = []
+        for name in ("slideshow_original_uneven.json", "slideshow_original_speckle.json"):
+            reference = json.loads((Path(__file__).parent / "fixtures" / name).read_text())
+            sequences.extend(row for row in reference["sequences"] if row["size"] == [65, 49]
+                             and row["percentages"] == list(range(101)))
+        self.assertEqual(len(sequences), 22)
+        before, after = patterns(65, 49)
+        files = [Path(self.temp.name)/"duration-before.png", Path(self.temp.name)/"duration-after.png"]
+        before.save(files[0])
+        after.save(files[1])
+        before.close()
+        after.close()
+        host = self.window("slideshow")
+        for key, value in {"files": "|".join(map(str, files)), "width": "65", "height": "49"}.items():
+            host.vars[key].set(value)
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.window.withdraw()
+        editor.listing.selection_clear(0, "end")
+        editor.listing.selection_set(1)
+        editor.select()
+        editor.stop_preview()
+        editor.loading = True
+        editor.vars["transition-timing"].set("按转场时长")
+        editor.loading = False
+        for sequence in sequences:
+            editor.loading = True
+            editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index(sequence["effect"])])
+            editor.loading = False
+            editor.release_random()
+            for percent in (50, 50, 10, 0, 99, 25, 100, 0, 1):
+                editor.scrub(str(percent))
+                expected = sequence["frames"][percent]
+                self.assertEqual(hashlib.sha256(editor.rendered.tobytes()).hexdigest(), expected["sha256"],
+                                 (sequence["effect"], percent))
+                if 0 < percent < 100:
+                    self.assertEqual(editor.random_state.seed, expected["seed_after"])
+                    seed = editor.random_state.seed
+                    editor.stop_preview()
+                    self.assertEqual(editor.random_state.seed, seed)
 
     def test_slideshow_picture_crop_batch_undo_and_portable_restore(self):
         import json

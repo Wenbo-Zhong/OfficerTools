@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 from officertools_build.build_support import cached_download, copy_python_notices, curl_transfer, sha256
-from officertools_build.freeze import dependency_arguments, spec_dependencies
+from officertools_build.freeze import dependency_arguments, pillow_resources, spec_dependencies
 from officertools_build.paths import lock_path
 from officertools_build import python_sources
 
@@ -78,6 +78,24 @@ class DownloadTests(unittest.TestCase):
 
 
 class PackagingPolicyTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "darwin", "macOS dynamic layout library")
+    def test_macos_pillow_dynamic_library_keeps_the_actual_dlopen_name_and_license(self):
+        import ctypes.util
+        from PIL import features
+        datas, binaries = pillow_resources("darwin")
+        name = ctypes.util.find_library("fribidi")
+        if not features.check("raqm") or not name or not Path(name).is_file():
+            self.assertEqual((datas, binaries), ([], []))
+            return
+        self.assertEqual(binaries, [(name, ".")])
+        self.assertEqual(Path(binaries[0][0]).name, "libfribidi.dylib")
+        self.assertTrue(Path(datas[0][0]).is_file())
+        self.assertEqual(datas[0][1], "licenses/fribidi")
+        arguments = dependency_arguments("darwin")
+        pairs = [arguments[index:index+2] for index in range(0, len(arguments), 2)]
+        self.assertIn(["--add-binary", name + ":."], pairs)
+        self.assertIn(["--add-data", datas[0][0] + ":licenses/fribidi"], pairs)
+
     def test_shared_source_staging_generates_compatible_manifest_without_network(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

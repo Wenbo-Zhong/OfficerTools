@@ -12,6 +12,7 @@ from officertools.engine.common import Job, find_tool, run_cmd
 from officertools.engine.dispatch import run
 from officertools.engine.slideshow_layout import settings, compose, rectangle
 from officertools.engine.slideshow_project import save_project, load_project
+from officertools.engine.slideshow_rules import PLAYER_FORMAT
 
 
 class LayoutTests(unittest.TestCase):
@@ -104,7 +105,7 @@ class LayoutTests(unittest.TestCase):
         self.assertTrue((html.parent / "background.png").is_file())
         for fmt in ("exe", "scr"):
             data = run(Job("slideshow", dict(opts, format=fmt), self.root / fmt)).files[0].read_bytes()
-            self.assertEqual(data[-16:-8], b"OBSLIDE6")
+            self.assertEqual(data[-16:-8], PLAYER_FORMAT)
             start = len(data) - 16 - struct.unpack_from("<Q", data, len(data) - 8)[0]
             header = struct.unpack_from("<13I", data, start)
             self.assertEqual(header[7:12], (0xff123456, 0xfffedcba, 7, 6, 3))
@@ -112,8 +113,8 @@ class LayoutTests(unittest.TestCase):
             with Image.open(io.BytesIO(data[offset:offset + header[12]])) as image:
                 self.assertEqual(image.convert("RGB").getpixel((0, 0)), (0, 0, 255))
             offset += header[12]
-            size = struct.unpack_from("<I", data, offset + 12)[0]
-            with Image.open(io.BytesIO(data[offset + 16:offset + 16 + size])) as image:
+            size = struct.unpack_from("<I", data, offset + 28)[0]
+            with Image.open(io.BytesIO(data[offset + 32:offset + 32 + size])) as image:
                 self.assertEqual(image.getpixel((0, 0)), (255, 0, 0, 128))
 
     @unittest.skipUnless(find_tool(["ffmpeg"]), "FFmpeg unavailable")

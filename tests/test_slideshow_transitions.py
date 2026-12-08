@@ -5,6 +5,7 @@ import math
 import struct
 import wave
 from pathlib import Path
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -37,10 +38,10 @@ class TransitionTests(unittest.TestCase):
                     left, right = midway.getpixel((20, 45)), midway.getpixel((140, 45))
                     if effect == "fade":
                         self.assertTrue(75 < left[0] < 180 and 75 < left[2] < 180, left)
-                    elif effect.endswith("left"):
+                    elif effect in ("wipe-left", "slide-left", "cover-left"):
                         self.assertGreater(left[0], 240, effect)
                         self.assertGreater(right[2], 240, effect)
-                    elif effect.endswith("right"):
+                    elif effect in ("wipe-right", "slide-right", "cover-right"):
                         self.assertGreater(left[2], 240, effect)
                         self.assertGreater(right[0], 240, effect)
                     elif effect in ("reveal-horizontal", "close-horizontal",
@@ -88,8 +89,21 @@ class TransitionTests(unittest.TestCase):
                             preview_frame(before, after, "slide-left", .5).tobytes())
 
     @unittest.skipUnless(find_tool(["ffmpeg"]), "FFmpeg unavailable")
-    def test_geometric_and_cover_video_match_preview_at_interior_points(self):
+    def test_geometric_and_cover_video_match_preview_with_lossless_rgb_encoding(self):
         from PIL import ImageDraw
+        from officertools.engine.slideshow_random import prepare
+        from officertools.engine.slideshow_uneven import UnevenTransition
+        def encode_rgb_losslessly(args, **kwargs):
+            # Verify the real export pipe without lossy H.264 quantization.
+            # Default H.264 exports are exercised separately for every effect.
+            args = list(args)
+            self.assertEqual(args[args.index("-c:v")+1], "libx264")
+            self.assertEqual(args[args.index("-pix_fmt")+1], "yuv420p")
+            args[args.index("-c:v")+1] = "libx264rgb"
+            args[args.index("-pix_fmt")+1] = "rgb24"
+            args[-1:-1] = ["-crf", "0"]
+            return run_cmd(args, **kwargs)
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             before = Image.new("RGB", (160, 96), "red")
@@ -103,16 +117,25 @@ class TransitionTests(unittest.TestCase):
                 opts = {"files": str(root / "before.png") + "|" + str(root / "after.png"),
                         "format": "mp4", "width": "160", "height": "96", "fps": "20",
                         "interval": "1", "transition": effect, "transition-duration": ".5"}
-                video = run(Job("slideshow", opts, out)).files[0]
+                with patch("officertools.engine.slideshow_video.run_cmd", side_effect=encode_rgb_losslessly):
+                    video = run(Job("slideshow", opts, out)).files[0]
                 run_cmd([find_tool(["ffmpeg"]), "-v", "error", "-i", str(video),
                          "-vf", "select=eq(n\\,25)", "-frames:v", "1", str(out / "mid.png")])
-                expected = preview_frame(before, after, effect, .5)
-                with Image.open(out / "mid.png") as actual:
-                    for x, y in ((12, 12), (52, 32), (108, 32), (148, 12),
-                                 (12, 84), (52, 64), (108, 64), (148, 84)):
-                        error = max(abs(a-b) for a, b in zip(actual.getpixel((x, y)),
-                                                            expected.getpixel((x, y))))
-                        self.assertLess(error, 15, (effect, x, y, error))
+                state = prepare(effect, after)
+                try:
+                    if isinstance(state, UnevenTransition):
+                        # Independently replay the specified 1% duration
+                        # sequence; a single direct draw has different RNG.
+                        for percent in range(1, 51):
+                            state.update(percent/100)
+                    with Image.open(out / "mid.png") as actual, \
+                            preview_frame(before, after, effect, .5, state) as expected:
+                        self.assertEqual(actual.tobytes(), expected.tobytes(), effect)
+                finally:
+                    if state is not None:
+                        state.close()
+            before.close()
+            after.close()
 
     @unittest.skipUnless(find_tool(["ffmpeg"]), "FFmpeg unavailable")
     def test_individual_timing_cut_between_transitions_and_playlist_audio(self):
@@ -227,8 +250,9 @@ class TransitionTests(unittest.TestCase):
             offset = start + 52 + title_size + audio_size
             actual = []
             for _ in range(count):
-                interval, effect, duration, size = struct.unpack_from("<4I", exported, offset)
+                interval, effect, duration, mode, step, delay, exact, size = struct.unpack_from("<8I", exported, offset)
+                self.assertEqual((mode, step, delay, exact), (0, 3, 30, 1))
                 actual.append((interval, EFFECTS[effect], duration))
-                offset += 16 + size
+                offset += 32 + size
             self.assertEqual(actual, [(4000, "fade", 700), (2500, "slide-up", 400)])
             self.assertEqual(offset, len(exported) - 16)

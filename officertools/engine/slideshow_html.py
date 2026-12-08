@@ -5,6 +5,7 @@ from html import escape
 
 from .common import Result
 from .slideshow_effects import slides, music_files
+from .slideshow_rules import player_geometry
 from .slideshow_layout import settings as layout_settings, open_image
 from .slideshow_edits import prepared_image
 
@@ -20,7 +21,8 @@ def export(job):
         name = "{:06d}.png".format(index)
         prepared_image(item, job.checkpoint).save(folder / name, optimize=bool(item["compression"]))
         config.append(dict(file=name, interval=round(item["interval"] * 1000),
-                           effect=item["effect"], duration=round(item["duration"] * 1000)))
+                           effect=item["effect"], duration=round(item["duration"] * 1000),
+                           timing=item["timing"]))
     music = []
     for index, source in enumerate(music_files(job)):
         name = "music-{:04d}{}".format(index, source.suffix.lower())
@@ -35,28 +37,47 @@ def export(job):
     data = json.dumps(options, ensure_ascii=True).replace("<", "\\u003c")
     html = folder / "index.html"
     html.write_text(TEMPLATE.replace("__TITLE__", escape(job.opt("title", "幻灯片")))
-                    .replace("__CONFIG__", data), encoding="utf-8")
+                    .replace("__CONFIG__", data).replace("__GEOMETRY__", player_geometry("js")),
+                    encoding="utf-8")
     return Result("幻灯片已生成，支持逐张转场、播放/暂停、循环开关、全屏和音乐队列。", [html])
 
 
 TEMPLATE = """<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><title>__TITLE__</title>
 <style>html,body{margin:0;background:#000;color:#eee;height:100%;overflow:hidden}
-canvas{position:absolute;inset:0;width:100vw;height:100vh}
+canvas{position:absolute;inset:0;width:100vw;height:100vh}#old{visibility:hidden}
 nav{position:fixed;z-index:3;bottom:12px;display:flex;gap:8px;align-items:center}
 button{padding:9px 16px;cursor:pointer}body{display:flex;align-items:center;justify-content:center;font-family:sans-serif}
 #status{max-width:30vw;font-size:13px}</style><body>
 <canvas id="old" aria-hidden="true"></canvas><canvas id="p" role="img" aria-label="幻灯片"></canvas><audio id="music"></audio>
 <nav><button onclick="step(-1)">上一张</button><button onclick="toggle()" id="play">播放</button>
-<button onclick="step(1)">下一张</button><button onclick="document.documentElement.requestFullscreen()">全屏</button>
+<button onclick="step(1)">下一张</button><button onclick="toggleFullscreen()" id="fullscreen" aria-pressed="false">全屏</button>
 <span id="position"></span><span id="status" role="status"></span></nav><script>
 const config=__CONFIG__, slides=config.slides;
+__GEOMETRY__
 let i=0, timer=null, playing=false, ended=false, animations=[], pending=0;
 let remaining=slides[0].interval, deadline=0, musicIndex=0, musicFinished=false;
 const img=document.getElementById('p'), old=document.getElementById('old'), audio=document.getElementById('music');
 const status=document.getElementById('status');
+const fullscreen=document.getElementById('fullscreen');
+async function toggleFullscreen(){
+try{
+if(document.fullscreenElement)await document.exitFullscreen();
+else await document.documentElement.requestFullscreen();
+if(status.textContent.startsWith('全屏操作失败：'))status.textContent='';
+}catch(error){status.textContent='全屏操作失败：浏览器未允许切换，请使用浏览器菜单的全屏功能。';}}
+document.addEventListener('fullscreenchange',()=>{
+const active=!!document.fullscreenElement;
+fullscreen.textContent=active?'退出全屏':'全屏';fullscreen.setAttribute('aria-pressed',String(active));});
 let currentImage=null, previousImage=null, backgroundImage=null;
+const incoming=document.createElement('canvas');
+let activeTransition=null, fadeBuffers=null, randomPlan=null, unevenPlan=null, stretchBuffers=null, regionBuffers=null;
 const layout=config.layout;
 function render(canvas,photo){
+fadeBuffers=null;
+randomPlan=null;
+unevenPlan=null;
+stretchBuffers=null;
+regionBuffers=null;
 const width=canvas.width=innerWidth,height=canvas.height=innerHeight,ctx=canvas.getContext('2d');
 ctx.imageSmoothingQuality='high';
 ctx.fillStyle=layout['background-color'];ctx.fillRect(0,0,width,height);
@@ -78,7 +99,10 @@ ctx.fillStyle=layout['border-color'];
 if(b){ctx.fillRect(x,y,w+2*b,b);ctx.fillRect(x,y+h+b,w+2*b,b);ctx.fillRect(x,y+b,b,h);ctx.fillRect(x+w+b,y+b,b,h);}
 ctx.drawImage(photo,x+b,y+b,w,h);
 }
-function redraw(){render(old,previousImage);render(img,currentImage);}
+function redraw(){render(old,previousImage);render(incoming,currentImage);
+img.width=innerWidth;img.height=innerHeight;
+if(activeTransition)paintTransition(activeTransition.effect,activeTransition.progress());
+else paintTransition('cut',1);}
 window.addEventListener('resize',redraw);
 async function initialize(){
 try{
@@ -90,8 +114,106 @@ initialize();
 if(config.music.length)audio.src=config.music[0];
 function update(){document.getElementById('play').textContent=playing?'暂停':ended?'重新播放':'播放';
 document.getElementById('position').textContent=`${i+1} / ${slides.length}`;}
-function schedule(){clearTimeout(timer);if(playing){deadline=performance.now()+remaining;timer=setTimeout(()=>step(1,true),remaining);}}
-function animate(el,frames,duration){const a=el.animate(frames,{duration,fill:'both',easing:'linear'});animations.push(a);if(!playing)a.finish();}
+function schedule(){clearTimeout(timer);timer=null;
+if(playing&&!(activeTransition&&activeTransition.stepped&&!activeTransition.complete)){
+deadline=performance.now()+remaining;timer=setTimeout(()=>{timer=null;step(1,true);},remaining);}}
+function paintTransition(effect,p){
+const ctx=img.getContext('2d'),w=img.width,h=img.height;
+ctx.clearRect(0,0,w,h);
+const id=transitionIDs[effect],uneven=transitionUnevenAxes(id).some(Boolean);
+const percent=transitionQuantizedProgress(p);
+if(uneven){
+if(!unevenPlan||unevenPlan.id!==id||unevenPlan.w!==w||unevenPlan.h!==h){
+const after=incoming.getContext('2d').getImageData(0,0,w,h);
+unevenPlan=transitionPrepareUneven(id,w,h,transitionRandomSeed(after.data,w,h));}
+if(activeTransition&&activeTransition.stepped)transitionUpdateUneven(unevenPlan,p);
+else transitionUpdateUnevenDuration(unevenPlan,p);}
+if(effect==='cut'||percent>=100){randomPlan=null;ctx.drawImage(incoming,0,0);return;}
+if(percent<=0){ctx.drawImage(old,0,0);return;}
+if(transitionHasRegion(id)){
+if(!regionBuffers||regionBuffers.width!==w||regionBuffers.height!==h){
+const before=old.getContext('2d').getImageData(0,0,w,h),after=incoming.getContext('2d').getImageData(0,0,w,h);
+regionBuffers={width:w,height:h,before:before.data,after:after.data,output:ctx.createImageData(w,h)};}
+const {before,after,output}=regionBuffers;output.data.set(before);
+transitionRegionPaint(id,w,h,p,output.data,after);
+ctx.putImageData(output,0,0);return;}
+if(transitionHasStretch(id)){
+if(!stretchBuffers||stretchBuffers.width!==w||stretchBuffers.height!==h){
+const before=old.getContext('2d').getImageData(0,0,w,h),after=incoming.getContext('2d').getImageData(0,0,w,h);
+stretchBuffers={width:w,height:h,before:before.data,after:after.data,output:ctx.createImageData(w,h)};}
+const {before,after,output}=stretchBuffers;output.data.set(before);
+transitionStretchPaint(id,w,h,p,output.data,before,after);
+ctx.putImageData(output,0,0);return;}
+if(uneven){
+ctx.drawImage(old,0,0);
+for(const [left,top,right,bottom] of unevenPlan.copies){
+if(left>=right||top>=bottom)continue;
+ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);
+ctx.clip();ctx.drawImage(incoming,0,0);ctx.restore();}
+return;}
+if(effect==='fade'){
+if(!fadeBuffers||fadeBuffers.width!==w||fadeBuffers.height!==h){
+const before=old.getContext('2d').getImageData(0,0,w,h),after=incoming.getContext('2d').getImageData(0,0,w,h);
+const output=ctx.createImageData(w,h);output.data.set(before.data);
+fadeBuffers={width:w,height:h,before:before.data,after:after.data,output};}
+const {before,after,output}=fadeBuffers;
+const weight=transitionFadeWeight(p);
+for(let i=0;i<before.length;i+=4)for(let c=0;c<3;c++)
+output.data[i+c]=transitionFadeChannel(before[i+c],after[i+c],weight);
+ctx.putImageData(output,0,0);return;}
+const randomMode=transitionRandomMode(transitionIDs[effect]);
+if(randomMode){
+if(!fadeBuffers||fadeBuffers.width!==w||fadeBuffers.height!==h){
+const before=old.getContext('2d').getImageData(0,0,w,h),after=incoming.getContext('2d').getImageData(0,0,w,h);
+const output=ctx.createImageData(w,h);output.data.set(before.data);
+fadeBuffers={width:w,height:h,before:before.data,after:after.data,output};}
+const {before,after,output}=fadeBuffers;
+if(!randomPlan||randomPlan.mode!==randomMode||randomPlan.w!==w||randomPlan.h!==h)
+randomPlan=transitionPrepareRandom(randomMode,w,h,transitionRandomSeed(after,w,h));
+transitionRandomPaint(randomPlan,before,w*4,after,w*4,output.data,w*4,p);
+ctx.putImageData(output,0,0);return;}
+const [bx,by,ax,ay,left,top,right,bottom,,,closing,multiple]=transitionGeometry(transitionIDs[effect],w,h,p);
+ctx.drawImage(closing?incoming:old,bx,by);
+const copies=transitionCopies(transitionIDs[effect],w,h,p);
+if(multiple){
+for(const [left,top,right,bottom,ax,ay] of copies){
+if(left>=right||top>=bottom)continue;
+ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);
+ctx.clip();ctx.drawImage(incoming,ax,ay);ctx.restore();}
+return;}
+ctx.save();ctx.beginPath();
+ctx.rect(left,top,right-left,bottom-top);
+ctx.clip();ctx.drawImage(closing?old:incoming,ax,ay);ctx.restore();
+}
+function animateTransition(effect,duration,timing={mode:'duration'}){
+let elapsed=0,started=0,frame=null,running=false,cancelled=false,percent=0,pausedAt=null;
+let last=Math.floor(performance.now()),nextDue=last+(timing.delay||16);
+const stepped=timing.mode==='step';
+function cancelFrame(){if(stepped)clearTimeout(frame);else cancelAnimationFrame(frame);frame=null;}
+function requestTick(){frame=stepped?setTimeout(tick,Math.max(1,nextDue-Math.floor(performance.now()))):requestAnimationFrame(tick);}
+const a={effect,stepped,complete:false,
+progress:()=>stepped||transitionUnevenAxes(transitionIDs[effect]).some(Boolean)?percent/100:
+duration?Math.min(1,(running?performance.now()-started:elapsed)/duration):1,
+play(){if(cancelled||running||a.complete)return;
+if(pausedAt!==null){const gap=Math.floor(performance.now())-pausedAt;last+=gap;nextDue+=gap;pausedAt=null;}
+running=true;started=performance.now()-elapsed;requestTick();},
+pause(){if(!running)return;elapsed=Math.min(duration,performance.now()-started);
+pausedAt=Math.floor(performance.now());running=false;cancelFrame();paintTransition(effect,a.progress());},
+cancel(){cancelled=true;running=false;cancelFrame();},
+finish(){elapsed=duration;percent=100;a.complete=true;running=false;cancelFrame();paintTransition(effect,1);}};
+function tick(now){
+if(cancelled||!running)return;
+if(stepped){
+const callbackTime=Math.floor(performance.now());
+percent=transitionAdvance(percent,timing.step,timing.delay,(callbackTime-last)>>>0,timing.exact);
+last=timing.exact?Math.floor(performance.now()):callbackTime;nextDue=last+timing.delay;
+}else{elapsed=Math.min(duration,now-started);percent=Math.min(100,Math.floor(elapsed/duration*100+.5));}
+paintTransition(effect,a.progress());
+if(a.progress()<1)requestTick();else{a.complete=true;running=false;
+if(stepped){remaining=slides[i].interval;schedule();}}
+}
+activeTransition=a;animations.push(a);paintTransition(effect,0);if(playing)a.play();else a.finish();
+}
 function playMusic(){if(config.music.length&&!musicFinished)audio.play().catch(error=>{
 if(playing&&error.name!=='AbortError')status.textContent='音乐无法播放，请检查浏览器支持的格式。';});}
 audio.onended=()=>{musicIndex++;if(musicIndex>=config.music.length){if(config.musicLoop)musicIndex=0;else{musicFinished=true;return;}}
@@ -105,47 +227,23 @@ const ticket=++pending, loaded=new Image();loaded.src=slides[next].file;
 try{await loaded.decode();}catch(e){if(ticket===pending){status.textContent='图片加载失败：'+slides[next].file;setPlaying(false);}return;}
 if(ticket!==pending)return;
 clearTimeout(timer);animations.forEach(a=>a.cancel());animations=[];
+activeTransition=null;
 previousImage=currentImage;currentImage=loaded;redraw();i=next;ended=false;remaining=slides[i].interval;
 const effect=slides[i].effect, duration=slides[i].duration;
-if(effect==='fade')animate(img,[{opacity:0},{opacity:1}],duration);
-if(effect.startsWith('wipe-')){
-const edges={'wipe-left':'0 0 0 100%','wipe-right':'0 100% 0 0','wipe-up':'100% 0 0 0','wipe-down':'0 0 100% 0'};
-animate(img,[{clipPath:`inset(${edges[effect]})`},{clipPath:'inset(0 0 0 0)'}],duration);}
-if(effect.startsWith('slide-')){
-const vertical=effect.endsWith('up')||effect.endsWith('down'), axis=vertical?'Y':'X';
-const sign=effect.endsWith('left')||effect.endsWith('up')?1:-1;
-animate(img,[{transform:`translate${axis}(${sign*100}%)`},{transform:`translate${axis}(0)`}],duration);
-animate(old,[{transform:`translate${axis}(0)`},{transform:`translate${axis}(${-sign*100}%)`}],duration);}
-if(effect.startsWith('cover-')){
-const offsets={'cover-left':[1,0],'cover-right':[-1,0],'cover-up':[0,1],'cover-down':[0,-1],
-'cover-northwest':[1,1],'cover-southwest':[1,-1],'cover-southeast':[-1,-1],'cover-northeast':[-1,1]};
-const [x,y]=offsets[effect];
-animate(img,[{transform:`translate(${x*100}%,${y*100}%)`},{transform:'translate(0,0)'}],duration);}
-if((effect.startsWith('reveal-')||effect.startsWith('close-'))&&
-   (effect.endsWith('horizontal')||effect.endsWith('vertical'))){
-const middle=effect.endsWith('horizontal')?'0 50% 0 50%':'50% 0 50% 0';
-if(effect.startsWith('reveal-'))animate(img,[{clipPath:`inset(${middle})`},{clipPath:'inset(0)'}],duration);
-else animate(old,[{clipPath:'inset(0)',zIndex:1},{clipPath:`inset(${middle})`,zIndex:1}],duration);}
-if(effect.endsWith('-box')||effect.endsWith('-ellipse')||effect.endsWith('-diamond')){
-const closing=effect.startsWith('close-');
-let empty='inset(50% 50% 50% 50%)',full='inset(0 0 0 0)';
-if(effect.endsWith('-ellipse')){empty='ellipse(0% 0% at 50% 50%)';full='ellipse(70.710678% 70.710678% at 50% 50%)';}
-if(effect.endsWith('-diamond')){
-empty='polygon(50% 50%,50% 50%,50% 50%,50% 50%)';
-full='polygon(-50% 50%,50% -50%,150% 50%,50% 150%)';}
-animate(closing?old:img,[{clipPath:closing?full:empty,zIndex:closing?1:0},
-{clipPath:closing?empty:full,zIndex:closing?1:0}],duration);}
+if(effect!=='cut'&&duration>0)animateTransition(effect,duration,slides[i].timing);
 update();schedule();
 }
 function setPlaying(value){
 playing=value;
 if(playing){animations.forEach(a=>a.play());schedule();playMusic();}
-else{remaining=Math.max(0,deadline-performance.now());clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());audio.pause();}
+else{if(timer!==null)remaining=Math.max(0,deadline-performance.now());
+clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());audio.pause();}
 update();}
 async function toggle(){
 if(ended){const ticket=++pending,first=new Image();first.src=slides[0].file;
 try{await first.decode();}catch(e){status.textContent='首张图片加载失败。';return;}
-if(ticket!==pending)return;i=0;currentImage=first;previousImage=first;redraw();animations.forEach(a=>a.cancel());animations=[];
+if(ticket!==pending)return;i=0;animations.forEach(a=>a.cancel());animations=[];activeTransition=null;
+currentImage=first;previousImage=first;redraw();
 remaining=slides[0].interval;ended=false;musicIndex=0;musicFinished=false;if(config.music.length)audio.src=config.music[0];}
 setPlaying(!playing);}
 document.onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);

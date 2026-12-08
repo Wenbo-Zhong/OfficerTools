@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Dict, List, NamedTuple
 from officertools.platform_support import platform_profile
+from officertools.engine.slideshow_rules import EFFECTS as SLIDESHOW_EFFECTS
 
 
 class Field(NamedTuple):
@@ -415,14 +416,18 @@ _extra = {
     "img-compress": (F("fmt", "输出格式", "choice", "auto", ("auto","jpeg","png","webp")),),
     "pdf417": (F("columns", "数据列数（1–30）", "number", "6"), F("security", "纠错级别（0–8）", "number", "2")),
     "barcode": (F("barcode-format", "条码类型", "choice", "code128", ("code128","code39","ean13","ean8","upca","isbn13","itf")),),
-    "slideshow": (F("interval", "默认每张时长（秒）", "number", "4"), F("music", "背景音乐队列，可空", "files"),
+    "slideshow": (F("interval", "默认每张时长 / 停留（秒）", "number", "4",
+                   help="按时长时包含转场；原版步进时从转场结束后计算停留。"), F("music", "背景音乐队列，可空", "files"),
         F("loop", "循环播放图片（HTML / EXE / SCR）", "check", "1"),
         F("music-loop", "循环播放音乐队列", "check", "1"),
-        F("transition", "默认转场效果", "choice", "fade", ("cut", "fade", "wipe-left", "wipe-right", "slide-left", "slide-right",
-                                                             "wipe-up", "wipe-down", "slide-up", "slide-down",
-                                                             "reveal-horizontal", "close-horizontal", "reveal-vertical", "close-vertical"),
-          "直接切换、淡化、四向擦除/滑动及横纵中央展开/收缩。下方“逐张时长与转场”可预览并覆盖每张设置；四种格式共用。"),
+        F("transition", "默认转场效果", "choice", "fade", SLIDESHOW_EFFECTS,
+          "直接切换、淡化、四向与四角擦除、单图与四分区滑入、推出及中央几何展开/收缩。下方“逐张时长与转场”可预览并覆盖每张设置；四种格式共用。"),
         F("transition-duration", "转场时长（秒，小于每张时长）", "number", "0.7"),
+        F("transition-timing", "转场计时", "choice", "duration", ("duration", "step"),
+          "按时长：使用上方转场时长；原版步进：使用下方步长和间隔，转场结束后再停留。"),
+        F("transition-step", "百分比步长（1～25，步进模式）", "number", "3"),
+        F("transition-delay", "步进间隔（5～5000 毫秒）", "number", "30"),
+        F("transition-exact", "精确计时（按实际回调间隔调整步长）", "check", "1"),
         F("format", "导出格式", "choice", "html", ("html", "mp4", "exe", "scr"), "EXE/SCR 是嵌入图片和音乐的 Windows x64 程序。"),
         F("width", "视频宽度（偶数像素）", "number", "1920"),
         F("height", "视频高度（偶数像素）", "number", "1080"),

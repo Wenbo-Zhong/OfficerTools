@@ -1,88 +1,112 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
 
-from officertools.engine import files, images, pdf, pdf_office, dicom, ocr, swf
-from officertools.engine import capture, office, system_tools, chm_tool
-from officertools.engine.media import convert as media_convert, recording
-from officertools.engine.pdf import scan, watermarks, pages, export
+from collections.abc import MutableMapping
+from importlib import import_module
 from officertools.engine.common import Job, Result, Cancelled, _current
 
-HANDLERS = {
-    "pdf-merge": pdf.merge,
-    "pdf-split": pdf.split,
-    "pdf-extract": pdf.extract,
-    "pdf-delete": pdf.delete,
-    "pdf-rotate": pdf.rotate,
-    "pdf-crop": pdf.crop,
-    "pdf-nup": pdf.nup,
-    "pdf-pagenum": pdf.pagenum,
-    "pdf-watermark": watermarks.watermark,
-    "pdf-remove-watermark": watermarks.remove_image_watermark,
-    "pdf-unlock": pdf.unlock,
-    "pdf-lock": pdf.lock,
-    "pdf-optimize": pdf.optimize,
-    "pdf-bw": scan.scan_process,
-    "pdf-deskew": scan.scan_process,
-    "pdf-page-master": pages.page_master,
-    "pdf-page-cut": pages.page_cut,
-    "pdf-links": pages.add_links,
-    "pdf-images": pdf.images_out,
-    "pdf-to-image": pdf.to_images,
-    "pdf-to-text": pdf.to_text,
-    "pdf-to-html": export.to_html,
-    "pdf-to-word": export.to_docx,
-    "pdf-to-excel": pdf_office.to_excel,
-    "pdf-to-ppt": pdf_office.to_powerpoint,
-    "pdf-to-swf": swf.to_swf,
-    "pdf-info": pdf.info,
-    "pdf-rename": pdf.rename,
-    "img-to-pdf": images.images_to_pdf,
-    "tiff-merge": images.tiff_tool,
-    "chm-to-pdf": chm_tool.chm_to_pdf,
-    "img-convert": images.convert,
-    "img-resize": images.resize,
-    "img-compress": images.compress,
-    "img-crop": images.crop,
-    "img-watermark": images.watermark,
-    "img-splice": images.splice,
-    "img-stamp": images.stamp,
-    "img-exif": images.exif,
-    "img-effect": images.effect,
-    "png-to-ico": images.png_to_ico,
-    "slideshow": images.slideshow,
-    "qrcode": images.qrcode_tool,
-    "barcode": images.barcode_tool,
-    "pdf417": images.pdf417_tool,
-    "dicom-preview": dicom.convert,
-    "ocr-image": ocr.image,
-    "ocr-pdf": ocr.pdf,
-    "ocr-screen": ocr.screen,
-    "screenshot": capture.screenshot,
-    "screen-record": recording.screen_record,
-    "gif-record": recording.gif_record,
-    "voice-record": recording.voice_record,
-    "audio-convert": media_convert.audio_convert,
-    "video-convert": media_convert.video_convert,
-    "office-convert": office.office_convert,
-    "office-to-image": office.office_to_image,
-    "office-to-text": office.office_to_text,
-    "speech": system_tools.speech,
-    "dup-files": files.dup_files,
-    "dup-photos": files.dup_photos,
-    "dup-audio": files.dup_audio,
-    "rename": files.rename,
-    "filetime": files.filetime,
-    "zip-batch": files.zip_batch,
-    "unzip-batch": files.unzip_batch,
-    "mkdir-batch": files.mkdir_batch,
-    "autocopy": files.autocopy,
-    "checksum": files.checksum,
-    "textdiff": files.textdiff,
-    "calc": system_tools.calc,
-    "shutdown": system_tools.shutdown,
-    "disk-bench": files.disk_bench,
-    "pdf-reader": pdf.pdf_reader,
-}
+class _Handlers(MutableMapping):
+    """Resolve a selected target to its real callable, retaining mapping overrides."""
+    def __init__(self, targets):
+        self.targets = targets
+
+    def __getitem__(self, key):
+        target = self.targets[key]
+        if isinstance(target, tuple):
+            module, function = target
+            target = getattr(import_module(module, __package__), function)
+            self.targets[key] = target
+        return target
+
+    def __setitem__(self, key, value):
+        self.targets[key] = value
+
+    def __delitem__(self, key):
+        del self.targets[key]
+
+    def __iter__(self):
+        return iter(self.targets)
+
+    def __len__(self):
+        return len(self.targets)
+
+
+HANDLERS = _Handlers({
+    "pdf-merge": (".pdf", "merge"),
+    "pdf-split": (".pdf", "split"),
+    "pdf-extract": (".pdf", "extract"),
+    "pdf-delete": (".pdf", "delete"),
+    "pdf-rotate": (".pdf", "rotate"),
+    "pdf-crop": (".pdf", "crop"),
+    "pdf-nup": (".pdf", "nup"),
+    "pdf-pagenum": (".pdf", "pagenum"),
+    "pdf-watermark": (".pdf.watermarks", "watermark"),
+    "pdf-remove-watermark": (".pdf.watermarks", "remove_image_watermark"),
+    "pdf-unlock": (".pdf", "unlock"),
+    "pdf-lock": (".pdf", "lock"),
+    "pdf-optimize": (".pdf", "optimize"),
+    "pdf-bw": (".pdf.scan", "scan_process"),
+    "pdf-deskew": (".pdf.scan", "scan_process"),
+    "pdf-page-master": (".pdf.pages", "page_master"),
+    "pdf-page-cut": (".pdf.pages", "page_cut"),
+    "pdf-links": (".pdf.pages", "add_links"),
+    "pdf-images": (".pdf", "images_out"),
+    "pdf-to-image": (".pdf", "to_images"),
+    "pdf-to-text": (".pdf", "to_text"),
+    "pdf-to-html": (".pdf.export", "to_html"),
+    "pdf-to-word": (".pdf.export", "to_docx"),
+    "pdf-to-excel": (".pdf_office", "to_excel"),
+    "pdf-to-ppt": (".pdf_office", "to_powerpoint"),
+    "pdf-to-swf": (".swf", "to_swf"),
+    "pdf-info": (".pdf", "info"),
+    "pdf-rename": (".pdf", "rename"),
+    "img-to-pdf": (".images", "images_to_pdf"),
+    "tiff-merge": (".images", "tiff_tool"),
+    "chm-to-pdf": (".chm_tool", "chm_to_pdf"),
+    "img-convert": (".images", "convert"),
+    "img-resize": (".images", "resize"),
+    "img-compress": (".images", "compress"),
+    "img-crop": (".images", "crop"),
+    "img-watermark": (".images", "watermark"),
+    "img-splice": (".images", "splice"),
+    "img-stamp": (".images", "stamp"),
+    "img-exif": (".images", "exif"),
+    "img-effect": (".images", "effect"),
+    "png-to-ico": (".images", "png_to_ico"),
+    "slideshow": (".images", "slideshow"),
+    "qrcode": (".images", "qrcode_tool"),
+    "barcode": (".images", "barcode_tool"),
+    "pdf417": (".images", "pdf417_tool"),
+    "dicom-preview": (".dicom", "convert"),
+    "ocr-image": (".ocr", "image"),
+    "ocr-pdf": (".ocr", "pdf"),
+    "ocr-screen": (".ocr", "screen"),
+    "screenshot": (".capture", "screenshot"),
+    "screen-record": (".media.recording", "screen_record"),
+    "gif-record": (".media.recording", "gif_record"),
+    "voice-record": (".media.recording", "voice_record"),
+    "audio-convert": (".media.convert", "audio_convert"),
+    "video-convert": (".media.convert", "video_convert"),
+    "office-convert": (".office", "office_convert"),
+    "office-to-image": (".office", "office_to_image"),
+    "office-to-text": (".office", "office_to_text"),
+    "speech": (".system_tools", "speech"),
+    "dup-files": (".files", "dup_files"),
+    "dup-photos": (".files", "dup_photos"),
+    "dup-audio": (".files", "dup_audio"),
+    "rename": (".files", "rename"),
+    "filetime": (".files", "filetime"),
+    "zip-batch": (".files", "zip_batch"),
+    "unzip-batch": (".files", "unzip_batch"),
+    "mkdir-batch": (".files", "mkdir_batch"),
+    "autocopy": (".files", "autocopy"),
+    "checksum": (".files", "checksum"),
+    "textdiff": (".files", "textdiff"),
+    "calc": (".system_tools", "calc"),
+    "shutdown": (".system_tools", "shutdown"),
+    "disk-bench": (".files", "disk_bench"),
+    "pdf-reader": (".pdf", "pdf_reader"),
+})
 
 UI_ONLY = {"pick-color", "annotate", "magnifier", "image-viewer", "pdf-reader", "folder-automation"}
 

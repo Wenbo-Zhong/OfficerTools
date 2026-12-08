@@ -166,7 +166,7 @@ def controller_class():
     return WindowsProcessTree if os.name == "nt" else PosixProcessTree
 
 
-def communicate(process, job, controller):
+def communicate(process, job, controller, input_failed=None):
     suspended = False
     try:
         while True:
@@ -178,6 +178,10 @@ def communicate(process, job, controller):
                     controller.kill()
                     process.communicate()
                 job.checkpoint()
+            if input_failed is not None and input_failed.is_set():
+                controller.kill()
+                output, _ = process.communicate()
+                return output
             wanted = bool(job and job.cooperative_pause and job.pause.is_set())
             if wanted:
                 controller.suspend()

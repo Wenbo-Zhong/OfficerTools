@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from officertools.engine import ocr_geometry
+from officertools.engine.ocr_geometry import cjk_refine as ocr_geometry, confirmation
 
 
 class CjkRecoveryTests(unittest.TestCase):
@@ -71,8 +71,8 @@ class CjkRecoveryTests(unittest.TestCase):
                                 "confidence": 79.99 if low_confidence else 84.43}
                     return {"detected": "", "confidence": -1}
 
-                with patch.object(ocr_geometry, "_crop_recognition", side_effect=recognition):
-                    result = ocr_geometry._confirmed_partition(
+                with patch.object(confirmation, "_crop_recognition", side_effect=recognition):
+                    result = confirmation._confirmed_partition(
                         image, expected, ("unused", ["-l", "chi_sim", "--psm", "6"]), Path(folder))
                 if bad_text or low_confidence or no_anchor:
                     self.assertIsNone(result)

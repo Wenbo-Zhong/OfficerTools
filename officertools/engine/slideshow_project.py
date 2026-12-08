@@ -4,9 +4,10 @@ import os
 from pathlib import Path
 from .slideshow_layout import DEFAULTS
 from .slideshow_compression import DEFAULTS as COMPRESSION_DEFAULTS
+from .slideshow_timing import DEFAULTS as TIMING_DEFAULTS
 
 SETTINGS = {"title", "interval", "format", "width", "height", "fps", "transition", "transition-duration",
-            "loop", "music-loop"} | (set(DEFAULTS) - {"background-image"}) | set(COMPRESSION_DEFAULTS)
+            "loop", "music-loop"} | (set(DEFAULTS) - {"background-image"}) | set(COMPRESSION_DEFAULTS) | set(TIMING_DEFAULTS)
 
 
 def save_project(path, values):
@@ -28,7 +29,7 @@ def save_project(path, values):
     from .slideshow_edits import edits
     custom = overrides(values.get("slide-settings", ""))
     image_edits = edits(values.get("image-edits", ""))
-    data = {"type": "OfficerTools-slideshow", "version": 5,
+    data = {"type": "OfficerTools-slideshow", "version": 6,
             "files": [reference(item) for item in files], "music": [reference(item) for item in music],
             "background": reference(background) if background else "",
             "slides": [dict(file=reference(item), **custom[str(item)])
@@ -42,7 +43,7 @@ def save_project(path, values):
 def load_project(path):
     path = Path(path).resolve()
     data = json.loads(path.read_text("utf-8-sig"))
-    if (not isinstance(data, dict) or data.get("type") != "OfficerTools-slideshow" or data.get("version") not in (1, 2, 3, 4, 5)
+    if (not isinstance(data, dict) or data.get("type") != "OfficerTools-slideshow" or data.get("version") not in (1, 2, 3, 4, 5, 6)
             or not isinstance(data.get("files"), list) or not data["files"]
             or any(not isinstance(item, str) or not item or "|" in item for item in data["files"])
             or not isinstance(data.get("settings"), dict)
@@ -81,7 +82,7 @@ def load_project(path):
     missing = [str(item) for item in files + music + ([background] if background else []) if not item.is_file()]
     if missing:
         raise ValueError("工程引用的素材不存在；请恢复素材与工程的相对位置：\n" + "\n".join(missing[:12]))
-    return dict(dict(DEFAULTS, **COMPRESSION_DEFAULTS, loop="1", **{"music-loop": "1"}), **data["settings"],
+    return dict(dict(DEFAULTS, **COMPRESSION_DEFAULTS, **TIMING_DEFAULTS, loop="1", **{"music-loop": "1"}), **data["settings"],
                 files="|".join(str(item) for item in files),
                 music="|".join(str(item) for item in music),
                 **{"background-image": str(background) if background else "",

@@ -178,7 +178,16 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                     pill(frm,"在屏幕上选择区域",lambda v=var:self.select_region(v),app).pack(anchor="w",pady=4)
             elif field.kind == "choice":
                 var = tk.StringVar(value=field.default or (field.options[0] if field.options else ""))
-                ttk.Combobox(frm, textvariable=var, values=field.options, state="readonly", font=app.font).pack(fill="x", ipady=2)
+                if self.tool.id == "slideshow" and field.key == "transition-timing":
+                    from officertools.engine.slideshow_timing import MODES, LABELS
+                    display = self.slideshow_timing_label = tk.StringVar(value=LABELS[MODES.index(var.get())])
+                    choice = ttk.Combobox(frm, textvariable=display, values=LABELS, state="readonly", font=app.font)
+                    choice.bind("<<ComboboxSelected>>", lambda _, v=var, d=display: v.set(MODES[LABELS.index(d.get())]))
+                    var.trace_add("write", lambda *_, v=var, d=display: d.set(
+                        LABELS[MODES.index(v.get())] if v.get() in MODES else v.get()))
+                else:
+                    choice = ttk.Combobox(frm, textvariable=var, values=field.options, state="readonly", font=app.font)
+                choice.pack(fill="x", ipady=2)
                 self.vars[field.key] = var
             elif field.kind == "check":
                 var = tk.StringVar(value=field.default or "0")

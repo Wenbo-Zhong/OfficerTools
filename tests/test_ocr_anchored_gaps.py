@@ -6,10 +6,126 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
-from officertools.engine import ocr_geometry
+from officertools.engine.ocr_geometry import cjk_anchored as ocr_geometry
 
 
 class AnchoredCjkGapTests(unittest.TestCase):
+    def test_confirmed_punctuation_does_not_block_complete_cjk_context_for_missing_symbol(self):
+        for invalid in ("", "wrong-text", "low-primary", "low-companion", "different-modes",
+                        "extra-ink", "known-shift", "overlap", "missing-model"):
+            with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                path = root / "source.png"
+                image = Image.new("L", (130, 40), 255)
+                draw = ImageDraw.Draw(image)
+                for box in ((10, 10, 24, 29), (40, 10, 49, 29),
+                            (65, 12, 69, 27), (95, 10, 109, 29)):
+                    draw.rectangle(box, fill=0)
+                    draw.line((box[0]-1, box[1], box[0]-1, box[3]), fill=200)
+                if invalid == "extra-ink":
+                    draw.rectangle((80, 10, 84, 20), fill=0)
+                image.save(path)
+                original_pixels = path.read_bytes()
+                report = {"transcript": "印);文", "matches": [
+                    dict(text="印", text_start=0, text_end=1, line=[1, 1, 1]),
+                    dict(text=")", text_start=1, text_end=2, line=[1, 1, 1]),
+                    dict(text="文", text_start=3, text_end=4, line=[1, 1, 1])]}
+                characters = [
+                    dict(text="印", detected="印", text_start=0, text_end=1, word_index=0,
+                         box=[10, 10, 25, 30], coordinate_source="image-ink-confirmed"),
+                    dict(text=")", detected=")", text_start=1, text_end=2, word_index=1,
+                         box=[42 if invalid == "known-shift" else 40, 10, 50, 30],
+                         coordinate_source="image-ink-confirmed",
+                         geometry_verification={"method": "existing-punctuation-proof"}),
+                    dict(text="文", detected="文", text_start=3, text_end=4, word_index=2,
+                         box=[95, 10, 110, 30], coordinate_source="image-ink-confirmed"),
+                ]
+                if invalid == "overlap":
+                    report["matches"].append(dict(line=[1, 1, 2]))
+                    characters.append(dict(
+                        text="X", detected="X", text_start=10, text_end=11, word_index=3,
+                        box=[66, 13, 68, 25], coordinate_source="image-ink-confirmed"))
+                before = copy.deepcopy(characters)
+                primary = ("primary", ["-l", "chi_sim+eng", "--psm", "6"])
+                secondary = ("companion", list(primary[1]))
+
+                def recognize(gray, box, detector, workspace, mode, languages):
+                    binary = set(gray.getdata()) <= {0, 255}
+                    text, confidence = "印);文", 96
+                    if mode == 10 or not binary or invalid == "wrong-text":
+                        text = "?"
+                    elif invalid == "low-primary" and detector[0] == "primary":
+                        confidence = 79.99
+                    elif invalid == "low-companion" and detector[0] == "companion":
+                        confidence = 79.99
+                    elif invalid == "different-modes":
+                        confidence = 96 if ((mode == 7) == (detector[0] == "primary")) else 79
+                    return dict(detected=text, confidence=confidence)
+
+                with patch.object(ocr_geometry, "_confirmation_detector",
+                                  return_value=None if invalid == "missing-model"
+                                  else (secondary, "fixed companion")), \
+                        patch.object(ocr_geometry, "_crop_recognition", side_effect=recognize):
+                    ocr_geometry.recover_cjk_anchored_gaps(
+                        path, report, characters, {(1, 1, 1): [0, 0, 130, 40]}, primary)
+                self.assertEqual(characters[:len(before)], before)
+                self.assertEqual(path.read_bytes(), original_pixels)
+                self.assertEqual(report["transcript"], "印);文")
+                if invalid:
+                    self.assertEqual(characters, before)
+                else:
+                    self.assertEqual(len(characters), 4)
+                    self.assertEqual(characters[-1]["text"], ";")
+                    self.assertEqual(characters[-1]["box"], [65, 12, 70, 28])
+                    proof = characters[-1]["geometry_verification"]
+                    self.assertEqual(proof["recognition_threshold"], 224)
+                    self.assertEqual(proof["threshold"], 64)
+                    self.assertEqual(proof["anchors"], [0, 3])
+
+    def test_isolated_fullwidth_mark_uses_the_same_normalization_as_context(self):
+        for detected in (")", "）", "]", ");"):
+            with self.subTest(detected=detected), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                path = root / "source.png"
+                image = Image.new("L", (120, 40), 255)
+                draw = ImageDraw.Draw(image)
+                for box in ((10, 10, 24, 29), (40, 10, 49, 29), (90, 10, 104, 29)):
+                    draw.rectangle(box, fill=0)
+                image.save(path)
+                report = {"transcript": "金）元", "matches": [
+                    dict(text="金", text_start=0, text_end=1, line=[1, 1, 1]),
+                    dict(text="元", text_start=2, text_end=3, line=[1, 1, 1])]}
+                characters = [
+                    dict(text="金", detected="金", text_start=0, text_end=1, word_index=0,
+                         box=[10, 10, 25, 30], coordinate_source="image-ink-confirmed"),
+                    dict(text="元", detected="元", text_start=2, text_end=3, word_index=1,
+                         box=[90, 10, 105, 30], coordinate_source="image-ink-confirmed"),
+                ]
+                before = copy.deepcopy(characters)
+                primary = ("primary", ["-l", "chi_sim+eng", "--psm", "6"])
+                secondary = ("companion", list(primary[1]))
+
+                def recognize(gray, box, detector, workspace, mode, languages):
+                    if mode != 10:
+                        return dict(detected="金]元", confidence=95)
+                    self.assertEqual(languages, "eng")
+                    return dict(detected=detected, confidence=95)
+
+                with patch.object(ocr_geometry, "_confirmation_detector",
+                                  return_value=(secondary, "fixed companion")), \
+                        patch.object(ocr_geometry, "_crop_recognition", side_effect=recognize):
+                    ocr_geometry.recover_cjk_anchored_gaps(
+                        path, report, characters, {(1, 1, 1): [0, 0, 120, 40]}, primary)
+                self.assertEqual(characters[:2], before)
+                self.assertEqual(report["transcript"], "金）元")
+                if detected in (")", "）"):
+                    self.assertEqual(len(characters), 3)
+                    self.assertEqual(characters[-1]["text"], "）")
+                    self.assertEqual(characters[-1]["box"], [40, 10, 50, 30])
+                    self.assertEqual(characters[-1]["geometry_verification"]["primary_detected"], detected)
+                else:
+                    self.assertEqual(characters, before)
+
     def test_two_side_glyphs_and_both_models_must_confirm_the_complete_context(self):
         for invalid in ("", "wrong-text", "low-primary", "low-companion", "nan", "infinity",
                         "missing-model", "unconfirmed-anchor", "corrected-anchor", "other-line",

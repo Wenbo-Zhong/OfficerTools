@@ -9,6 +9,7 @@ from pathlib import Path
 from officertools.paths import application_root
 from .common import Result, safe_stem, unique
 from .slideshow_effects import EFFECTS, settings, slides
+from .slideshow_rules import RULESET_TAG, PLAYER_FORMAT
 from .slideshow_audio import prepare
 from .slideshow_layout import settings as layout_settings, BACKGROUND_MODES, open_image
 from .slideshow_edits import prepared_image
@@ -20,8 +21,10 @@ def player_template():
         if path.is_file():
             if path.read_bytes()[:2] != b"MZ":
                 raise RuntimeError("幻灯片播放组件损坏，请重新安装完整包。")
-            if b"OBSLIDE6" not in path.read_bytes():
-                raise RuntimeError("幻灯片播放组件需更新以支持单图滑入和几何展开；请重新构建组件或安装最新完整包。")
+            if PLAYER_FORMAT not in path.read_bytes():
+                raise RuntimeError("幻灯片播放组件需更新以支持原版步进计时；请重新构建组件或安装最新完整包。")
+            if RULESET_TAG.encode("utf-16le") not in path.read_bytes():
+                raise RuntimeError("幻灯片播放组件需更新共享转场规则；请重新构建组件或安装最新完整包。")
             if not (path.parent / "source.zip").is_file():
                 raise RuntimeError("幻灯片组件缺少随附源码与许可，请重新构建组件或安装完整包。")
             return path
@@ -74,13 +77,15 @@ def export(job):
                 png = io.BytesIO()
                 prepared_image(item, job.checkpoint).save(png, format="PNG", optimize=bool(item["compression"]))
                 data = png.getvalue()
-                out.write(struct.pack("<IIII", round(item["interval"] * 1000), EFFECTS.index(item["effect"]),
-                                      round(item["duration"] * 1000), len(data)))
+                timing = item["timing"]
+                out.write(struct.pack("<8I", round(item["interval"] * 1000), EFFECTS.index(item["effect"]),
+                                      round(item["duration"] * 1000), int(timing["mode"] == "step"),
+                                      timing["step"], timing["delay"], int(timing["exact"]), len(data)))
                 out.write(data)
                 if out.tell() - start > 1024 ** 3:
                     raise ValueError("嵌入素材超过 1 GB，请减少图片或音乐时长。")
             length = out.tell() - start
-            out.write(b"OBSLIDE6" + struct.pack("<Q", length))
+            out.write(PLAYER_FORMAT + struct.pack("<Q", length))
         job.checkpoint(100, "原生幻灯片已生成")
         shutil.copy2(template.parent / "source.zip", work / "source.zip")
         os.replace(staged, dest)

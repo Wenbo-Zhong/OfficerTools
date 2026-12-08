@@ -180,14 +180,14 @@ def measured_characters(report, hocr, image_path=None, detector=None):
             used.add(index)
     ordered = sorted(result, key=lambda item: item["text_start"])
     if image_path is not None and detector is not None:
-        from .ocr_geometry import refine_cjk, refine_symbols, refine_cjk_contrast, refine_cjk_word_edges, refine_latin, recover_cjk_line_gaps, recover_cjk_measured_gaps, recover_cjk_anchored_gaps
+        from .ocr_geometry import refine_cjk, refine_symbols, refine_cjk_contrast, refine_cjk_word_edges, refine_latin, recover_cjk_line_gaps, recover_measured_line_gaps, recover_cjk_anchored_gaps
         refine_cjk(image_path, report, ordered, line_boxes, detector, word_boundaries)
         refine_symbols(image_path, report, ordered, line_boxes, detector)
         refine_cjk_contrast(image_path, report, ordered, line_boxes, detector)
         refine_cjk_word_edges(image_path, report, ordered, line_boxes, detector)
         refine_latin(image_path, report, ordered, detector, measured, measured_lines)
         recover_cjk_line_gaps(image_path, report, ordered, line_boxes, detector, measured_lines)
-        recover_cjk_measured_gaps(image_path, report, ordered, line_boxes, detector)
+        recover_measured_line_gaps(image_path, report, ordered, line_boxes, detector)
         recover_cjk_anchored_gaps(image_path, report, ordered, line_boxes, detector)
         match_order = sorted(range(len(report["matches"])),
                              key=lambda number: report["matches"][number]["text_start"])

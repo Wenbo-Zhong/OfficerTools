@@ -1,15 +1,18 @@
 // Native Windows slideshow / screen saver. Exported media follows the PE image.
-// OBSLIDE6 footer + uint64 size. Body: count, interval, titleBytes, audioBytes,
+// OBSLIDED footer + uint64 size. Body: count, interval, titleBytes, audioBytes,
 // effect, transitionMs, flags (uint32 LE); bgARGB, borderARGB, borderWidth,
 // layoutFlags (center=1, scale=2, aspect=4), bgMode, bgBytes (uint32 LE);
 // UTF-8 title; PCM WAV music queue; optional background PNG;
-// then [uint32 interval, effect, transitionMs, size; PNG] per slide.
-// bgMode: tile, center, contain, cover, stretch. OBSLIDE1/2/3/4/5 remain readable.
+// then [uint32 interval, effect, transitionMs, mode, step, delay, exact, size; PNG] per slide.
+// mode 0: interval includes transition; mode 1: original percent ticks then interval hold.
+// bgMode: tile, center, contain, cover, stretch. OBSLIDE1..9/A/B/C remain readable.
 // Flags: bit 0 image loop, bit 1 music loop.
 // Effects: cut, fade, wipe-left/right, slide-left/right, wipe-up/down, slide-up/down.
 // IDs 10..13: reveal-horizontal, close-horizontal, reveal-vertical, close-vertical.
 // IDs 14..21: cover left/right/up/down/northwest/southwest/southeast/northeast.
 // IDs 22..27: reveal/close box, reveal/close ellipse, reveal/close diamond.
+// IDs 28..31: wipe from northwest/southwest/southeast/northeast.
+// IDs 32..33: reveal from four corners, slide four quarters.
 #ifndef UNICODE
 #define UNICODE
 #endif
@@ -25,12 +28,14 @@
 #include <vector>
 #include <memory>
 #include <cwctype>
+#include <cstddef>
 #include <cmath>
+#include "slideshow_rules.h"
 
 using namespace Gdiplus;
 static std::vector<BYTE> payload;
 static std::vector<std::pair<const BYTE*, UINT>> frames;
-struct Timing { UINT interval, effect, transition; };
+struct Timing { UINT interval, effect, transition; UINT mode=0, step=3, delay=30, exact=1; };
 static std::vector<Timing> timings;
 static std::unique_ptr<Bitmap> bitmap;
 static std::unique_ptr<Bitmap> previousBitmap;
@@ -46,6 +51,10 @@ static std::wstring title, audioPath;
 static UINT intervalMs, current = 0;
 static UINT effect = 0, transitionMs = 0;
 static ULONGLONG transitionStarted = 0, pauseStarted = 0;
+static ULONGLONG transitionLast = 0, transitionNextTick = 0;
+static int transitionPercent = 0;
+static TransitionRandomPlan randomPlan;
+static TransitionUnevenPlan unevenPlan;
 static ULONGLONG nextSlide = 0;
 static UINT remainingMs = 0;
 static bool loopSlides = true, loopMusic = true, finished = false, musicFinished = false;
@@ -73,10 +82,18 @@ static bool loadPayload(const wchar_t* exe) {
     bool version4 = ok && !memcmp(footer, "OBSLIDE4", 8);
     bool version5 = ok && !memcmp(footer, "OBSLIDE5", 8);
     bool version6 = ok && !memcmp(footer, "OBSLIDE6", 8);
+    bool version7 = ok && !memcmp(footer, "OBSLIDE7", 8);
+    bool version8 = ok && !memcmp(footer, "OBSLIDE8", 8);
+    bool version9 = ok && !memcmp(footer, "OBSLIDE9", 8);
+    bool versionA = ok && !memcmp(footer, "OBSLIDEA", 8);
+    bool versionB = ok && !memcmp(footer, "OBSLIDEB", 8);
+    bool versionC = ok && !memcmp(footer, "OBSLIDEC", 8);
+    bool versionCurrent = ok && !memcmp(footer, transitionPayloadTag, 8);
     bool version3 = ok && !memcmp(footer, "OBSLIDE3", 8);
     bool version2 = ok && !memcmp(footer, "OBSLIDE2", 8);
-    bool layout = version4 || version5 || version6;
-    UINT maxEffect = version6 ? 27U : version5 ? 13U : 9U;
+    bool layout = version4 || version5 || version6 || version7 || version8 || version9 || versionA || versionB || versionC || versionCurrent;
+    bool timed = version8 || version9 || versionA || versionB || versionC || versionCurrent;
+    UINT maxEffect = versionCurrent ? transitionMaxEffect : versionC ? 167U : versionB ? 163U : versionA ? 158U : version9 ? 149U : version8 ? 128U : version7 ? 33U : version6 ? 27U : version5 ? 13U : 9U;
     bool individual = version3 || layout;
     ok = ok && (individual || version2 || !memcmp(footer, "OBSLIDE1", 8)) &&
          length >= (layout ? 52U : version3 ? 28U : version2 ? 24U : 16U) && length <= 1024ULL*1024*1024 &&
@@ -106,7 +123,7 @@ static bool loadPayload(const wchar_t* exe) {
             (backgroundARGB >> 24) != 255 || (borderARGB >> 24) != 255) return false;
     }
     if (!count || count > 10000 || intervalMs < 200 || intervalMs > 3600000 || titleSize > 4096 ||
-        effect > maxEffect || (effect && (!transitionMs || transitionMs >= intervalMs)) ||
+        effect > maxEffect || (effect && (!transitionMs || (!timed && transitionMs >= intervalMs))) ||
         uint64_t(titleSize) + audioSize + backgroundSize + header > length) return false;
     p += header;
     int chars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (LPCCH)p, titleSize, nullptr, 0);
@@ -122,12 +139,20 @@ static bool loadPayload(const wchar_t* exe) {
     }
     const BYTE* end = payload.data() + length;
     for (UINT i = 0; i < count; ++i) {
-        if (end - p < (individual ? 16 : 4)) return false;
+        if (end - p < (timed ? 32 : individual ? 16 : 4)) return false;
         Timing timing = {intervalMs, effect, transitionMs};
         if (individual) {
             timing = {read32(p), read32(p+4), read32(p+8)}; p += 12;
+            if (timed) {
+                timing.mode=read32(p); timing.step=read32(p+4);
+                timing.delay=read32(p+8); timing.exact=read32(p+12); p+=16;
+                if (timing.mode > 1 || timing.step < 1 || timing.step > 25 ||
+                    timing.delay < 5 || timing.delay > 5000 || timing.exact > 1) return false;
+            }
             if (timing.interval < 200 || timing.interval > 3600000 || timing.effect > maxEffect ||
-                (timing.effect && (!timing.transition || timing.transition >= timing.interval))) return false;
+                (timing.effect && (!timing.transition || (!timing.mode && timing.transition >= timing.interval)))) return false;
+            if (timing.mode && timing.transition != (timing.effect ?
+                    ((100U+timing.step-1)/timing.step)*timing.delay : 0U)) return false;
         }
         timings.push_back(timing);
         UINT n = read32(p); p += 4;
@@ -170,8 +195,14 @@ static void playAudio(HWND hwnd) {
     mciSendStringW(L"play officebox_music from 0 notify", nullptr, 0, hwnd);
 }
 static void schedule(HWND hwnd) {
+    if (timings[current].mode && previousBitmap) return;
     nextSlide = GetTickCount64() + remainingMs;
     SetTimer(hwnd, 1, std::max(1U, remainingMs), nullptr);
+}
+static void scheduleTransition(HWND hwnd) {
+    UINT delay = timings[current].mode ?
+        UINT(std::max(1LL, LONGLONG(transitionNextTick)-LONGLONG(GetTickCount64()))) : 16U;
+    SetTimer(hwnd, 2, delay, nullptr);
 }
 static void updateTitle(HWND hwnd) {
     std::wstring label = title + L" — " + std::to_wstring(current+1) + L"/" + std::to_wstring(frames.size());
@@ -189,12 +220,14 @@ static void toggle(HWND hwnd) {
     paused = !paused;
     if (paused) {
         pauseStarted = GetTickCount64();
-        remainingMs = nextSlide > pauseStarted ? UINT(nextSlide - pauseStarted) : 1;
+        if (!(timings[current].mode && previousBitmap))
+            remainingMs = nextSlide > pauseStarted ? UINT(nextSlide - pauseStarted) : 1;
         KillTimer(hwnd, 1); KillTimer(hwnd, 2);
     } else {
-        transitionStarted += GetTickCount64()-pauseStarted;
+        ULONGLONG elapsed = GetTickCount64()-pauseStarted;
+        transitionStarted += elapsed; transitionLast += elapsed; transitionNextTick += elapsed;
         schedule(hwnd);
-        if (previousBitmap) SetTimer(hwnd, 2, 16, nullptr);
+        if (previousBitmap) scheduleTransition(hwnd);
     }
     if (buttons[1]) SetWindowTextW(buttons[1], paused ? L"播放" : L"暂停");
     if (audioOpen && !musicFinished) {
@@ -213,14 +246,19 @@ static void step(HWND hwnd, int direction, bool automatic = false) {
         return;
     }
     previousBitmap.reset();
+    randomPlan = {};
+    unevenPlan = {};
+    KillTimer(hwnd, 1); KillTimer(hwnd, 2);
     if (previousStream) { previousStream->Release(); previousStream = nullptr; }
     previousBitmap = std::move(bitmap);
     previousStream = imageStream; imageStream = nullptr;
     current = UINT((next + int(frames.size())) % int(frames.size())); finished = false;
     if (!loadFrame()) { MessageBoxW(hwnd, L"无法解码幻灯片图片。", L"幻灯片", MB_ICONERROR); DestroyWindow(hwnd); return; }
     transitionStarted = GetTickCount64();
+    transitionLast = transitionStarted; transitionPercent = 0;
+    transitionNextTick = transitionStarted + timings[current].delay;
     // A manual page change while paused finishes immediately.
-    if (effect && !paused) SetTimer(hwnd, 2, 16, nullptr);
+    if (effect && !paused) scheduleTransition(hwnd);
     else {
         previousBitmap.reset();
         if (previousStream) { previousStream->Release(); previousStream = nullptr; }
@@ -269,6 +307,117 @@ static void drawFrame(Graphics& drawing, Bitmap* frame, int width, int height) {
     }
     drawing.DrawImage(frame,x+border,y+border,w,h);
 }
+static bool blendFrame(Bitmap& before, Bitmap& after, int width, int height, int weight) {
+    Rect area(0,0,width,height);
+    BitmapData destination{}, source{};
+    if (before.LockBits(&area,ImageLockModeRead|ImageLockModeWrite,PixelFormat32bppRGB,&destination) != Ok)
+        return false;
+    if (after.LockBits(&area,ImageLockModeRead,PixelFormat32bppRGB,&source) != Ok) {
+        before.UnlockBits(&destination);
+        return false;
+    }
+    for (int y=0; y<height; ++y) {
+        BYTE* dst = static_cast<BYTE*>(destination.Scan0)+std::ptrdiff_t(y)*destination.Stride;
+        const BYTE* src = static_cast<const BYTE*>(source.Scan0)+std::ptrdiff_t(y)*source.Stride;
+        for (int x=0; x<width; ++x)
+            for (int channel=0; channel<3; ++channel)
+                dst[x*4+channel] = BYTE(transitionFadeChannel(dst[x*4+channel],src[x*4+channel],weight));
+    }
+    Status sourceStatus = after.UnlockBits(&source);
+    Status destinationStatus = before.UnlockBits(&destination);
+    return sourceStatus == Ok && destinationStatus == Ok;
+}
+
+static bool randomFrame(Bitmap& before, Bitmap& after, int width, int height, int mode, double progress) {
+    Rect area(0,0,width,height);
+    BitmapData destination{}, source{};
+    if (before.LockBits(&area,ImageLockModeRead|ImageLockModeWrite,PixelFormat32bppRGB,&destination) != Ok)
+        return false;
+    if (after.LockBits(&area,ImageLockModeRead,PixelFormat32bppRGB,&source) != Ok) {
+        before.UnlockBits(&destination);
+        return false;
+    }
+    const auto* incoming = static_cast<const BYTE*>(source.Scan0);
+    auto* outgoing = static_cast<BYTE*>(destination.Scan0);
+    if (randomPlan.mode != mode || randomPlan.w != width || randomPlan.h != height) {
+        randomPlan = transitionPrepareRandom(mode,width,height,
+            transitionRandomSeed(incoming,width,height,source.Stride,2));
+    }
+    transitionRandomPaint(randomPlan,outgoing,destination.Stride,incoming,source.Stride,
+                          outgoing,destination.Stride,progress,2);
+    Status sourceStatus = after.UnlockBits(&source);
+    Status destinationStatus = before.UnlockBits(&destination);
+    return sourceStatus == Ok && destinationStatus == Ok;
+}
+
+static bool stretchFrame(Bitmap& before, Bitmap& after, int width, int height, int id, double progress) {
+    Rect area(0,0,width,height);
+    BitmapData destination{}, source{};
+    if (before.LockBits(&area,ImageLockModeRead|ImageLockModeWrite,PixelFormat32bppRGB,&destination) != Ok)
+        return false;
+    if (after.LockBits(&area,ImageLockModeRead,PixelFormat32bppRGB,&source) != Ok) {
+        before.UnlockBits(&destination);
+        return false;
+    }
+    auto* outgoing = static_cast<BYTE*>(destination.Scan0);
+    const auto* incoming = static_cast<const BYTE*>(source.Scan0);
+    std::vector<BYTE> snapshot;
+    const BYTE* old = outgoing;
+    int oldStride = destination.Stride;
+    for (const auto& command:transitionStretches(id,width,height,progress)) {
+        if (!command.old) continue;
+        snapshot.resize(size_t(width)*height*4);
+        for (int y=0; y<height; ++y)
+            std::copy_n(outgoing+std::ptrdiff_t(y)*destination.Stride,width*4,
+                        snapshot.data()+size_t(y)*width*4);
+        old=snapshot.data(); oldStride=width*4;
+        break;
+    }
+    transitionStretchPaint(id,width,height,progress,outgoing,destination.Stride,
+                           old,oldStride,incoming,source.Stride);
+    Status sourceStatus = after.UnlockBits(&source);
+    Status destinationStatus = before.UnlockBits(&destination);
+    return sourceStatus == Ok && destinationStatus == Ok;
+}
+
+static bool regionFrame(Bitmap& before, Bitmap& after, int width, int height, int id, double progress) {
+    Rect area(0,0,width,height);
+    BitmapData destination{}, source{};
+    if (before.LockBits(&area,ImageLockModeRead|ImageLockModeWrite,PixelFormat32bppRGB,&destination) != Ok)
+        return false;
+    if (after.LockBits(&area,ImageLockModeRead,PixelFormat32bppRGB,&source) != Ok) {
+        before.UnlockBits(&destination);
+        return false;
+    }
+    transitionRegionPaint(id,width,height,progress,static_cast<BYTE*>(destination.Scan0),destination.Stride,
+                           static_cast<const BYTE*>(source.Scan0),source.Stride,4,3,2);
+    Status sourceStatus = after.UnlockBits(&source);
+    Status destinationStatus = before.UnlockBits(&destination);
+    return sourceStatus == Ok && destinationStatus == Ok;
+}
+
+static bool updateUnevenFrame(HWND hwnd, double progress) {
+    const auto axes = transitionUnevenAxes(effect);
+    if (!axes[0] && !axes[1]) return true;
+    RECT area; GetClientRect(hwnd,&area);
+    int width=area.right, height=area.bottom-((!saver&&!preview)?46:0);
+    if (width<=0 || height<=0) return false;
+    if (unevenPlan.id!=int(effect) || unevenPlan.w!=width || unevenPlan.h!=height) {
+        Bitmap after(width,height,PixelFormat32bppRGB);
+        { Graphics drawing(&after); drawFrame(drawing,bitmap.get(),width,height); }
+        Rect bounds(0,0,width,height);
+        BitmapData data{};
+        if (after.LockBits(&bounds,ImageLockModeRead,PixelFormat32bppRGB,&data)!=Ok) return false;
+        uint32_t seed=transitionRandomSeed(static_cast<const BYTE*>(data.Scan0),width,height,data.Stride,2);
+        Status status=after.UnlockBits(&data);
+        if (status!=Ok) return false;
+        unevenPlan=transitionPrepareUneven(effect,width,height,seed);
+    }
+    if (timings[current].mode) transitionUpdateUneven(unevenPlan,progress);
+    else transitionUpdateUnevenDuration(unevenPlan,progress);
+    return true;
+}
+
 static void toggleFullscreen(HWND hwnd) {
     fullscreen = !fullscreen;
     if (fullscreen) {
@@ -309,70 +458,93 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         if (width > 0 && height > 0) {
             Bitmap buffer(width, area.bottom, PixelFormat32bppRGB);
             Graphics drawing(&buffer); drawing.Clear(Color::Black);
-            double progress = transitionMs ? std::min(1.0, double((paused ? pauseStarted : GetTickCount64())-transitionStarted)/transitionMs) : 1;
-            if (!previousBitmap || progress >= 1 || !effect) {
+            const auto unevenAxes=transitionUnevenAxes(effect);
+            bool uneven=unevenAxes[0] || unevenAxes[1];
+            double progress = timings[current].mode || uneven ? transitionPercent/100.0 :
+                transitionMs ? std::min(1.0, double((paused ? pauseStarted : GetTickCount64())-transitionStarted)/transitionMs) : 1;
+            int percent = transitionQuantizedProgress(progress);
+            if (!previousBitmap || percent >= 100 || !effect) {
                 drawFrame(drawing, bitmap.get(), width, height);
+            } else if (percent <= 0) {
+                drawFrame(drawing, previousBitmap.get(), width, height);
             } else {
                 Bitmap before(width,height,PixelFormat32bppRGB), after(width,height,PixelFormat32bppRGB);
-                Graphics a(&before), b(&after);
-                drawFrame(a,previousBitmap.get(),width,height); drawFrame(b,bitmap.get(),width,height);
-                int offset = int(width*progress);
+                {
+                    Graphics a(&before), b(&after);
+                    drawFrame(a,previousBitmap.get(),width,height); drawFrame(b,bitmap.get(),width,height);
+                }
                 if (effect == 1) {
-                    drawing.DrawImage(&before,0,0);
-                    ColorMatrix matrix = {{{1,0,0,0,0},{0,1,0,0,0},{0,0,1,0,0},{0,0,0,REAL(progress),0},{0,0,0,0,1}}};
-                    ImageAttributes attrs; attrs.SetColorMatrix(&matrix);
-                    drawing.DrawImage(&after,Rect(0,0,width,height),0,0,width,height,UnitPixel,&attrs);
-                } else if (effect == 2 || effect == 3 || effect == 6 || effect == 7) {
-                    drawing.DrawImage(&before,0,0);
-                    int verticalOffset = int(height*progress);
-                    drawing.SetClip(effect < 6 ? Rect(effect == 2 ? width-offset : 0,0,offset,height) :
-                                    Rect(0,effect == 6 ? height-verticalOffset : 0,width,verticalOffset));
-                    drawing.DrawImage(&after,0,0); drawing.ResetClip();
-                } else if (effect >= 14 && effect <= 21) {
-                    const int offsets[8][2] = {{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,-1},{-1,1}};
-                    drawing.DrawImage(&before,0,0);
-                    drawing.SetClip(Rect(0,0,width,height));
-                    drawing.DrawImage(&after,offsets[effect-14][0]*int(width*(1-progress)),
-                                      offsets[effect-14][1]*int(height*(1-progress)));
-                    drawing.ResetClip();
-                } else if (effect >= 22) {
-                    bool closing = effect % 2 == 1;
-                    REAL amount = REAL(closing ? 1-progress : progress);
-                    REAL cx = width/2.0f, cy = height/2.0f;
-                    GraphicsPath mask;
-                    if (effect <= 23) {
-                        mask.AddRectangle(RectF(cx*(1-amount),cy*(1-amount),
-                                                width*amount,height*amount));
-                    } else if (effect <= 25) {
-                        REAL radius = amount*REAL(std::sqrt(2.0));
-                        mask.AddEllipse(RectF(cx*(1-radius),cy*(1-radius),width*radius,height*radius));
+                    if (blendFrame(before,after,width,height,transitionFadeWeight(progress))) {
+                        drawing.DrawImage(&before,0,0);
                     } else {
-                        PointF points[4] = {{cx-width*amount,cy},{cx,cy-height*amount},
-                                            {cx+width*amount,cy},{cx,cy+height*amount}};
-                        mask.AddPolygon(points,4);
+                        Font font(L"Segoe UI",14);
+                        SolidBrush brush(Color::White);
+                        drawing.DrawString(L"淡化帧处理失败，请缩小窗口或重新打开幻灯片。",
+                                           -1,&font,PointF(16,16),&brush);
                     }
-                    drawing.DrawImage(closing ? &after : &before,0,0);
-                    drawing.SetClip(&mask);
-                    drawing.DrawImage(closing ? &before : &after,0,0);
-                    drawing.ResetClip();
-                } else if (effect >= 10) {
-                    bool horizontal = effect < 12, closing = effect == 11 || effect == 13;
-                    int extent = horizontal ? width : height;
-                    int length = int(extent*(closing ? 1-progress : progress));
-                    int start = (extent-length)/2;
-                    drawing.DrawImage(closing ? &after : &before,0,0);
-                    drawing.SetClip(horizontal ? Rect(start,0,length,height) : Rect(0,start,width,length));
-                    drawing.DrawImage(closing ? &before : &after,0,0);
-                    drawing.ResetClip();
-                } else {
-                    int direction = (effect == 4 || effect == 8) ? 1 : -1;
-                    if (effect < 8) {
-                        drawing.DrawImage(&before,-direction*offset,0);
-                        drawing.DrawImage(&after,direction*(width-offset),0);
+                } else if (int mode = transitionRandomMode(effect)) {
+                    if (randomFrame(before,after,width,height,mode,progress)) {
+                        drawing.DrawImage(&before,0,0);
                     } else {
-                        int distance = int(height*progress);
-                        drawing.DrawImage(&before,0,-direction*distance);
-                        drawing.DrawImage(&after,0,direction*(height-distance));
+                        Font font(L"Segoe UI",14);
+                        SolidBrush brush(Color::White);
+                        drawing.DrawString(L"随机转场帧处理失败，请缩小窗口或重新打开幻灯片。",
+                                           -1,&font,PointF(16,16),&brush);
+                    }
+                } else if (transitionHasRegion(effect)) {
+                    if (regionFrame(before,after,width,height,effect,progress)) {
+                        drawing.DrawImage(&before,0,0);
+                    } else {
+                        Font font(L"Segoe UI",14);
+                        SolidBrush brush(Color::White);
+                        drawing.DrawString(L"区域转场帧处理失败，请缩小窗口或重新打开幻灯片。",
+                                           -1,&font,PointF(16,16),&brush);
+                    }
+                } else if (transitionHasStretch(effect)) {
+                    if (stretchFrame(before,after,width,height,effect,progress)) {
+                        drawing.DrawImage(&before,0,0);
+                    } else {
+                        Font font(L"Segoe UI",14);
+                        SolidBrush brush(Color::White);
+                        drawing.DrawString(L"缩放转场帧处理失败，请缩小窗口或重新打开幻灯片。",
+                                           -1,&font,PointF(16,16),&brush);
+                    }
+                } else if (uneven) {
+                    drawing.DrawImage(&before,0,0);
+                    if (updateUnevenFrame(hwnd,progress)) {
+                        Region visible; visible.MakeEmpty();
+                        for (const auto& copy:unevenPlan.copies) {
+                            if (copy.left>=copy.right || copy.top>=copy.bottom) continue;
+                            visible.Union(Rect(int(copy.left),int(copy.top),
+                                               int(copy.right-copy.left),int(copy.bottom-copy.top)));
+                        }
+                        GraphicsState state=drawing.Save();
+                        drawing.SetClip(&visible,CombineModeIntersect);
+                        drawing.DrawImage(&after,0,0);
+                        drawing.Restore(state);
+                    } else {
+                        Font font(L"Segoe UI",14);
+                        SolidBrush brush(Color::White);
+                        drawing.DrawString(L"不规则条带处理失败，请缩小窗口或重新打开幻灯片。",
+                                           -1,&font,PointF(16,16),&brush);
+                    }
+                } else {
+                    auto geometry = transitionGeometry(effect,width,height,progress);
+                    drawing.DrawImage(geometry.closing ? &after : &before,int(geometry.bx),int(geometry.by));
+                    auto copies = transitionCopies(effect,width,height,progress);
+                    if (geometry.multiple) {
+                        for (const auto& area:copies) {
+                            if (area.left>=area.right || area.top>=area.bottom) continue;
+                            drawing.SetClip(Rect(int(area.left),int(area.top),
+                                                 int(area.right-area.left),int(area.bottom-area.top)));
+                            drawing.DrawImage(&after,int(area.ax),int(area.ay));
+                        }
+                        drawing.ResetClip();
+                    } else {
+                        drawing.SetClip(Rect(int(geometry.left),int(geometry.top),
+                                             int(geometry.right-geometry.left),int(geometry.bottom-geometry.top)));
+                        drawing.DrawImage(geometry.closing ? &before : &after,int(geometry.ax),int(geometry.ay));
+                        drawing.ResetClip();
                     }
                 }
             }
@@ -381,12 +553,31 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         EndPaint(hwnd,&paint); return 0;
     }
     case WM_TIMER:
-        if (wp==1) step(hwnd,1,true);
-        if (wp==2) {
-            if (GetTickCount64()-transitionStarted >= transitionMs) {
-                KillTimer(hwnd,2); previousBitmap.reset();
-                if (previousStream) { previousStream->Release(); previousStream=nullptr; }
+        if (paused) return 0;
+        if (wp==1 && !(timings[current].mode && previousBitmap)) step(hwnd,1,true);
+        if (wp==2 && previousBitmap) {
+            const auto& timing = timings[current];
+            if (timing.mode) {
+                ULONGLONG callbackTime = GetTickCount64();
+                if (callbackTime < transitionNextTick) return 0;
+                transitionPercent = transitionAdvance(transitionPercent,timing.step,timing.delay,
+                    uint32_t(callbackTime-transitionLast),timing.exact != 0);
+                transitionLast = timing.exact ? GetTickCount64() : callbackTime;
+                transitionNextTick = transitionLast + timing.delay;
             }
+            const auto unevenAxes=transitionUnevenAxes(effect);
+            if (unevenAxes[0] || unevenAxes[1]) {
+                if (!timing.mode) transitionPercent=int(std::min(100.0,
+                    std::floor(double(GetTickCount64()-transitionStarted)*100/transitionMs+.5)));
+                // Advance at each progress callback, including callbacks whose
+                // invalidations are coalesced before Windows sends WM_PAINT.
+                updateUnevenFrame(hwnd,transitionPercent/100.0);
+            }
+            if (timing.mode ? transitionPercent >= 100 : GetTickCount64()-transitionStarted >= transitionMs) {
+                KillTimer(hwnd,2); previousBitmap.reset(); randomPlan = {}; unevenPlan = {};
+                if (previousStream) { previousStream->Release(); previousStream=nullptr; }
+                if (timing.mode) schedule(hwnd);
+            } else if (timing.mode) scheduleTransition(hwnd);
             InvalidateRect(hwnd,nullptr,FALSE);
         } return 0;
     case MM_MCINOTIFY:
@@ -457,7 +648,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command, int show) {
         MessageBoxW(nullptr,L"无法初始化图片播放器。",L"幻灯片",MB_ICONERROR); return 1;
     }
     WNDCLASSW wc={}; wc.lpfnWndProc=windowProc; wc.hInstance=instance;
-    wc.lpszClassName=L"OfficeToolsSlides"; wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
+    wc.lpszClassName=transitionWindowClass; wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
     RegisterClassW(&wc);
     RECT r={100,100,1060,800}; DWORD style=WS_OVERLAPPEDWINDOW;
     if (preview) { GetClientRect(parent,&r); style=WS_CHILD; }

@@ -1,0 +1,203 @@
+"""Run the actual native playback functions with declared Win32 timer I/O.
+
+Does not exercise Windows timers, GDI, music or screen-saver integration.
+"""
+import shutil
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from officertools.engine.slideshow_rules import player_geometry
+
+ROOT = Path(__file__).resolve().parents[1]
+
+HARNESS = r"""
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+#include <iostream>
+#include "slideshow_rules.h"
+using UINT=uint32_t;using BYTE=unsigned char;using ULONGLONG=unsigned long long;using LONGLONG=long long;
+using HWND=int;using LRESULT=int;
+constexpr bool FALSE=false;constexpr int MB_ICONERROR=0;
+struct Bitmap{};struct IStream{void Release(){};};
+__TIMING__
+static UINT current=0,intervalMs=0,effect=0,transitionMs=0,remainingMs=0;
+static ULONGLONG transitionStarted=0,pauseStarted=0,transitionLast=0,transitionNextTick=0,nextSlide=0;
+static int transitionPercent=0;
+static TransitionRandomPlan randomPlan;
+static TransitionUnevenPlan unevenPlan;
+static UINT unevenId=0,unevenSeed=0,unevenFirst=0,unevenSecond=0,unevenThird=0;
+static bool preview=false,audioOpen=false,paused=false,musicFinished=false,
+finished=false,loopSlides=false;
+static std::wstring title=L"fixture";
+static HWND buttons[5]={1,2,3,4,5};
+static std::vector<Timing> timings;
+static std::vector<std::pair<const BYTE*,UINT>> frames={{nullptr,1},{nullptr,2}};
+static std::unique_ptr<Bitmap> bitmap,previousBitmap;
+static IStream* imageStream=nullptr;
+static IStream* previousStream=nullptr;
+static ULONGLONG now=0;
+static std::map<UINT,UINT> timers;
+static int destroyed=0;
+ULONGLONG GetTickCount64(){return now;}
+UINT SetTimer(HWND,UINT id,UINT delay,void*){timers[id]=delay;return id;}
+void KillTimer(HWND,UINT id){timers.erase(id);}
+void DestroyWindow(HWND){++destroyed;}
+void SetWindowTextW(HWND,const wchar_t*){}
+void InvalidateRect(HWND,void*,bool){}
+void MessageBoxW(HWND,const wchar_t*,const wchar_t*,int){}
+void mciSendStringW(const wchar_t*,void*,int,...){}
+bool decodeImage(std::pair<const BYTE*,UINT>,std::unique_ptr<Bitmap>& output,IStream*&){
+output=std::make_unique<Bitmap>();return true;}
+bool updateUnevenFrame(HWND,double progress){
+if(unevenPlan.id!=int(effect))unevenPlan=transitionPrepareUneven(effect,
+timings[current].mode?31:65,timings[current].mode?19:49,unevenSeed);
+__UNEVEN_UPDATE__
+return true;}
+__FUNCTIONS__
+LRESULT dispatchTimer(HWND hwnd,UINT wp){
+__TIMER__
+return 0;}
+void check(bool condition,const char* label){if(!condition){std::cerr<<label<<'\n';std::exit(1);}}
+int main(int argc,char** argv){
+if(argc!=2 && argc!=7)return 2;
+std::string scenario=argv[1];
+if(argc==7){unevenId=std::stoul(argv[2]);unevenSeed=std::stoul(argv[3]);
+unevenFirst=std::stoul(argv[4]);unevenSecond=std::stoul(argv[5]);unevenThird=std::stoul(argv[6]);}
+UINT mode=scenario=="duration" || scenario=="uneven-duration"?0:1;
+UINT exact=scenario=="jitter-fixed"?0:1;
+timings={{500,1,400,mode,25,100,exact},{500,1,400,mode,25,100,exact}};
+if(scenario=="uneven" || scenario=="uneven-duration")timings[1].effect=unevenId;
+check(loadFrame(),"load first");schedule(1);
+check(timers[1]==500 && !previousBitmap,"initial hold");
+now=500;dispatchTimer(1,1);
+check(current==1 && previousBitmap && timers[2]==(mode?100U:16U),"start incoming transition");
+if(scenario=="uneven" || scenario=="uneven-duration"){
+// No WM_PAINT is dispatched between these progress callbacks.
+now=600;dispatchTimer(1,2);
+check(transitionPercent==25 && unevenPlan.percent==25 && unevenPlan.seed==unevenFirst,"first callback region");
+now=700;dispatchTimer(1,2);
+check(transitionPercent==50 && unevenPlan.percent==50 && unevenPlan.seed==unevenSecond,"coalesced callback seed");
+auto seed=unevenPlan.seed;updateUnevenFrame(1,.5);
+check(unevenPlan.seed==seed,"same progress WM_PAINT preserves seed");
+now=750;toggle(1);now=10750;toggle(1);
+check(unevenPlan.seed==seed,"pause and resume preserve seed");
+now=10800;dispatchTimer(1,2);
+check(transitionPercent==75 && unevenPlan.seed==unevenThird,"third callback seed");
+now=10900;dispatchTimer(1,2);
+check(!previousBitmap && unevenPlan.id==0 && timers[1]==(mode?500U:250U),"completion releases region");
+if(!mode)check(nextSlide==11000,"duration retains total interval");
+}else if(scenario=="duration"){
+check(timers[1]==500,"duration schedules total interval");
+now=600;toggle(1);check(paused && remainingMs==400 && timers.empty(),"duration pause");
+now=10600;toggle(1);check(!paused && nextSlide==11000,"duration resume deadline");
+now=10900;dispatchTimer(1,2);check(!previousBitmap && nextSlide==11000,"duration finishes before total deadline");
+}else if(scenario=="jitter-exact" || scenario=="jitter-fixed"){
+now=800;dispatchTimer(1,2);
+check(transitionPercent==(exact?75:25),"actual delay versus fixed step");
+check(!timers.count(1) && transitionNextTick==900,"jitter keeps hold suspended");
+}else{
+check(!timers.count(1),"step suspends hold");
+now=501;dispatchTimer(1,1);check(current==1 && transitionPercent==0,"ignore retired hold timer");
+now=550;dispatchTimer(1,2);check(transitionPercent==0,"ignore early queued transition callback");
+now=600;dispatchTimer(1,2);check(transitionPercent==25,"first step");
+now=650;toggle(1);
+check(paused && remainingMs==500 && timers.empty(),"pause transition retains full hold");
+now=10650;toggle(1);
+check(!paused && timers[2]==50 && !timers.count(1),"resume remaining callback phase");
+now=10700;dispatchTimer(1,2);check(transitionPercent==50,"resume excludes paused wall time");
+now=10800;dispatchTimer(1,2);check(transitionPercent==75,"third step");
+now=10900;dispatchTimer(1,2);
+check(transitionPercent==100 && !previousBitmap && timers[1]==500 && nextSlide==11400,"finish then full hold");
+now=11000;toggle(1);check(paused && remainingMs==400,"pause hold preserves remaining");
+now=21000;toggle(1);check(nextSlide==21400,"resume remaining hold");
+now=21400;dispatchTimer(1,1);check(finished && paused && timers.empty(),"no-loop ends");
+toggle(1);check(current==0 && !finished && !paused && timers[1]==500,"replay starts first hold");
+toggle(1);step(1,1);
+check(current==1 && paused && !previousBitmap && timers.empty(),"manual page while paused completes immediately");
+}
+check(destroyed==0,"no decoding failure");
+std::cout<<scenario<<" passed\n";
+}
+"""
+
+
+@unittest.skipUnless(shutil.which("c++"), "C++ unavailable")
+class NativeTimingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary = tempfile.TemporaryDirectory()
+        cls.root = Path(cls.temporary.name)
+        source = (ROOT / "packaging/windows/slideshow_player.cpp").read_text()
+        timing = source[source.index("struct Timing {"):source.index("static std::vector<Timing>")]
+        functions = source[source.index("static bool loadFrame()"):source.index("static void drawFrame(")]
+        timer = source[source.index("    case WM_TIMER:")+len("    case WM_TIMER:"):
+                       source.index("    case MM_MCINOTIFY:")]
+        (cls.root / "slideshow_rules.h").write_text(player_geometry("cpp"))
+        from officertools.engine.slideshow_rules import EFFECTS
+        sequences = []
+        for name in ("slideshow_original_uneven.json", "slideshow_original_speckle.json"):
+            reference = json.loads((ROOT / "tests/fixtures" / name).read_text())
+            sequences.extend(row for row in reference["sequences"] if row["size"] == [31, 19]
+                             and row["percentages"][:5] == [0, 1, 1, 10, 25])
+        cls.uneven_cases = [[EFFECTS.index(row["effect"]), row["initial_seed"],
+                            *(row["frames"][index]["seed_after"] for index in (1, 3, 4))]
+                           for row in sequences]
+        duration_sequences = []
+        for name in ("slideshow_original_uneven.json", "slideshow_original_speckle.json"):
+            reference = json.loads((ROOT / "tests/fixtures" / name).read_text())
+            duration_sequences.extend(row for row in reference["sequences"] if row["size"] == [65, 49]
+                                      and row["percentages"] == list(range(101)))
+        cls.duration_cases = [[EFFECTS.index(row["effect"]), row["initial_seed"],
+                              *(row["frames"][percent]["seed_after"] for percent in (25, 50, 75))]
+                             for row in duration_sequences]
+        # Use the actual native mode dispatch, replacing only the GDI preparation.
+        uneven_update = source[source.index("    if (timings[current].mode) transitionUpdateUneven("):
+                               source.index("    return true;\n}", source.index("static bool updateUnevenFrame("))]
+        (cls.root / "native.cpp").write_text(
+            HARNESS.replace("__TIMING__", timing).replace("__FUNCTIONS__", functions)
+            .replace("__TIMER__", timer).replace("__UNEVEN_UPDATE__", uneven_update))
+        compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
+                                   str(cls.root / "native.cpp"), "-o", str(cls.root / "native")],
+                                  capture_output=True, text=True)
+        if compiled.returncode:
+            cls.temporary.cleanup()
+            raise AssertionError(compiled.stdout+compiled.stderr)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temporary.cleanup()
+
+    def run_scenario(self, scenario, arguments=()):
+        result = subprocess.run([str(self.root / "native"), scenario, *map(str, arguments)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+
+    def test_original_step_pause_hold_end_and_replay(self):
+        self.run_scenario("step")
+
+    def test_exact_callbacks_use_actual_elapsed_time(self):
+        self.run_scenario("jitter-exact")
+
+    def test_fixed_callbacks_advance_only_once_after_delay(self):
+        self.run_scenario("jitter-fixed")
+
+    def test_existing_duration_keeps_transition_inside_total_interval(self):
+        self.run_scenario("duration")
+
+    def test_uneven_progress_callbacks_advance_without_paint_and_pause_preserves_seed(self):
+        self.assertEqual(len(self.uneven_cases), 22)
+        for arguments in self.uneven_cases:
+            with self.subTest(effect_id=arguments[0]):
+                self.run_scenario("uneven", arguments)
+
+    def test_duration_random_callbacks_without_paint_match_original_one_percent_sequence(self):
+        self.assertEqual(len(self.duration_cases), 22)
+        for arguments in self.duration_cases:
+            with self.subTest(effect_id=arguments[0]):
+                self.run_scenario("uneven-duration", arguments)

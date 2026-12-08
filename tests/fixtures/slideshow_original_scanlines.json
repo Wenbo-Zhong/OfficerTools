@@ -1,0 +1,367 @@
+{
+  "boundary": "Run shipped GetScanLine pointer arithmetic for both signed DIB heights.\n\nBitmap realization and handle/type queries are substituted; the original\nrow validation, signed-height branch, stride function and pointer arithmetic\nexecute. This does not create a real Windows bitmap.\n",
+  "sources": [
+    {
+      "file": "photoslideshow.exe",
+      "sha256": "713c1c9978de2b7406fc8c1154db1c84ef024112b4aa7a73536803f20953a87a",
+      "scanline": "0x439028",
+      "code_sha256": "69fac4f8750cb90c9907a69845ab4b24b6eb8184030a735427ee30515b2e1125",
+      "substitutions": [
+        "0x438b44",
+        "0x4390e0",
+        "0x407ddc"
+      ],
+      "records": 36
+    },
+    {
+      "file": "ShowExecutor.exe",
+      "sha256": "c9bf5df46313a7047fec69bf06a687cb1001150c0fbd8c639f65faa962b106ed",
+      "scanline": "0x42c254",
+      "code_sha256": "f2a4c5d0fd57696406c57f8ad615a3966e2f8fe8b4d380bb3dff8f7404afdf42",
+      "substitutions": [
+        "0x42bd70",
+        "0x42c30c",
+        "0x407350"
+      ],
+      "records": 36
+    },
+    {
+      "file": "ShowScr.scr",
+      "sha256": "6f897e6c8001584bdd1354ebb45f1ba25ad46973e7a909b2b93f5f7b8bf10394",
+      "scanline": "0x42b898",
+      "code_sha256": "cc6e0ae28a993e3aca5e55d1256bcbd96de36361379d4ecc71eff8fd694d730f",
+      "substitutions": [
+        "0x42b3b4",
+        "0x42b950",
+        "0x4073e0"
+      ],
+      "records": 36
+    }
+  ],
+  "records": [
+    {
+      "size": [
+        1,
+        1
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        1,
+        1
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        2,
+        2
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 8
+    },
+    {
+      "size": [
+        2,
+        2
+      ],
+      "row": 1,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        2,
+        2
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        2,
+        2
+      ],
+      "row": 1,
+      "negative_height": true,
+      "offset": 8
+    },
+    {
+      "size": [
+        9,
+        7
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 216
+    },
+    {
+      "size": [
+        9,
+        7
+      ],
+      "row": 3,
+      "negative_height": false,
+      "offset": 108
+    },
+    {
+      "size": [
+        9,
+        7
+      ],
+      "row": 6,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        9,
+        7
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        9,
+        7
+      ],
+      "row": 3,
+      "negative_height": true,
+      "offset": 108
+    },
+    {
+      "size": [
+        9,
+        7
+      ],
+      "row": 6,
+      "negative_height": true,
+      "offset": 216
+    },
+    {
+      "size": [
+        31,
+        19
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 2232
+    },
+    {
+      "size": [
+        31,
+        19
+      ],
+      "row": 9,
+      "negative_height": false,
+      "offset": 1116
+    },
+    {
+      "size": [
+        31,
+        19
+      ],
+      "row": 18,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        31,
+        19
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        31,
+        19
+      ],
+      "row": 9,
+      "negative_height": true,
+      "offset": 1116
+    },
+    {
+      "size": [
+        31,
+        19
+      ],
+      "row": 18,
+      "negative_height": true,
+      "offset": 2232
+    },
+    {
+      "size": [
+        19,
+        31
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 2280
+    },
+    {
+      "size": [
+        19,
+        31
+      ],
+      "row": 15,
+      "negative_height": false,
+      "offset": 1140
+    },
+    {
+      "size": [
+        19,
+        31
+      ],
+      "row": 30,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        19,
+        31
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        19,
+        31
+      ],
+      "row": 15,
+      "negative_height": true,
+      "offset": 1140
+    },
+    {
+      "size": [
+        19,
+        31
+      ],
+      "row": 30,
+      "negative_height": true,
+      "offset": 2280
+    },
+    {
+      "size": [
+        65,
+        49
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 12480
+    },
+    {
+      "size": [
+        65,
+        49
+      ],
+      "row": 24,
+      "negative_height": false,
+      "offset": 6240
+    },
+    {
+      "size": [
+        65,
+        49
+      ],
+      "row": 48,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        65,
+        49
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        65,
+        49
+      ],
+      "row": 24,
+      "negative_height": true,
+      "offset": 6240
+    },
+    {
+      "size": [
+        65,
+        49
+      ],
+      "row": 48,
+      "negative_height": true,
+      "offset": 12480
+    },
+    {
+      "size": [
+        403,
+        201
+      ],
+      "row": 0,
+      "negative_height": false,
+      "offset": 322400
+    },
+    {
+      "size": [
+        403,
+        201
+      ],
+      "row": 100,
+      "negative_height": false,
+      "offset": 161200
+    },
+    {
+      "size": [
+        403,
+        201
+      ],
+      "row": 200,
+      "negative_height": false,
+      "offset": 0
+    },
+    {
+      "size": [
+        403,
+        201
+      ],
+      "row": 0,
+      "negative_height": true,
+      "offset": 0
+    },
+    {
+      "size": [
+        403,
+        201
+      ],
+      "row": 100,
+      "negative_height": true,
+      "offset": 161200
+    },
+    {
+      "size": [
+        403,
+        201
+      ],
+      "row": 200,
+      "negative_height": true,
+      "offset": 322400
+    }
+  ]
+}

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from officertools_build.paths import PROJECT_ROOT as ROOT
 import argparse
+import sys
+from pathlib import Path
 
 
 SUBMODULES = ("officertools", "pypdf", "pyzipper", "openpyxl", "fontTools.ttLib", "pyclipper")
@@ -15,6 +17,27 @@ PLATFORM_IMPORTS = {
 }
 
 
+def pillow_resources(platform):
+    """Preserve macOS RAQM's dlopen name, which Mach-O dependency scans omit."""
+    if platform != "darwin" or sys.platform != "darwin":
+        return [], []
+    import ctypes.util
+    from PIL import features
+    if not features.check("raqm"):
+        return [], []
+    name = ctypes.util.find_library("fribidi")
+    if not name or not Path(name).is_file():
+        # Statically linked Pillow wheels need no separate FriBidi binary.
+        return [], []
+    library = Path(name)
+    license_file = library.resolve().parent.parent / "COPYING"
+    if not license_file.is_file():
+        raise RuntimeError("FriBidi 运行库缺少随包许可证：" + str(license_file))
+    # Retain libfribidi.dylib, not the resolved libfribidi.0.dylib basename:
+    # Pillow's embedded RAQM loads the former by name.
+    return [(str(license_file), "licenses/fribidi")], [(str(library), ".")]
+
+
 def dependency_arguments(platform):
     arguments = []
     for name in SUBMODULES:
@@ -23,12 +46,16 @@ def dependency_arguments(platform):
         arguments += ["--collect-all", name]
     for name in HIDDEN_IMPORTS + PLATFORM_IMPORTS[platform]:
         arguments += ["--hidden-import", name]
+    datas, binaries = pillow_resources(platform)
+    for option, resources in (("--add-data", datas), ("--add-binary", binaries)):
+        for source, destination in resources:
+            arguments += [option, source + ":" + destination]
     return arguments
 
 
 def spec_dependencies(platform):
     from PyInstaller.utils.hooks import collect_all, collect_submodules
-    datas, binaries = [], []
+    datas, binaries = pillow_resources(platform)
     hidden = list(HIDDEN_IMPORTS + PLATFORM_IMPORTS[platform])
     for name in SUBMODULES:
         hidden.extend(collect_submodules(name))

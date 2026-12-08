@@ -1,0 +1,232 @@
+{
+  "profiles": [
+    {
+      "file": "photoslideshow.exe",
+      "sha256": "713c1c9978de2b7406fc8c1154db1c84ef024112b4aa7a73536803f20953a87a",
+      "clear": "0x66ce8c",
+      "realloc": "0x402b38",
+      "region_methods": [
+        "0x66ce28",
+        "0x66cec4",
+        "0x66cf50",
+        "0x403d78"
+      ],
+      "count": 1610,
+      "submitted_groups": 1288,
+      "record_sha256": "f8ebb46b4e6e89543c58154c2d1863540a3207ac385e70113342c3479b83d323",
+      "growth": [
+        {
+          "count": 0,
+          "capacity": 0,
+          "allocations": [],
+          "result": 0
+        },
+        {
+          "count": 1,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 499,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 500,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 501,
+          "capacity": 1000,
+          "allocations": [
+            8036,
+            16036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 1000,
+          "capacity": 1000,
+          "allocations": [
+            8036,
+            16036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 1001,
+          "capacity": 1500,
+          "allocations": [
+            8036,
+            16036,
+            24036
+          ],
+          "result": 33599488
+        }
+      ],
+      "boundary": "Execute shipped Clear/AddRect/CreateRegion numeric instructions.\n\nRun with python -m tools.verify_original_regions <original file> --output <JSON>.\nObject allocation, ReallocMem storage, ExtCreateRegion's return and object\nfree are declared substitutions. Windows/GDI region acceptance is not tested."
+    },
+    {
+      "file": "ShowExecutor.exe",
+      "sha256": "c9bf5df46313a7047fec69bf06a687cb1001150c0fbd8c639f65faa962b106ed",
+      "clear": "0x47c29c",
+      "realloc": "0x402848",
+      "region_methods": [
+        "0x47c238",
+        "0x47c2d4",
+        "0x47c360",
+        "0x403974"
+      ],
+      "count": 1610,
+      "submitted_groups": 1288,
+      "record_sha256": "f8ebb46b4e6e89543c58154c2d1863540a3207ac385e70113342c3479b83d323",
+      "growth": [
+        {
+          "count": 0,
+          "capacity": 0,
+          "allocations": [],
+          "result": 0
+        },
+        {
+          "count": 1,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 499,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 500,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 501,
+          "capacity": 1000,
+          "allocations": [
+            8036,
+            16036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 1000,
+          "capacity": 1000,
+          "allocations": [
+            8036,
+            16036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 1001,
+          "capacity": 1500,
+          "allocations": [
+            8036,
+            16036,
+            24036
+          ],
+          "result": 33599488
+        }
+      ],
+      "boundary": "Execute shipped Clear/AddRect/CreateRegion numeric instructions.\n\nRun with python -m tools.verify_original_regions <original file> --output <JSON>.\nObject allocation, ReallocMem storage, ExtCreateRegion's return and object\nfree are declared substitutions. Windows/GDI region acceptance is not tested."
+    },
+    {
+      "file": "ShowScr.scr",
+      "sha256": "6f897e6c8001584bdd1354ebb45f1ba25ad46973e7a909b2b93f5f7b8bf10394",
+      "clear": "0x475314",
+      "realloc": "0x402848",
+      "region_methods": [
+        "0x4752b0",
+        "0x47534c",
+        "0x4753d8",
+        "0x4039d4"
+      ],
+      "count": 1610,
+      "submitted_groups": 1288,
+      "record_sha256": "f8ebb46b4e6e89543c58154c2d1863540a3207ac385e70113342c3479b83d323",
+      "growth": [
+        {
+          "count": 0,
+          "capacity": 0,
+          "allocations": [],
+          "result": 0
+        },
+        {
+          "count": 1,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 499,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 500,
+          "capacity": 500,
+          "allocations": [
+            8036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 501,
+          "capacity": 1000,
+          "allocations": [
+            8036,
+            16036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 1000,
+          "capacity": 1000,
+          "allocations": [
+            8036,
+            16036
+          ],
+          "result": 33599488
+        },
+        {
+          "count": 1001,
+          "capacity": 1500,
+          "allocations": [
+            8036,
+            16036,
+            24036
+          ],
+          "result": 33599488
+        }
+      ],
+      "boundary": "Execute shipped Clear/AddRect/CreateRegion numeric instructions.\n\nRun with python -m tools.verify_original_regions <original file> --output <JSON>.\nObject allocation, ReallocMem storage, ExtCreateRegion's return and object\nfree are declared substitutions. Windows/GDI region acceptance is not tested."
+    }
+  ]
+}
