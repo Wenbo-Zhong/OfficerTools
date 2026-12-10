@@ -119,8 +119,14 @@ class RandomTransition:
             self.thresholds = None
 
 
-def prepare(effect, after, checkpoint=None):
+def prepare(effect, after, checkpoint=None, before=None):
     params = RULES[EFFECTS.index(effect)][3]
+    if effect == "pixelate":
+        from .slideshow_pixelate import PixelateTransition
+        state = PixelateTransition(effect, after.size, checkpoint)
+        if before is not None:
+            state.bind(before, after)
+        return state
     if params.get("uneven"):
         from .slideshow_uneven import UnevenTransition
         return UnevenTransition(effect, after.size, bitmap_seed(after), checkpoint)

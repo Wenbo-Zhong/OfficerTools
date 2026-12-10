@@ -10,6 +10,7 @@ from .slideshow_edits import prepared_image
 from .slideshow_timing import sample_progress
 from .slideshow_random import prepare as prepare_random
 from .slideshow_uneven import UnevenTransition
+from .slideshow_pixelate import PixelateTransition, validate_size
 
 
 def frames(job, items, size, layout, background, fps):
@@ -24,14 +25,14 @@ def frames(job, items, size, layout, background, fps):
                 current = compose(source, size, layout, background)
             still = current.tobytes()
             if previous is not None and item["transition-frames"]:
-                random_state = prepare_random(item["effect"], current, job.checkpoint)
+                random_state = prepare_random(item["effect"], current, job.checkpoint, before=previous)
             for index in range(item["frames"]):
                 job.checkpoint()
                 if emitted % fps == 0:
                     job.checkpoint(5 + emitted * 95 / total, "正在编码 MP4…")
                 if previous is not None and item["effect"] != "cut" and index < item["transition-frames"]:
                     timing = item.get("timing", {})
-                    if isinstance(random_state, UnevenTransition) and timing.get("mode") == "step":
+                    if isinstance(random_state, (UnevenTransition, PixelateTransition)) and timing.get("mode") == "step":
                         # A video frame may span several ideal timer callbacks.
                         # Advance every changed original percentage, even when
                         # its frame is not sampled by the output frame rate.
@@ -42,7 +43,7 @@ def frames(job, items, size, layout, background, fps):
                         sampled_callbacks = callbacks
                     progress = (sample_progress(timing, index, fps) if timing.get("mode") == "step"
                                 else index / item["transition-frames"])
-                    if isinstance(random_state, UnevenTransition) and timing.get("mode") != "step":
+                    if isinstance(random_state, (UnevenTransition, PixelateTransition)) and timing.get("mode") != "step":
                         random_state.update_duration(progress)
                     with preview_frame(previous, current, item["effect"], progress, random_state) as image:
                         yield image.tobytes()
@@ -79,6 +80,8 @@ def export(job):
     if (not 2 <= width <= 7680 or not 2 <= height <= 4320 or width % 2 or height % 2
             or not 1 <= fps <= 60):
         raise ValueError("视频尺寸须为偶数（最大 7680×4320），帧率 1～60。")
+    if any(item["effect"] == "pixelate" for item in items):
+        validate_size((width, height))
     for index, item in enumerate(items):
         item["frames"] = max(1, round(item["interval"] * fps))
         item["transition-frames"] = max(1, round(item["duration"] * fps)) if item["duration"] else 0

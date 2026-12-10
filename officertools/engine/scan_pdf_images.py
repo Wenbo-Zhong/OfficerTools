@@ -6,14 +6,7 @@ from .scan_geometry import SMALL_ANGLE, centered_box, content_box, midline_sampl
 from .scan_rotation import rotate_scan
 from .scan_shear import rotate_crop_scan
 from .scan_encoding import replace_scan_image, rotation_fill
-
-
-def _visible_image(image):
-    if image.mode in ("RGBA", "LA"):
-        background = Image.new("RGB", image.size, "white")
-        background.paste(image.convert("RGB"), mask=image.getchannel("A"))
-        return background
-    return image.convert("RGB")
+from .scan_preprocess import visible_image as _visible_image
 
 
 def deskew_images(page, writer, job, page_number, estimate, orient, otsu):

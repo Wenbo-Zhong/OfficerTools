@@ -1,0 +1,11 @@
+{
+  "source": "8071_093.3B.tif",
+  "sha256": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452",
+  "repository": "https://github.com/tesseract-ocr/test",
+  "revision": "232ff181c66516116ec0e84c4963f70de15050fd",
+  "controlled_original_transcript": "Guarendi's",
+  "detected_word": "Guarendi’s",
+  "capture": "Actual pinned eng fast layout; only this measured word selected from full page.",
+  "tsv": "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\r\n5\t1\t18\t1\t1\t1\t1759\t167\t191\t34\t91.787262\tGuarendi’s\r\n",
+  "hocr": "<div class=\"ocr_line\" title=\"bbox 1759 167 2378 204; baseline 0.008 -5; x_size 44.501034; x_descenders 10.501034; x_ascenders 13\"><span class=\"ocrx_word\" id=\"word_1_245\" title=\"bbox 1759 167 1950 201; x_wconf 91\">\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1759 168 1790 199; x_conf 99.043602\">G</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1782 167 1800 201; x_conf 98.955269\">u</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1793 179 1813 199; x_conf 99.042381\">a</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1815 179 1832 199; x_conf 99.040436\">r</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1836 179 1849 199; x_conf 99.042778\">e</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1851 180 1891 200; x_conf 98.913399\">n</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1881 167 1899 201; x_conf 99.041565\">d</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1893 167 1914 200; x_conf 98.826752\">i</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1918 168 1937 200; x_conf 98.966255\">’</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1936 180 1950 201; x_conf 99.042747\">s</span>\n      </span>\n      </div>"
+}

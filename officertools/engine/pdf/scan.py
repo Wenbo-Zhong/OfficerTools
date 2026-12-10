@@ -10,8 +10,9 @@ import fitz
 from PIL import Image
 from pypdf import PdfReader, PdfWriter, Transformation
 from officertools.engine.common import Result, safe_stem, unique
+from officertools.engine.image_frames import read_frame as read_tiff_frame
 from officertools.engine.pdf.basic import _reader, _write, parse_ranges
-from .analysis import _trim, detect_orientation, estimate_angle, otsu
+from .analysis import detect_orientation, estimate_angle, otsu
 from .document import open_pdf, page_image
 
 def crop_preserved(page, box, image_size):
@@ -94,6 +95,7 @@ def publish_scan(job, path, dest, revision):
 
 def scan_process(job, *, preview_page=None):
     from officertools.engine.scan_geometry import SMALL_ANGLE, midline_sample, midline_size, centered_box, content_box
+    from officertools.engine.scan_preprocess import visible_image
     path = job.file()
     info = path.stat()
     revision = (info.st_size, info.st_mtime_ns)
@@ -114,8 +116,7 @@ def scan_process(job, *, preview_page=None):
         for n in indexes:
             job.checkpoint(n * 100 / count, "第 {} / {} 页".format(n + 1, count))
             if is_tiff:
-                source.seek(n)
-                image = source.copy() if source.mode == "L" else source.convert("RGB")
+                image = read_tiff_frame(source, n)
             else:
                 image = page_image(source[n], dpi) if n in chosen else None
             if n not in chosen:
@@ -124,6 +125,12 @@ def scan_process(job, *, preview_page=None):
                 else:
                     writer.add_page(reader.pages[n])
                 continue
+            if image.mode == "P" and "transparency" in image.info:
+                image = image.convert("RGBA")
+            elif is_tiff and image.mode not in ("RGB", "L", "RGBA", "LA", "P", "1"):
+                # Retain the existing conversion for other selected TIFF modes;
+                # unselected high-depth frames above keep their original data.
+                image = image.convert("RGB")
             image_objects = (not is_tiff and job.tool == "pdf-deskew"
                              and job.opt("mode", "preserve") == "images")
             if not image_objects and min(image.size) < job.number("min-edge", 0):
@@ -133,7 +140,7 @@ def scan_process(job, *, preview_page=None):
                     writer.add_page(reader.pages[n])
                 continue
             if job.flag("drop-blank"):
-                histogram = image.convert("L").histogram()
+                histogram = visible_image(image).convert("L").histogram()
                 if sum(histogram[:235]) <= image.width * image.height * .0005:
                     removed += 1
                     continue
@@ -146,11 +153,12 @@ def scan_process(job, *, preview_page=None):
             if job.tool == "pdf-deskew":
                 orientation = 0
                 if job.flag("auto-orient"):
-                    orientation, message = detect_orientation(image, job)
+                    orientation, message = detect_orientation(visible_image(image), job)
                     log.append("第 {} 页：{}".format(n + 1, message))
                     if orientation:
                         image = image.rotate(orientation, expand=True, fillcolor="white")
-                sample = midline_sample(image) if job.flag("midline") else image
+                visible = visible_image(image)
+                sample = midline_sample(visible) if job.flag("midline") else visible
                 skew = estimate_angle(sample, job.number("max-angle", 10), job.checkpoint,
                                       job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"))
                 if abs(skew) <= SMALL_ANGLE:
@@ -205,7 +213,7 @@ def scan_process(job, *, preview_page=None):
                         raise RuntimeError("阈值必须在 0 到 255 之间。")
                     image = gray.point(lambda p: 255 if p > threshold else 0, mode="1")
             if job.flag("trim"):
-                image = _trim(image, max(0, int(job.number("margin", 12))))
+                image = image.crop(content_box(visible_image(image), max(0, int(job.number("margin", 12)))))
             if is_tiff:
                 frames.append(image)
             else:
@@ -228,6 +236,8 @@ def scan_process(job, *, preview_page=None):
 
 def scan_preview(job, page_number):
     """Render the selected input page and the actual single-page export."""
+    from officertools.engine.scan_preprocess import visible_image
+
     index = page_number - 1
     path = job.file()
     is_tiff = path.suffix.lower() in (".tif", ".tiff")
@@ -236,8 +246,7 @@ def scan_preview(job, page_number):
         if not 0 <= index < count:
             raise ValueError("请输入 1 到 {} 之间的页码。".format(count))
         if is_tiff:
-            source.seek(index)
-            before = source.convert("RGB")
+            before = visible_image(read_tiff_frame(source, index))
         else:
             before = page_image(source[index], 110)
         before.thumbnail((700, 800))
@@ -246,7 +255,7 @@ def scan_preview(job, page_number):
     except BlankScanPage:
         return before, None, "此页被判定为空白，批量输出时会跳过。"
     with (Image.open(result.files[0]) if is_tiff else fitz.open(result.files[0])) as source:
-        after = source.convert("RGB") if is_tiff else page_image(source[0], 110)
+        after = visible_image(read_tiff_frame(source, 0)) if is_tiff else page_image(source[0], 110)
         after.thumbnail((700, 800))
     if index not in parse_ranges(job.opt("ranges"), count):
         message = "此页不在处理范围内，批量输出时会原样保留。"

@@ -71,7 +71,11 @@ class CjkRecoveryTests(unittest.TestCase):
                                 "confidence": 79.99 if low_confidence else 84.43}
                     return {"detected": "", "confidence": -1}
 
-                with patch.object(confirmation, "_crop_recognition", side_effect=recognition):
+                with patch.object(confirmation, "_crop_recognition", side_effect=recognition), \
+                        patch.object(confirmation, "_crop_recognitions", side_effect=lambda gray, boxes,
+                                     detector, workspace, mode, languages: [
+                                         recognition(gray, box, detector, workspace, mode, languages)
+                                         for box in boxes]):
                     result = confirmation._confirmed_partition(
                         image, expected, ("unused", ["-l", "chi_sim", "--psm", "6"]), Path(folder))
                 if bad_text or low_confidence or no_anchor:

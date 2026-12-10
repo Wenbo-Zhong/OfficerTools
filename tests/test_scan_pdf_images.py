@@ -251,7 +251,8 @@ class ScanPDFImageTests(unittest.TestCase):
                 self.assertEqual(len(info), 2)
                 self.assertEqual(info[0]["width"], info[1]["width"])
                 self.assertEqual(info[0]["height"], info[1]["height"])
-                self.assertEqual((info[0]["width"], info[0]["height"]), (134, 170))
+                # Original 0x5576f5 RGB core returns this canvas for 120x160, 5°.
+                self.assertEqual((info[0]["width"], info[0]["height"]), (133, 169))
                 pix = output[0].get_pixmap()
                 self.assertEqual(pix.pixel(2, 2), (0, 153, 255))
 

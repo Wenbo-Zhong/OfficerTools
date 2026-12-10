@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 import math
 
-from PIL import Image, ImageOps, ImageStat
+from PIL import Image, ImageStat
+
+from .image_frames import displayed_frame
 
 
 @dataclass(frozen=True)
@@ -30,8 +32,7 @@ def signature(path, checkpoint=lambda: None):
         loop = source.info.get("loop") if count > 1 else None
         for index in range(count):
             checkpoint()
-            source.seek(index)
-            frame = ImageOps.exif_transpose(source).convert("RGBA")
+            frame = displayed_frame(source, index).convert("RGBA")
             # Invisible RGB values must not distinguish two identical displays.
             canvas = Image.new("RGBA", frame.size, "white")
             canvas.alpha_composite(frame)

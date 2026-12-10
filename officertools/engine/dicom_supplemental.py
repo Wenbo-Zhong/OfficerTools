@@ -70,17 +70,7 @@ def color_tables(ds):
 def render(ds, values, photo, size, job, frame, warnings):
     if photo != "MONOCHROME2" or "PixelData" not in ds or int(ds.SamplesPerPixel) != 1:
         raise ValueError("DICOM 补充调色板当前需要单通道整数 MONOCHROME2 像素。")
-    if str(ds.get("LossyImageCompression", "00")) != "00":
-        raise ValueError("DICOM 补充调色板不能用于已声明有损压缩的像素，颜色索引可能已改变。")
-    syntax = ds.file_meta.TransferSyntaxUID
-    # A lossy transfer syntax cannot be made safe by an absent or incorrect
-    # LossyImageCompression flag. Only known lossless image syntaxes qualify.
-    lossless = {"1.2.840.10008.1.2.5", "1.2.840.10008.1.2.4.57",
-                "1.2.840.10008.1.2.4.70", "1.2.840.10008.1.2.4.80",
-                "1.2.840.10008.1.2.4.90", "1.2.840.10008.1.2.4.201",
-                "1.2.840.10008.1.2.4.202"}
-    if syntax.is_compressed and str(syntax) not in lossless:
-        raise ValueError("DICOM 补充调色板需要已核实的无损压缩传输语法，不能使用有损或未知编码。")
+    lossless_pixels(ds, "补充调色板")
     channels, first = color_tables(ds)
     gray_values = [value for value in values if value < first]
     color_values = [value for value in values if value >= first]
@@ -98,3 +88,18 @@ def render(ds, values, photo, size, job, frame, warnings):
         else:
             pixels.extend(byte(component*255/65535) for component in next(colors))
     return Image.frombytes("RGB", size, bytes(pixels))
+
+
+def lossless_pixels(ds, label):
+    """Palette indices require lossless samples in both color pipelines."""
+    if str(ds.get("LossyImageCompression", "00")) != "00":
+        raise ValueError("DICOM {}不能用于已声明有损压缩的像素，颜色索引可能已改变。".format(label))
+    syntax = ds.file_meta.TransferSyntaxUID
+    # A lossy transfer syntax cannot be made safe by an absent or incorrect
+    # LossyImageCompression flag. Only known lossless image syntaxes qualify.
+    lossless = {"1.2.840.10008.1.2.5", "1.2.840.10008.1.2.4.57",
+                "1.2.840.10008.1.2.4.70", "1.2.840.10008.1.2.4.80",
+                "1.2.840.10008.1.2.4.90", "1.2.840.10008.1.2.4.201",
+                "1.2.840.10008.1.2.4.202"}
+    if syntax.is_compressed and str(syntax) not in lossless:
+        raise ValueError("DICOM {}需要已核实的无损压缩传输语法，不能使用有损或未知编码。".format(label))

@@ -599,6 +599,65 @@ class FeatureUiTests(unittest.TestCase):
                         with self.assertRaises(ValueError):
                             image.getpixel((0, 0))
 
+    def test_slideshow_pixelate_controls_scrub_pause_reverse_and_close(self):
+        import hashlib
+        from tests.test_slideshow_pixelate import fixture, patterns
+        from officertools.engine.slideshow_effects import EFFECTS, EFFECT_LABELS
+        sequences = [row for row in fixture()["sequences"] if row["size"] == [31, 19]]
+        before, after = patterns(31, 19)
+        files = [Path(self.temp.name)/"pixelate-before.png", Path(self.temp.name)/"pixelate-after.png"]
+        before.save(files[0])
+        after.save(files[1])
+        before.close()
+        after.close()
+        host = self.window("slideshow")
+        for key, value in {"files":"|".join(map(str,files)), "width":"31", "height":"19"}.items():
+            host.vars[key].set(value)
+        host.slideshow_settings()
+        editor = host.slideshow_editor
+        editor.window.withdraw()
+        editor.listing.selection_clear(0,"end")
+        editor.listing.selection_set(1)
+        editor.select()
+        editor.stop_preview()
+        editor.loading=True
+        editor.vars["transition"].set(EFFECT_LABELS[EFFECTS.index("pixelate")])
+        editor.vars["transition-timing"].set("按原版百分比步进")
+        editor.loading=False
+        # The completed transition releases state. Check reverse setter calls
+        # within an active transition, before the explicit 100% completion.
+        sequence = next(row for row in sequences if row["percentages"][:4] == [0,60,50,41])
+        for percent, row in zip(sequence["percentages"], sequence["frames"]):
+            if percent == 100:
+                break
+            editor.scrub(str(percent))
+            self.assertEqual(hashlib.sha256(editor.rendered.tobytes()).hexdigest(),row["sha256"])
+            self.assertEqual((editor.photo.width(),editor.photo.height()),(31,19))
+            if percent:
+                retained = editor.random_state
+                pixel = retained.current.copy()
+                editor.stop_preview()
+                self.assertTrue((pixel == retained.current).all())
+        editor.release_random()
+        editor.loading=True
+        editor.vars["transition-timing"].set("按转场时长")
+        editor.loading=False
+        continuous=next(row for row in sequences if row["percentages"] == list(range(101)))
+        for percent in (25,50,50,80,20,0,60):
+            editor.scrub(str(percent))
+            self.assertEqual(hashlib.sha256(editor.rendered.tobytes()).hexdigest(),
+                             continuous["frames"][percent]["sha256"])
+        state=editor.random_state
+        editor.scrub("100")
+        self.assertIsNone(editor.random_state)
+        self.assertIsNone(state.current)
+        editor.scrub("50")
+        state=editor.random_state
+        host.win.destroy()
+        self.assertIsNone(state.current)
+        self.assertIsNone(editor.frames)
+        self.assertIsNone(editor.preview_after)
+
     def test_slideshow_uneven_scrub_pixels_pause_and_replay_seed(self):
         import hashlib
         import json

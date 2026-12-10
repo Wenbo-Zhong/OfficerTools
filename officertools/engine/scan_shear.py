@@ -11,8 +11,8 @@ from .scan_geometry import PI_EXTENDED, SMALL_ANGLE, _extended
 def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
     """Translate 0x5472a8: signed 12-bit weights and nearest/even rounding.
 
-    Source numeric instructions establish RGB semantics. Original native gray
-    dispatch uses its point sampler; other modes retain the existing path.
+    RGB and alpha use the same coordinates/weights, with zero alpha outside.
+    Original native gray dispatch uses its point sampler.
     """
     angle = float(angle)
     if not math.isfinite(angle) or abs(angle) > 90:
@@ -20,10 +20,10 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
     check()
     if abs(angle) <= SMALL_ANGLE:
         return image.copy()
-    if image.mode == "L":
+    if image.mode in ("L", "LA"):
         from .scan_rotation import rotate_scan
         return rotate_scan(image, angle, Image.Resampling.NEAREST, check=check, fill=fill)
-    if image.mode != "RGB":
+    if image.mode not in ("RGB", "RGBA"):
         from .scan_rotation import rotate_scan
         return rotate_scan(image, angle, check=check, fill=fill)
     # The original multiplies in extended precision before truncating. For
@@ -37,6 +37,9 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
         angle += 90
     if not angle:
         return image.copy()
+    if image.mode == "RGBA":
+        fill = (*fill, 0)
+    channels = len(fill)
     radians = float(_extended(_extended(Fraction(abs(angle))*PI_EXTENDED)/180))
     tangent, sine = math.tan(radians/2), math.sin(radians)
     width, height = image.size
@@ -46,7 +49,7 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
     cut_x = round((second_height-height-cut_y)*tangent)
     second_height -= 2*cut_y
     final_width = round(second_height*tangent+first_width+1-2*cut_x)
-    source = np.asarray(image.convert("RGB"))
+    source = np.asarray(image)
     color = np.array(fill, dtype="int32")
 
     def shear_line(pixels, destination, translation, weight):
@@ -68,7 +71,7 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
             blended = np.rint((last*weight+color*(4096-weight)+2048)/4096)
             destination[length+translation] = np.clip(blended, 0, 255).astype("uint8")
 
-    first = np.empty((height, first_width, 3), dtype="uint8")
+    first = np.empty((height, first_width, channels), dtype="uint8")
     first[:] = fill
     for y in range(height):
         check()
@@ -76,7 +79,7 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
         shift = round(offset)
         weight = math.trunc((offset-shift)*4096)
         shear_line(source[y], first[y], shift, weight)
-    second = np.empty((second_height, first_width, 3), dtype="uint8")
+    second = np.empty((second_height, first_width, channels), dtype="uint8")
     second[:] = fill
     for x in range(first_width):
         check()
@@ -85,7 +88,7 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
         weight = round((offset-shift)*4096)
         shear_line(first[:, x], second[:, x], shift-cut_y, weight)
     del first
-    output = np.empty((second_height, final_width, 3), dtype="uint8")
+    output = np.empty((second_height, final_width, channels), dtype="uint8")
     output[:] = fill
     for y in range(second_height):
         check()
@@ -94,5 +97,5 @@ def rotate_crop_scan(image, angle, check=lambda: None, fill=(255, 255, 255)):
         weight = round((offset-shift)*4096)
         shear_line(second[y], output[y], shift-cut_x, weight)
     check()
-    result = Image.fromarray(output, "RGB")
+    result = Image.fromarray(output, image.mode)
     return result

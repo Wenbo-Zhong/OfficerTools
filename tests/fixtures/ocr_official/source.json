@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/tesseract-ocr/test",
+  "revision": "232ff181c66516116ec0e84c4963f70de15050fd",
+  "license": "Apache-2.0",
+  "files": {
+    "phototest.tif": {
+      "path": "testing/phototest.tif",
+      "sha256": "d2241a1eb6d6cd2eb6544b8e228c2862c852b7467d16ed636caa32179b780692"
+    },
+    "phototest.txt": {
+      "path": "testing/phototest.txt",
+      "sha256": "76ef157baeb6ab275b7d90f310477a8060d5822aea2b2e05d480f459b016a6ed"
+    },
+    "phototest-rotated-L.png": {
+      "path": "testing/phototest-rotated-L.png",
+      "sha256": "f9c80afb481abc07fdc6ff013df3048ef31141e7b1b90ec90ccbee8c3eddbea7"
+    },
+    "8071_093.3B.tif": {
+      "path": "testing/8071_093.3B.tif",
+      "sha256": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452"
+    },
+    "8071_093.3B.txt": {
+      "path": "testing/8071_093.3B.txt",
+      "sha256": "29f290e47012a809f5139c796493b3c693e44e009dd8fb3dafe15420e8b4c7d5"
+    }
+  },
+  "scope": "Official transcript is controlled input for measured positioning, not Qwen inference accuracy. Joined fo ink remains without independent character boxes."
+}

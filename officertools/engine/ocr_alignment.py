@@ -209,6 +209,7 @@ def measured_characters(report, hocr, image_path=None, detector=None):
             reason = "字符框覆盖其他字符，无法独立定位"
         if reason:
             rejected.append(dict(char, reason=reason))
+            rejected_words.add(char["word_index"])
             used.discard(char["text_start"])
     report["rejected_characters"] = rejected
     rejected_indexes = {char["text_start"] for char in rejected}
@@ -304,6 +305,9 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
         width, height = image.size
     report = align(text, tsv, width, height, regions=transcription_regions)
     if hocr is not None:
+        if transcription_regions is None:
+            from .ocr_layout import recover_layout
+            hocr = recover_layout(image_path, report, hocr, detector, dpi)
         measured_characters(report, hocr, image_path, detector)
     report["granularity"] = granularity
     if layout_recovery:

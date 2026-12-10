@@ -20,6 +20,7 @@ HARNESS = r"""
 #include <string>
 #include <vector>
 #include <iostream>
+#include <iomanip>
 #include "slideshow_rules.h"
 using UINT=uint32_t;using BYTE=unsigned char;using ULONGLONG=unsigned long long;using LONGLONG=long long;
 using HWND=int;using LRESULT=int;
@@ -31,6 +32,8 @@ static ULONGLONG transitionStarted=0,pauseStarted=0,transitionLast=0,transitionN
 static int transitionPercent=0;
 static TransitionRandomPlan randomPlan;
 static TransitionUnevenPlan unevenPlan;
+static TransitionPixelatePlan pixelatePlan;
+static std::unique_ptr<Bitmap> pixelateIncoming;
 static UINT unevenId=0,unevenSeed=0,unevenFirst=0,unevenSecond=0,unevenThird=0;
 static bool preview=false,audioOpen=false,paused=false,musicFinished=false,
 finished=false,loopSlides=false;
@@ -59,25 +62,56 @@ if(unevenPlan.id!=int(effect))unevenPlan=transitionPrepareUneven(effect,
 timings[current].mode?31:65,timings[current].mode?19:49,unevenSeed);
 __UNEVEN_UPDATE__
 return true;}
+bool updatePixelateFrame(HWND,double progress){
+if(!transitionHasPixelate(effect))return true;
+const int w=timings[current].mode?31:65,h=timings[current].mode?19:49;
+static std::vector<BYTE> after;
+if(pixelatePlan.current.empty()){
+std::vector<BYTE> before(w*h*3);after.resize(w*h*3);
+for(int y=0;y<h;++y)for(int x=0;x<w;++x){int a=(y*w+x)*3;
+before[a]=(x*17+y*11)%256;before[a+1]=(x*3+y*19)%256;before[a+2]=(x*13+y*7)%256;
+after[a]=(x*7+y*23+41)%256;after[a+1]=(x*29+y*5+89)%256;after[a+2]=(x*11+y*31+173)%256;}
+if(!transitionPreparePixelate(pixelatePlan,w,h,before.data(),w*3,3,3))return false;}
+return transitionUpdatePixelate(pixelatePlan,after.data(),w*3,progress,!timings[current].mode);}
 __FUNCTIONS__
 LRESULT dispatchTimer(HWND hwnd,UINT wp){
 __TIMER__
 return 0;}
 void check(bool condition,const char* label){if(!condition){std::cerr<<label<<'\n';std::exit(1);}}
+void printPixels(){
+std::cout<<"pixels:";
+for(auto value:pixelatePlan.current)std::cout<<std::hex<<std::setw(2)<<std::setfill('0')<<int(value);
+std::cout<<std::dec<<'\n';}
 int main(int argc,char** argv){
 if(argc!=2 && argc!=7)return 2;
 std::string scenario=argv[1];
 if(argc==7){unevenId=std::stoul(argv[2]);unevenSeed=std::stoul(argv[3]);
 unevenFirst=std::stoul(argv[4]);unevenSecond=std::stoul(argv[5]);unevenThird=std::stoul(argv[6]);}
-UINT mode=scenario=="duration" || scenario=="uneven-duration"?0:1;
+UINT mode=scenario=="duration" || scenario=="uneven-duration" || scenario=="pixelate-duration"?0:1;
 UINT exact=scenario=="jitter-fixed"?0:1;
 timings={{500,1,400,mode,25,100,exact},{500,1,400,mode,25,100,exact}};
 if(scenario=="uneven" || scenario=="uneven-duration")timings[1].effect=unevenId;
+if(scenario=="pixelate" || scenario=="pixelate-duration")timings[1].effect=172;
 check(loadFrame(),"load first");schedule(1);
 check(timers[1]==500 && !previousBitmap,"initial hold");
 now=500;dispatchTimer(1,1);
 check(current==1 && previousBitmap && timers[2]==(mode?100U:16U),"start incoming transition");
-if(scenario=="uneven" || scenario=="uneven-duration"){
+if(scenario=="pixelate" || scenario=="pixelate-duration"){
+// Execute the real WM_TIMER branch without any WM_PAINT dispatch.
+now=600;dispatchTimer(1,2);
+check(pixelatePlan.percent==25 && transitionPercent==25,"first cumulative callback");printPixels();
+now=700;dispatchTimer(1,2);
+check(pixelatePlan.percent==50 && transitionPercent==50,"coalesced cumulative callback");printPixels();
+auto retained=pixelatePlan.current;updatePixelateFrame(1,.5);
+check(pixelatePlan.current==retained,"same progress paint leaves pixels unchanged");
+now=750;toggle(1);now=10750;dispatchTimer(1,2);
+check(pixelatePlan.current==retained,"paused timer leaves pixels unchanged");toggle(1);
+now=10800;dispatchTimer(1,2);
+check(pixelatePlan.percent==75 && transitionPercent==75,"resume excludes paused time");printPixels();
+now=10900;dispatchTimer(1,2);
+check(!previousBitmap && pixelatePlan.current.empty() && pixelatePlan.original.empty()
+&& !pixelateIncoming && timers[1]==(mode?500U:250U),"completion releases cumulative frame");
+}else if(scenario=="uneven" || scenario=="uneven-duration"){
 // No WM_PAINT is dispatched between these progress callbacks.
 now=600;dispatchTimer(1,2);
 check(transitionPercent==25 && unevenPlan.percent==25 && unevenPlan.seed==unevenFirst,"first callback region");
@@ -201,3 +235,17 @@ class NativeTimingTests(unittest.TestCase):
         for arguments in self.duration_cases:
             with self.subTest(effect_id=arguments[0]):
                 self.run_scenario("uneven-duration", arguments)
+
+    def test_pixelate_callbacks_without_paint_pause_and_completion_match_original_pixels(self):
+        import hashlib
+        reference = json.loads((ROOT / "tests/fixtures/slideshow_original_pixelate_extended.json").read_text())
+        for scenario, size, percentages in (("pixelate", [31, 19], [0, 25, 50, 75, 100]),
+                                             ("pixelate-duration", [65, 49], list(range(101)))):
+            sequence = next(row for row in reference["sequences"]
+                            if row["size"] == size and row["percentages"] == percentages)
+            expected = [row["sha256"] for row in sequence["frames"] if row["progress"] in (25, 50, 75)]
+            result = subprocess.run([str(self.root / "native"), scenario], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            pixels = [bytes.fromhex(line[len("pixels:"):]) for line in result.stdout.splitlines()
+                      if line.startswith("pixels:")]
+            self.assertEqual([hashlib.sha256(frame).hexdigest() for frame in pixels], expected)

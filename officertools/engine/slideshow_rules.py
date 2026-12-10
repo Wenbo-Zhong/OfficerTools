@@ -127,14 +127,15 @@ RULES = (
                           (name, label, "pivot", {"original": number})
                           for name, label, number in PIVOT_EFFECTS) + tuple(
                               (name, label, "stretch", {"original": number})
-                              for name, label, number in STRETCH_EFFECTS if number in (14, 15, 31, 32))
+                              for name, label, number in STRETCH_EFFECTS if number in (14, 15, 31, 32)) + (
+                                  ("pixelate", "像素化", "pixelate", {"original": 168}),)
 EFFECTS = tuple(rule[0] for rule in RULES)
 EFFECT_LABELS = tuple(rule[1] for rule in RULES)
 COVER_DIRECTIONS = {name: (params.get("dx", 0), params.get("dy", 0))
                     for name, _, kind, params in RULES if kind == "cover"}
 SHAPES = ("",)
-RULESET_TAG = "OBTRANS21"
-PLAYER_FORMAT = b"OBSLIDED"
+RULESET_TAG = "OBTRANS22"
+PLAYER_FORMAT = b"OBSLIDEE"
 FIELDS = ("bx", "by", "ax", "ay", "left", "top", "right", "bottom")
 COPY_FIELDS = ("left", "top", "right", "bottom", "ax", "ay")
 INTERSECTION_FIELDS = (
@@ -541,4 +542,9 @@ def player_geometry(language):
     output.append(player_pivot(language))
     from .slideshow_region import player as player_region
     output.append(player_region(language))
+    from .slideshow_pixelate import player as player_pixelate
+    output.append(player_pixelate(language))
+    output.append(("inline bool transitionHasPixelate(int id){" if cpp else
+                   "function transitionHasPixelate(id){") +
+                  f"return id=={EFFECTS.index('pixelate')};" + "}")
     return "\n".join(output)

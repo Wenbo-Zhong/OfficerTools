@@ -50,6 +50,11 @@ def _geometry(text_page, blocks):
                     coords = tuple(map(float, value.get("quad", "").split()))
                     quad = fitz.Quad(tuple(zip(coords[::2], coords[1::2])))
                     char["pdf_quad"] = tuple(tuple(point) for point in quad)
+                    if line.get("wmode"):
+                        # MuPDF's vertical structured-text origin is the pen
+                        # before advancement; quad.lr is the actual glyph
+                        # baseline, also used by texttrace and native painting.
+                        char["pdf_glyph_origin"] = tuple(quad.lr)
                     metrics = span["ascender"]-span["descender"]
                     if metrics <= 0:
                         continue
@@ -62,6 +67,8 @@ def _geometry(text_page, blocks):
                     span["text_deformation"] = "无效文字变换"
                 else:
                     height, shear = axes[0]
+                    if abs(height) > .01 and all(math.dist(axes[0], axis) <= .02 for axis in axes[1:]):
+                        span["font_axes"] = (height, shear)
                     if height <= .01:
                         span["text_deformation"] = "镜像文字"
                     elif abs(shear) > .01 or any(math.dist(axes[0], axis) > .02 for axis in axes[1:]):

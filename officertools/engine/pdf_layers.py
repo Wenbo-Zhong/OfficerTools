@@ -10,9 +10,10 @@ from dataclasses import dataclass, field
 import fitz
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject, NumberObject
+from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject
 
 from .pdf_image_clips import positioned_images
+from .pdf_groups import compositable_group, splittable_group
 from .pdf_shapes import editable_paths, fully_covered, paint_order
 from .pdf_text_geometry import text_blocks, requires_appearance
 
@@ -54,6 +55,12 @@ class Paint:
     kind: str
     raster: bool
     reason: str
+    mask: object = None
+    mask_matrix: tuple = None
+    mask_alpha: float = 1
+    mask_resources: object = None
+    native_group: bool = False
+    group_blends: bool = False
 
 
 @dataclass
@@ -72,7 +79,8 @@ class PaintTree:
         self.page = self.reader.pages[page.number]
         self.paints = []
         self.backdrop = False
-        self.root = self._parse(self.page.get_contents(), self.page["/Resources"], {}, 0)
+        self.root = self._parse(self.page.get_contents(), self.page["/Resources"],
+                                {"ctm": page.transformation_matrix}, 0)
 
     def _parse(self, source, resources, inherited, depth):
         if depth > 32:
@@ -80,8 +88,12 @@ class PaintTree:
         stream = Stream(source, resources, ContentStream(source, self.reader).operations)
         state, stack, text_start, text_raster, text_reason = dict(inherited), [], None, False, ""
 
-        def add(index, kind, raster=False, reason=""):
+        def add(index, kind, raster=False, reason="", mask=None):
             paint = Paint(len(self.paints), kind, raster, reason)
+            if mask is not None:
+                paint.mask, paint.mask_matrix = mask, tuple(state["mask_ctm"])
+                paint.mask_alpha = float(state.get("/ca", 1))
+                paint.mask_resources = state["mask_resources"]
             self.paints.append(paint)
             stream.paints[index] = paint
             stream.numbers.add(paint.number)
@@ -92,11 +104,16 @@ class PaintTree:
                 stack.append(dict(state))
             elif op == b"Q":
                 state = stack.pop()
+            elif op == b"cm":
+                state["ctm"] = fitz.Matrix(*map(float, args))*state["ctm"]
             elif op == b"gs":
                 gs = resources["/ExtGState"][args[0]].get_object()
-                for key in ("/SMask", "/BM", "/ca", "/CA"):
+                for key in ("/SMask", "/BM", "/ca", "/CA", "/AIS", "/OP", "/op", "/TR", "/TR2"):
                     if key in gs:
                         state[key] = gs[key]
+                if "/SMask" in gs:
+                    state["mask_ctm"] = state["ctm"]
+                    state["mask_resources"] = resources
                 blend = state.get("/BM", "/Normal")
                 if isinstance(blend, list):
                     blend = blend[0] if blend else "/Normal"
@@ -128,15 +145,19 @@ class PaintTree:
                     stream.paints[text_index] = paint
                 text_start = None
             elif text_start is None and op in PATH_PAINTS | {b"sh", b"INLINE IMAGE", b"Do"}:
+                native_group = False
+                group_blends = False
                 raster = masked or text_clip or state.get(b"cs") == "/Pattern" or state.get(b"CS") == "/Pattern"
                 reason = "软蒙版或文字/图案裁剪" if raster else ""
                 if op == b"Do":
                     form = resources["/XObject"][args[0]].get_object()
                     if form.get("/Subtype") == "/Form":
                         group = form.get("/Group")
-                        if not group:
+                        if not group or not raster and splittable_group(
+                                form, form.get("/Resources", resources), self.reader, state, depth+1):
+                            transform = fitz.Matrix(*map(float, form.get("/Matrix", [1, 0, 0, 1, 0, 0])))
                             child = self._parse(form, form.get("/Resources", resources),
-                                                dict(state, clip=True), depth+1)
+                                                dict(state, clip=True, ctm=transform*state["ctm"]), depth+1)
                             stream.forms[index] = child
                             stream.numbers.update(child.numbers)
                             continue
@@ -144,15 +165,38 @@ class PaintTree:
                         # internal overlaps must not be split into opaque paints.
                         if _backdrop_group(form, form.get("/Resources", resources), self.reader):
                             self.backdrop = True
+                        native_group = not raster and splittable_group(
+                            form, form.get("/Resources", resources), self.reader, state, depth+1,
+                            allow_alpha=True)
+                        if not native_group and not raster:
+                            from .pdf_blend import NONSEPARABLE_MODES
+                            used_modes = set()
+                            group_blends = compositable_group(
+                                form, form.get("/Resources", resources), self.reader, state, depth+1,
+                                used_modes=used_modes)
+                            native_group = group_blends
+                            if group_blends and used_modes.intersection(NONSEPARABLE_MODES):
+                                self.backdrop = True
+                            if not native_group and compositable_group(
+                                    form, form.get("/Resources", resources), self.reader, state,
+                                    depth+1, allow_backdrop=True):
+                                # An isolated parent may contain a child that
+                                # needs the parent's real internal backdrop.
+                                self.backdrop = True
                         raster, reason = True, "透明度组"
                     elif float(state.get("/ca", 1)) != 1:
                         raster, reason = True, "图片透明度"
                 elif op == b"INLINE IMAGE" and float(state.get("/ca", 1)) != 1:
                     raster, reason = True, "图片透明度"
-                add(index, "shading" if op == b"sh" else "graphic", raster, reason)
+                mask = (state["/SMask"] if masked and op in {b"S", b"s", b"f", b"F", b"f*"} and not text_clip
+                        and state.get(b"cs") != "/Pattern" and state.get(b"CS") != "/Pattern"
+                        and not _boolean(state.get("/AIS")) else None)
+                paint = add(index, "shading" if op == b"sh" else "graphic", raster, reason, mask)
+                paint.native_group = native_group
+                paint.group_blends = group_blends
         return stream
 
-    def isolated(self, selected, extract=False):
+    def isolated(self, selected, extract=False, remove_mask=False):
         writer = PdfWriter()
         page = writer.add_page(self.page)
         page.pop("/Annots", None)
@@ -162,6 +206,13 @@ class PaintTree:
 
         def rewrite(stream, inherited_mode=0):
             resources = DictionaryObject(stream.resources.clone(writer))
+            if remove_mask and "/ExtGState" in resources:
+                states = DictionaryObject()
+                for name, value in resources["/ExtGState"].items():
+                    state = DictionaryObject(value.get_object())
+                    state[NameObject("/SMask")] = NameObject("/None")
+                    states[name] = writer._add_object(state)
+                resources[NameObject("/ExtGState")] = states
             xobjects = DictionaryObject(resources.get("/XObject", {}))
             resources[NameObject("/XObject")] = xobjects
             operations, mode, stack = [], inherited_mode, []
@@ -220,6 +271,30 @@ class PaintTree:
         writer.write(output)
         return fitz.open(stream=output.getvalue(), filetype="pdf")
 
+    def mask_document(self, paint, transformation):
+        """Expose just a checked mask Form, without its outer group operation."""
+        writer = PdfWriter()
+        page = writer.add_page(self.page)
+        page.pop("/Annots", None)
+        original = paint.mask["/G"].get_object()
+        form = DecodedStreamObject()
+        form.set_data(original.get_data())
+        for key, value in original.items():
+            if key not in ("/Group", "/Length", "/Filter", "/DecodeParms"):
+                form[key] = value.clone(writer)
+        if "/Resources" not in form:
+            form[NameObject("/Resources")] = paint.mask_resources.clone(writer)
+        name = NameObject("/OfficeMask")
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/XObject"): DictionaryObject({name: writer._add_object(form)})})
+        content = ContentStream(None, writer)
+        matrix = fitz.Matrix(*paint.mask_matrix)*~transformation
+        content.operations = [([FloatObject(value) for value in matrix], b"cm"), ([name], b"Do")]
+        page.replace_contents(content)
+        output = io.BytesIO()
+        writer.write(output)
+        return fitz.open(stream=output.getvalue(), filetype="pdf")
+
 
 def _page_blocks(page):
     blocks = text_blocks(page)
@@ -270,13 +345,15 @@ def _needs_word_layers(page, blocks, paths):
                        for seq, box in graphics) for span in _spans(blocks))
 
 
-def page_objects(page, dpi=150, word=False, checkpoint=None):
+def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
     """Return (text blocks, paths, image blocks, appearance report).
 
     Report scope is either ``objects`` (only selected paints are rasterized) or
     ``page`` (backdrop blending/unknown structure requires the original page).
     """
     blocks = _page_blocks(page)
+    if prepare_text:
+        prepare_text(blocks)
     tree = None
     try:
         if page.first_annot or page.first_widget:
@@ -291,20 +368,47 @@ def page_objects(page, dpi=150, word=False, checkpoint=None):
             if images is not None:
                 return blocks, paths, images, {}
         if tree.backdrop:
-            raise ValueError("依赖背景颜色的混合模式")
+            from .pdf_blend import editable_blend_regions
+            regions = editable_blend_regions(page, tree, blocks, checkpoint)
+            if regions is not None:
+                return blocks, regions, [], {"scope": "objects", "count": 0,
+                                            "composited_regions": len(regions)}
+            raise ValueError(getattr(page, "_office_blend_reason", "依赖背景颜色的混合模式"))
         layers, reasons = [], set()
         for paint in tree.paints:
             if checkpoint:
                 checkpoint(message="分离第 {} / {} 个 PDF 绘制对象".format(paint.number+1, len(tree.paints)))
             with tree.isolated(paint.number, extract=True) as text_doc:
                 text = _text_blocks(text_doc[0])
+            if prepare_text:
+                prepare_text(text)
             with tree.isolated(paint.number) as isolated:
                 current = isolated[0]
                 deformed = requires_appearance(text, word)
                 raster = paint.raster or deformed or any(not page.rect.contains(fitz.Rect(span["bbox"])) for span in _spans(text))
                 paths, images = [], []
+                prepared_paths = False
+                if paint.mask is not None and not deformed:
+                    from .pdf_masks import editable_mask
+                    masked_paths = editable_mask(tree, paint, page)
+                    if masked_paths is not None:
+                        paths, raster, prepared_paths = masked_paths, False, True
+                if paint.native_group and not deformed:
+                    if paint.group_blends:
+                        from .pdf_blend import BlendEvaluator
+                        from .pdf_group_composite import editable_group_regions
+                        with BlendEvaluator() as evaluator:
+                            group_paths = editable_group_regions(current, blends=evaluator)
+                    else:
+                        group_paths = editable_paths(current, image_clips=True, group_opacity=True)
+                    if group_paths is None and not paint.group_blends:
+                        from .pdf_group_composite import editable_group_regions
+                        group_paths = editable_group_regions(current)
+                    if group_paths is not None:
+                        paths, raster, prepared_paths = group_paths, False, True
                 if paint.kind != "text" and not raster:
-                    paths = editable_paths(current, image_clips=True)
+                    if not prepared_paths:
+                        paths = editable_paths(current, image_clips=True)
                     if paths is not None:
                         image_blocks = _image_blocks(current)
                         paint_order(current, image_blocks)

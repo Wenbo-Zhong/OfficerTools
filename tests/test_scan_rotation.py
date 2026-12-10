@@ -110,8 +110,8 @@ class ScanRotationTests(unittest.TestCase):
                 result = rotate_scan(source, 5.3, "fast", fill=fill)
                 self.assertEqual(result.size, (21, 26))
                 self.assertEqual(hashlib.sha256(result.tobytes()).hexdigest(), digest)
-        for mode in ("1", "P", "RGBA", "LA"):
-            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "仅支持 RGB 或灰度"):
+        for mode in ("I", "F", "CMYK"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "仅支持 RGB"):
                 rotate_scan(source.convert(mode), 5.3, "fast")
 
 

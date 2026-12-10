@@ -10,6 +10,86 @@ from officertools.engine.ocr_geometry import cjk_anchored as ocr_geometry
 
 
 class AnchoredCjkGapTests(unittest.TestCase):
+    def test_additional_models_require_exact_unique_complete_cjk_partition(self):
+        for invalid in ("", "wrong-unicode", "low-primary", "low-companion", "ambiguous",
+                        "unconsumed-ink", "missing-pair", "nan", "infinity", "mixed-script",
+                        "overlap"):
+            with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as temporary:
+                path = Path(temporary) / "source.png"
+                image = Image.new("L", (150, 40), 255)
+                draw = ImageDraw.Draw(image)
+                for box in ((10, 10, 24, 29), (40, 10, 49, 29),
+                            (55, 10, 64, 29), (75, 10, 84, 29), (120, 10, 134, 29)):
+                    draw.rectangle(box, fill=0)
+                image.save(path)
+                original_pixels = path.read_bytes()
+                report = {"transcript": "金免;元" if invalid == "mixed-script" else "金免费元",
+                          "matches": [dict(text_start=0, text_end=1, line=[1, 1, 1]),
+                                      dict(text_start=3, text_end=4, line=[1, 1, 1])]}
+                characters = [
+                    dict(text="金", detected="金", text_start=0, text_end=1, word_index=0,
+                         box=[10, 10, 25, 30], coordinate_source="image-ink-confirmed"),
+                    dict(text="元", detected="元", text_start=3, text_end=4, word_index=1,
+                         box=[120, 10, 135, 30], coordinate_source="image-ink-confirmed")]
+                if invalid == "overlap":
+                    report["matches"].append(dict(line=[1, 1, 2]))
+                    characters.append(dict(text="X", detected="X", text_start=8, text_end=9,
+                                           word_index=2, box=[76, 11, 80, 20],
+                                           coordinate_source="image-ink-confirmed"))
+                before = copy.deepcopy(characters)
+                primary = ("primary", ["-l", "chi_sim+eng", "--psm", "6"])
+                companion = ("companion", list(primary[1]))
+                alternate = ("fast-alternate", ["-l", "chi_tra", "--psm", "6"])
+                secondary = ("best-alternate", list(alternate[1]))
+
+                def recognize(gray, box, detector, workspace, mode, languages):
+                    if languages != "chi_tra":
+                        return dict(detected="?", confidence=95)
+                    self.assertEqual(mode, 10)
+                    x0, _, x1, _ = box
+                    text = {(15, 40): "免", (50, 60): "费"}.get((x0, x1), "?")
+                    if invalid == "ambiguous":
+                        text = {(15, 25): "免", (15, 40): "免",
+                                (30, 60): "费", (50, 60): "费"}.get((x0, x1), "?")
+                    elif invalid == "wrong-unicode" and text == "费":
+                        text = "費"
+                    elif invalid == "unconsumed-ink" and text == "费":
+                        text = "?"
+                    confidence = 95
+                    if invalid == "low-primary" and detector[0] == "fast-alternate":
+                        confidence = 79.99
+                    elif invalid == "low-companion" and detector[0] == "best-alternate":
+                        confidence = 79.99
+                    elif invalid == "nan":
+                        confidence = float("nan")
+                    elif invalid == "infinity":
+                        confidence = float("inf")
+                    return dict(detected=text, confidence=confidence)
+
+                with patch.object(ocr_geometry, "_confirmation_detector",
+                                  return_value=(companion, "fixed companion")), \
+                        patch.object(ocr_geometry, "_gap_confirmation_candidates",
+                                     return_value=[] if invalid == "missing-pair" else
+                                     [(alternate, (secondary, "fixed best"), "fixed fast")]) as candidates, \
+                        patch.object(ocr_geometry, "_crop_recognition", side_effect=recognize):
+                    ocr_geometry.recover_cjk_anchored_gaps(
+                        path, report, characters, {(1, 1, 1): [0, 0, 150, 40]}, primary)
+                self.assertEqual(characters[:len(before)], before)
+                self.assertEqual(path.read_bytes(), original_pixels)
+                if invalid:
+                    self.assertEqual(characters, before)
+                    if invalid == "mixed-script":
+                        candidates.assert_not_called()
+                else:
+                    self.assertEqual([char["box"] for char in characters[2:]],
+                                     [[40, 10, 65, 30], [75, 10, 85, 30]])
+                    for char in characters[2:]:
+                        proof = char["geometry_verification"]
+                        self.assertEqual(proof["recognition_languages"], "chi_tra")
+                        self.assertEqual(proof["primary_model"], "fixed fast")
+                        self.assertEqual(proof["confirmation_model"], "fixed best")
+                        self.assertEqual(proof["anchors"], [0, 3])
+
     def test_confirmed_punctuation_does_not_block_complete_cjk_context_for_missing_symbol(self):
         for invalid in ("", "wrong-text", "low-primary", "low-companion", "different-modes",
                         "extra-ink", "known-shift", "overlap", "missing-model"):

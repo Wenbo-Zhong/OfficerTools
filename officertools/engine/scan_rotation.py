@@ -23,18 +23,21 @@ def rotate_scan(image, angle, resample=Image.Resampling.BICUBIC, check=lambda: N
     """0x55766c/0x556c54/0x556e28, with bounded working strips.
 
     Fast follows original dispatch: RGB three-shear, native gray point sampling.
-    All native gray options use 0x558370's separately truncated coordinates;
+    All native gray/palette options use 0x558370's truncated coordinates;
     the original only dispatches interpolation selectors for RGB bitmaps.
-    RGB nearest, palette, bilevel and alpha retain their existing Pillow paths.
+    RGBA smooth rotation uses the original RGB and separate alpha kernels in
+    one coordinate walk. Native LA channels use the gray point sampler.
+    Packed bilevel uses its independent original coordinate kernel.
+    RGB/RGBA nearest retain their existing Pillow paths.
     Quarter turns use the dedicated exact pixel permutation.
     """
     angle = float(angle)
     if not math.isfinite(angle) or abs(angle) > 90:
         raise ValueError("扫描旋转角度须为 -90～90°。")
     if resample == "fast":
-        if image.mode not in ("RGB", "L"):
-            raise ValueError("原版快速旋转目前仅支持 RGB 或灰度扫描图片。")
-        if image.mode == "RGB":
+        if image.mode not in ("RGB", "L", "RGBA", "LA", "1", "P"):
+            raise ValueError("原版快速旋转仅支持 RGB、灰度、黑白或调色板扫描图片（含透明通道）。")
+        if image.mode in ("RGB", "RGBA"):
             from .scan_shear import rotate_crop_scan
             return rotate_crop_scan(image, angle, check=check, fill=fill)
         resample = Image.Resampling.NEAREST
@@ -43,17 +46,22 @@ def rotate_scan(image, angle, resample=Image.Resampling.BICUBIC, check=lambda: N
     check()
     if abs(angle) <= SMALL_ANGLE:
         return image.copy()
-    nearest = image.mode == "L" or resample == Image.Resampling.NEAREST
-    if (image.mode not in ("RGB", "L") or (nearest and image.mode == "RGB")
+    if image.mode == "1":
+        from .scan_bilevel import rotate_bilevel
+        return rotate_bilevel(image, angle, check=check, fill=fill)
+    nearest = image.mode in ("L", "LA", "P") or resample == Image.Resampling.NEAREST
+    if (image.mode not in ("RGB", "L", "RGBA", "LA", "P") or (nearest and image.mode in ("RGB", "RGBA"))
             or abs(angle) == 90):
-        background = Image.new("RGB", (1, 1), fill).convert("L").getpixel((0, 0))
         color = ((*fill, 0) if image.mode == "RGBA" else
-                 (background, 0) if image.mode == "LA" else
-                 background if image.mode in ("L", "1") else fill)
+                 (fill[0], 0) if image.mode == "LA" else
+                 fill[0] if image.mode in ("L", "P") else fill)
         return image.rotate(angle, resample, expand=True, fillcolor=color)
     if nearest:
-        background = Image.new("RGB", (1, 1), fill).convert("L").getpixel((0, 0))
-        fill = (background, background, background)
+        # Native 0x5a89ac writes the low byte of the packed RGB background,
+        # directly as an intensity or palette index, without color matching.
+        fill = (fill[0], 0) if image.mode == "LA" else (fill[0],)
+    elif image.mode == "RGBA":
+        fill = (*fill, 0)
     radians = float(_extended(_extended(Fraction(abs(angle))*PI_EXTENDED)/180))
     if angle < 0:
         radians = -radians
@@ -65,10 +73,12 @@ def rotate_scan(image, angle, resample=Image.Resampling.BICUBIC, check=lambda: N
     height = round(abs((w+5)*s)+abs((h+5)*c))
     if min(width, height) <= 6:
         raise ValueError("原版旋转后的扫描尺寸小于一个像素。")
-    rgb = np.empty((h+6, w+6, 3), dtype="uint8")
+    channels = len(fill)
+    rgb = np.empty((h+6, w+6, channels), dtype="uint8")
     rgb[:] = fill
-    rgb[3:-3, 3:-3] = np.asarray(image.convert("RGB"))
-    output = np.empty((height-6, width-6, 3), dtype="uint8")
+    pixels = np.asarray(image)
+    rgb[3:-3, 3:-3] = pixels[:, :, None] if pixels.ndim == 2 else pixels
+    output = np.empty((height-6, width-6, channels), dtype="uint8")
     a = arithmetic
     x = np.arange(3, width-3)-(width-1)/2
     coordinate = a.trunc if nearest else a.store
@@ -88,7 +98,7 @@ def rotate_scan(image, angle, resample=Image.Resampling.BICUBIC, check=lambda: N
         def get(dx, dy):
             ix, iy = xi+dx, yi+dy
             valid = (ix >= 0) & (ix < w+6) & (iy >= 0) & (iy < h+6)
-            result = np.empty((*xi.shape, 3), dtype="float64")
+            result = np.empty((*xi.shape, channels), dtype="float64")
             result[:] = fill
             result[valid] = rgb[iy[valid], ix[valid]]
             return result
@@ -115,5 +125,9 @@ def rotate_scan(image, angle, resample=Image.Resampling.BICUBIC, check=lambda: N
             values = np.minimum(255, np.abs(np.trunc(a.store(result))))
         output[top-3:bottom-3] = values.astype("uint8")
     check()
-    result = Image.fromarray(output, "RGB")
-    return result.convert("L") if image.mode == "L" else result
+    result = Image.fromarray(output[:, :, 0] if channels == 1 else output, image.mode)
+    if image.mode == "P":
+        if image.palette:
+            result.putpalette(image.palette)
+        result.info = image.info.copy()
+    return result

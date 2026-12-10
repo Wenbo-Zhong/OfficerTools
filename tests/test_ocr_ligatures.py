@@ -24,6 +24,11 @@ class LigatureGeometryTests(unittest.TestCase):
             return {"detected": tokens[index], "confidence": confidence}
         return recognize
 
+    def batch_recognizer(self, runs, tokens=("A", "ff", "i", "B"), confidence=95):
+        recognize = self.recognizer(runs, tokens, confidence)
+        return lambda gray, boxes, detector, workspace, mode, languages: [
+            recognize(gray, box, detector, workspace, mode, languages) for box in boxes]
+
     def test_separated_letters_recover_without_splitting_ligature_or_changing_good_boxes(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -35,7 +40,8 @@ class LigatureGeometryTests(unittest.TestCase):
                           word_index=0, box=list(box))
                      for index, (text, box) in enumerate(zip("AffiB", boxes))]
             detector = ("unused", ["-l", "eng", "--psm", "6"])
-            with patch.object(ocr_geometry, "_crop_recognition", self.recognizer(runs)):
+            with patch.object(ocr_geometry, "_crop_recognition", self.recognizer(runs)), \
+                    patch.object(ocr_geometry, "_crop_recognitions", self.batch_recognizer(runs)):
                 ocr_geometry.refine_latin(path, report, chars, detector)
             self.assertEqual(chars[0]["box"], [0, 5, 10, 15])
             self.assertEqual(chars[0]["coordinate_source"], "image-ink-confirmed")
@@ -55,7 +61,9 @@ class LigatureGeometryTests(unittest.TestCase):
                     (("?", "?", "?", "?"), "AAAAA", 95)):
                 with self.subTest(tokens=tokens, confidence=confidence), \
                         patch.object(ocr_geometry, "_crop_recognition",
-                                     self.recognizer(runs, tokens, confidence)):
+                                     self.recognizer(runs, tokens, confidence)), \
+                        patch.object(ocr_geometry, "_crop_recognitions",
+                                     self.batch_recognizer(runs, tokens, confidence)):
                     self.assertIsNone(ocr_geometry._confirm_latin_clusters(
                         image, runs, expected, ("unused", []), root, "eng"))
 

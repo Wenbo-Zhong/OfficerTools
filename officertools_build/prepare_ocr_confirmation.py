@@ -34,5 +34,9 @@ def prepare_confirmation(lock, runtime, cache, fetch):
     manifest = dict(version=selected["version"], revision=selected["revision"],
                     purpose="Independent crop confirmation after primary geometry rejection",
                     license=license_item, models=records)
+    candidates = selected.get("gap_candidates", [])
+    manifest.update(gap_candidates=candidates, primary_version=lock["version"],
+                    primary_models={item["language"]: dict(lock["models"][item["language"]])
+                                    for item in candidates})
     (target / "MODELS.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     return target

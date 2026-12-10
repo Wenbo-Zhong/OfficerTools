@@ -1,0 +1,366 @@
+{
+  "source_sha256": "ae2d210799c669b6ade7ec54150d1aa2261c9be882085b9cda293f163975ed0d",
+  "scope": "Execute original RGB and separate alpha kernels on bounded scan samples.\n\nBitmap APIs and the three-pixel border/crop are supplied by this harness.\nNumerical instructions and pixel interpolation are the documented original\nbytes; this is neither Windows execution nor original PDF export evidence.",
+  "fpu_control": "0x1332",
+  "total": 21,
+  "mismatches": 0,
+  "cases": [
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 5.3,
+      "selector": 1,
+      "original_size": [
+        18,
+        24
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "6b6b0aa9d6525253419ed02c317d6da02c5df86478c34584ed0e1b0787383e09",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 5.3,
+      "selector": 2,
+      "original_size": [
+        18,
+        24
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "dd3f827b746ed10f8b16c262873ceedc3c5c9e024b4c903633491a84f17de143",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -7.6,
+      "selector": 1,
+      "original_size": [
+        20,
+        25
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "4b261b77e60c2a45f782326305f14af229edc6b02470f2b1677757369f55390e",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -7.6,
+      "selector": 2,
+      "original_size": [
+        20,
+        25
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "dfc45052a433eebb6162f249cf0bfa2fcaa043ad067308d5485433f6edda9c25",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 0.5,
+      "selector": 1,
+      "original_size": [
+        16,
+        22
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "6d05e9f9e8a9a5e92fce128a2047aeed93805f6391bb9a47c79be85e0f8aa5ec",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 0.5,
+      "selector": 2,
+      "original_size": [
+        16,
+        22
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "53a8a1baaf83b9dfa1a5d88cc63112a0c36ad9fdb104e8817e18897724eca61a",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -12.4,
+      "selector": 1,
+      "original_size": [
+        21,
+        26
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "74be625154d3d089a7d1b1afe915f953cb3c04e48b7d5ace9f01dc6c49a957ec",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -12.4,
+      "selector": 2,
+      "original_size": [
+        21,
+        26
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "8b1a0cb64cebc1fb2b0997c1e6ca153b0cfe26832928a5db220d99ada7d01507",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 45.0,
+      "selector": 1,
+      "original_size": [
+        29,
+        29
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "122e4c8f16e82b51c576c3515e08c9381e1a64a59a2642708013f6310537c7b0",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 45.0,
+      "selector": 2,
+      "original_size": [
+        29,
+        29
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "cf9d2ba270eb39ef4f25f4efe1aa2abd2cea01076e473510d4a14d5797ec371d",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -30.0,
+      "selector": 1,
+      "original_size": [
+        27,
+        29
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "fb9a19012c20c7111e727970a488a90216a482180c14cf5b50a45b72e4f152f2",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -30.0,
+      "selector": 2,
+      "original_size": [
+        27,
+        29
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "683a92af318e193ba993930759dcdd524ee44ef8ee3217ea6947565a4a5c9f40",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 89.9,
+      "selector": 1,
+      "original_size": [
+        22,
+        16
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "091615d8ffe4eccb89b07f8872a7a698c557c61b373721c76b05019b9d95e9f2",
+      "match": true
+    },
+    {
+      "mode": "RGBA",
+      "seed": 20261210,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 89.9,
+      "selector": 2,
+      "original_size": [
+        22,
+        16
+      ],
+      "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed",
+      "original_sha256": "7d8824e9075eb3222ff4f0c71d3bfec24e9cc82b20450e96345e82ae059343cf",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 5.3,
+      "selector": 2,
+      "original_size": [
+        18,
+        24
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "058150633d326af59556b34f82f9b01a5126fa52c3cab2e3cce457b0b5deff8d",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -7.6,
+      "selector": 2,
+      "original_size": [
+        20,
+        25
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "c737943c383acc132605fdb573f6d5e056ced11eae55d81c732b5229a49e5233",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 0.5,
+      "selector": 2,
+      "original_size": [
+        16,
+        22
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "8e8e217d43171f9f453b109cbbf894437a937a629b674aa3c419181dce484d33",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -12.4,
+      "selector": 2,
+      "original_size": [
+        21,
+        26
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "4fe545c37120c87281671b80916a03ee31c244d15bef95ac329d544e829f3b73",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 45.0,
+      "selector": 2,
+      "original_size": [
+        29,
+        29
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "8ddf150a5f8533ba2fdd0d3969b1dfe6198d3b39a790026abf0bb54103ba9d5e",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": -30.0,
+      "selector": 2,
+      "original_size": [
+        27,
+        29
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "e1d206e4c06021753952df5dbbed117d84f3b8c7fec3b7569ffd3424cc2030e6",
+      "match": true
+    },
+    {
+      "mode": "LA",
+      "seed": 20261213,
+      "size": [
+        17,
+        23
+      ],
+      "angle": 89.9,
+      "selector": 2,
+      "original_size": [
+        22,
+        16
+      ],
+      "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357",
+      "original_sha256": "517fb8d244325783b375d9996588b3ad952fe8af0f726321c818503418adc1c6",
+      "match": true
+    }
+  ]
+}

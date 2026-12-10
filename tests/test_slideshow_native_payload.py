@@ -131,8 +131,8 @@ class NativePayloadTests(unittest.TestCase):
         return [int(value) for value in output.split()]
 
     def test_actual_loader_accepts_all_supported_format_versions_and_effect_ids(self):
-        for version in range(1, 14):
-            maximum = len(EFFECTS)-1 if version == 13 else 167 if version == 12 else 163 if version == 11 else 158 if version == 10 else 149 if version == 9 else 128 if version == 8 else 33 if version == 7 else 27 if version == 6 else 13 if version == 5 else 9
+        for version in range(1, 15):
+            maximum = len(EFFECTS)-1 if version == 14 else 171 if version == 13 else 167 if version == 12 else 163 if version == 11 else 158 if version == 10 else 149 if version == 9 else 128 if version == 8 else 33 if version == 7 else 27 if version == 6 else 13 if version == 5 else 9
             for effect in range(maximum+1 if version >= 2 else 1):
                 with self.subTest(version=version, effect=effect):
                     actual = self.load(payload(version, effect))
@@ -145,7 +145,7 @@ class NativePayloadTests(unittest.TestCase):
 
     def test_actual_loader_rejects_new_effect_ids_in_older_formats_and_bad_lengths(self):
         for version, bad_effect in ((2, 10), (3, 10), (4, 10), (5, 14), (6, 28), (7, 34),
-                                    (8, 129), (9, 150), (10, 159), (11, 164), (12, 168), (13, len(EFFECTS))):
+                                    (8, 129), (9, 150), (10, 159), (11, 164), (12, 168), (13, 172), (14, len(EFFECTS))):
             for individual in (False, True) if version >= 3 else (False,):
                 with self.subTest(version=version, individual=individual):
                     data = payload(version, 0 if individual else bad_effect,

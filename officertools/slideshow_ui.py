@@ -12,6 +12,7 @@ from .engine.common import Job
 from .engine.slideshow_effects import EFFECTS, EFFECT_LABELS, overrides, settings, preview_frame
 from .engine.slideshow_random import prepare as prepare_random
 from .engine.slideshow_uneven import UnevenTransition
+from .engine.slideshow_pixelate import PixelateTransition
 from .engine.slideshow_layout import (DEFAULTS as LAYOUT_DEFAULTS, BACKGROUND_MODES, BACKGROUND_LABELS,
                                       settings as layout_settings, compose, open_image)
 from .engine.slideshow_edits import edits, apply as apply_edits, prepared_image
@@ -390,8 +391,8 @@ class SlideEditor:
         if self.random_state is not None and self.random_state.effect != effect:
             self.release_random()
         if self.random_state is None and 0 < progress < 1:
-            self.random_state = prepare_random(effect, self.frames[1])
-        if isinstance(self.random_state, UnevenTransition):
+            self.random_state = prepare_random(effect, self.frames[1], before=self.frames[0])
+        if isinstance(self.random_state, (UnevenTransition, PixelateTransition)):
             timing = (self.preview_clock.timing if self.preview_clock else
                       timing_settings(Job("slideshow", self.preview_values(), self.host.outdir())))
             if timing["mode"] == "duration":

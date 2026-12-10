@@ -237,8 +237,8 @@ std::cout.write(rgb.data(),rgb.size());}}
                      dict(file=root / "after.png", frames=101, **{"transition-frames": 100},
                           effect="dissolve", edits=[], compression=None)]
             prepared = []
-            def prepare_once(effect, image, checkpoint=None):
-                state = prepare(effect, image, checkpoint)
+            def prepare_once(effect, image, checkpoint=None, before=None):
+                state = prepare(effect, image, checkpoint, before)
                 prepared.append(state)
                 return state
             with patch("officertools.engine.slideshow_video.prepare_random", side_effect=prepare_once):

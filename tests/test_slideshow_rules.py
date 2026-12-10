@@ -164,7 +164,7 @@ std::cout.write(out.data(),out.size());}}
                 for effect in EFFECTS:
                     # Advancing uneven effects have their own original callback
                     # sequence and lossless reference in test_slideshow_uneven.
-                    if RULES[EFFECTS.index(effect)][3].get("uneven"):
+                    if RULES[EFFECTS.index(effect)][3].get("uneven") or effect == "pixelate":
                         continue
                     job = Job("slideshow", {}, root)
                     items = [dict(file=root / "before.png", frames=1, **{"transition-frames": 0},

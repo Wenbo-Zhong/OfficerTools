@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 SUBMODULES = ("officertools", "pypdf", "pyzipper", "openpyxl", "fontTools.ttLib", "pyclipper")
-COLLECT_ALL = ("pptx",)
+COLLECT_ALL = ("pptx", "docx")
 HIDDEN_IMPORTS = ("Cryptodome.Cipher.AES", "Cryptodome.Hash.HMAC", "Cryptodome.Protocol.KDF")
 PLATFORM_IMPORTS = {
     "darwin": (),
@@ -60,7 +60,8 @@ def spec_dependencies(platform):
     for name in SUBMODULES:
         hidden.extend(collect_submodules(name))
     for name in COLLECT_ALL:
-        # python-pptx opens oxml/../templates; collect_all retains Python dirs too.
+        # Office packages open module-dir/../templates. Keep Python directories
+        # as well as templates so those paths remain traversable after freezing.
         package_data, package_binaries, package_imports = collect_all(name)
         datas.extend(package_data)
         binaries.extend(package_binaries)

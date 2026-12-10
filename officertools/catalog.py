@@ -29,6 +29,13 @@ def F(key, label, kind, default="", options=(), help=""):
     return Field(key, label, kind, default, tuple(options), help)
 
 
+ORIENTATION_FIELDS = (
+    F("auto-orient", "自动识别并校正 90° / 180° / 270° 朝向", "check", "0"),
+    F("orientation-confidence", "朝向最低置信度", "number", "5", (),
+      "依赖 Tesseract osd；大幅缩小后低置信度会用高分辨率复核，方向冲突或依据不足时保留原朝向，并输出原因。"),
+)
+
+
 TOOLS: List[Tool] = [
     Tool("pdf-merge", "PDF 合并", "PDF", "按顺序把多个 PDF 合成一个。", (F("files", "PDF 文件", "files"),), "PDF合并"),
     Tool("pdf-split", "PDF 分割", "PDF", "按固定页数、页码区间或书签层级分割。", (
@@ -215,7 +222,7 @@ TOOLS: List[Tool] = [
         F("text", "内容", "multiline", "HELLO"),
     ), "PDF417"),
     Tool("pick-color", "屏幕拾色", "图片", "在图片上点选，读取原始像素颜色。", (F("file", "图片", "file"),), "拾色器"),
-    Tool("dicom-preview", "DICOM 转图片", "格式转换", "按窗宽窗位或调色板，将 DICOM 各帧导出为 8 位 PNG 或 JPEG。", (
+    Tool("dicom-preview", "DICOM 转图片", "格式转换", "按窗宽窗位或调色板导出 8 位 PNG/JPEG；增强超声按空间、时间组合数据帧。", (
         F("file", "DICOM 文件", "file"),
     ), "DICOM转图片"),
     Tool("ocr-image", "图片 OCR", "识别", "调用本机 Tesseract 识别图片文字。", (
@@ -350,7 +357,7 @@ _extra = {
         F("scale-filter","缩放插值","choice","lanczos",("nearest","bilinear","bicubic","lanczos"),
           "仅标准显示使用此选项：nearest 保留离散像素，其余方式平滑缩放；原版灰度兼容固定使用原版取样。"),
         F("voi-mode","显示方式","choice","auto",("auto","window","lut","range"),
-          "auto 优先文件 VOI 查找表，其次窗宽窗位；window 使用文件窗口；lut 使用查找表；range 按像素范围。补充调色板中的彩色索引按文件直接查表，以上设置只作用于灰度值。"),
+          "auto 优先文件 VOI 查找表，其次窗宽窗位；window 使用文件窗口；lut 使用查找表；range 按像素范围。补充调色板仅调整灰度；增强调色板使用各路径的文件预设，不支持 range。"),
         F("voi-preset","文件显示预设序号（从 1 开始）","number","1"),
         F("window-width","手动窗宽，0 使用上方设置","text","0",(),
           "大于 0 时覆盖文件显示预设，使用 LINEAR 窗宽；可输入小数，至少为 1。"),
@@ -387,8 +394,7 @@ _extra = {
           "RGB：fast 为原版快速，nearest 为最近邻，bilinear 为双线性，bicubic 为双三次。原生 8 位灰度在四个选项下均使用原版灰度取样。fast 暂不支持透明、调色板或黑白图。"),
         F("rotation-fill", "旋转填充颜色", "text", "#FFFFFF", help="使用 #RRGGBB，例如 #FFFFFF 白色或 #F5F5F5 浅灰色。"),
         F("scan-jpeg", "扫描图片 JPEG 方式", "choice", "standard", ("standard", "original"), "images 模式可选 original 原版兼容编码；透明与黑白图片保留标准方式。"),
-        F("auto-orient", "自动识别并校正 90° / 180° / 270° 朝向", "check", "0"),
-        F("orientation-confidence", "朝向最低置信度", "number", "5", (), "依赖 Tesseract osd；大幅缩小后低置信度会用高分辨率复核，方向冲突或依据不足时保留原朝向，并输出原因。"),
+        *ORIENTATION_FIELDS,
         F("mode", "输出方式", "choice", "preserve", ("preserve", "images", "raster"), "preserve：整页旋转并保留文字、矢量和链接；images：分别旋转扫描图片，保持原页尺寸、图片位置及其他对象；raster：重建扫描页。"),
         F("trim", "裁去页面白边", "check", "0"), F("margin", "裁白边后保留像素", "number", "12"),
         F("scan-color", "纠偏后色彩", "choice", "original", ("original", "mono", "gray"), "images 模式仅改变图片色彩；其他模式的黑白或灰度会重建处理页。"),
@@ -441,7 +447,7 @@ _summaries = {
     "ocr-image": "离线识别图片或多页 TIFF。优先使用已安装的语言包，缺少时自动改用 Qwen 多语言识别。",
     "ocr-pdf": "离线识别扫描 PDF，支持密码和页码范围。缺少语言包时可用 Qwen 备用识别。",
     "ocr-screen": "框选屏幕区域后离线识别。支持 Tesseract 和 Qwen 多语言备用引擎。",
-    "dicom-preview": "批量将 DICOM 导出为 8 位 PNG 或质量 80 JPEG，支持整数/浮点灰度、高位深 RGB、普通/分段调色板、MONOCHROME2 补充调色板、多帧显示预设及标注覆盖层；整数压缩支持 RLE/JPEG/JPEG-LS/JPEG 2000，部分编码需要内置 FFmpeg。original-gray 可选择已核实的原版灰度与 JPEG 编码。",
+    "dicom-preview": "批量导出 8 位 PNG/JPEG，支持整数/浮点灰度、高位深 RGB、普通/分段及 MONOCHROME2 补充调色板、多帧预设和覆盖层；增强超声可按空间、时间组合增强调色板数据帧，并用 ICC 转为 sRGB。压缩支持 RLE/JPEG/JPEG-LS/JPEG 2000，部分编码依赖内置 FFmpeg。original-gray 提供已核实的原版灰度与 JPEG 编码。",
     "screen-record": "录制全屏或指定区域，可选择音频设备。点击取消会停止并保留已录制内容。",
     "screenshot": "截取全屏或自选区域，按真实像素保存。",
     "pdf-deskew": "批量校正 PDF / TIFF 扫描页。支持密码、页码范围和裁白边，另存输出，保留原件。",
@@ -475,7 +481,9 @@ for _tool in TOOLS:
                     F("layout-lang","Tesseract 定位语言，可空","text","",(),
                       "用于 Qwen 定位或逐行裁图；留空沿用识别语言，须已安装对应模型。识别语言为 auto 时需填写，如 chi_sim+eng。"),
                     F("psm","Tesseract 页面分割方式","choice","3",("3","4","6","7","11"),"3：自动版面；4：单栏；6：整块文字；7：单行；11：零散文字。"),
-                    F("output","输出格式","choice","both" if _tool.id=="ocr-pdf" else "text",("text","both","searchable","hocr","tsv"),"text：文字；both/searchable：另生成可搜索 PDF；hocr/tsv：文字位置与识别信息。")]
+                    F("output","输出格式","choice","both" if _tool.id=="ocr-pdf" else "text",("text","both","searchable","hocr","tsv"),"text：文字；both/searchable：另生成可搜索 PDF；hocr/tsv：文字位置与识别信息。"),
+                    ORIENTATION_FIELDS[0]._replace(help="先校正页面朝向再识别。输出和定位坐标使用校正后的图像，原文件保留；角度与置信度原因另存 orientation.json。"),
+                    ORIENTATION_FIELDS[1]]
         if _tool.id=="ocr-pdf": _fields=[f._replace(kind="files") if f.key=="file" else f for f in _fields]
     if _tool.id in ("dicom-preview","png-to-ico"):
         _fields=[f._replace(kind="files") if f.key=="file" else f for f in _fields]

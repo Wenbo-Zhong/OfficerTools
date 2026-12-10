@@ -6,10 +6,11 @@ import tempfile
 import contextlib
 import json
 from pathlib import Path
-from PIL import Image, ImageOps, ImageSequence
+from PIL import Image
 from pypdf import PdfReader, PdfWriter
 
 from .common import Job, Result, find_tool, run_cmd, safe_stem
+from .image_frames import displayed_frame
 from .pdf.document import open_pdf, page_image
 from .pdf import parse_ranges, _write
 
@@ -145,6 +146,7 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     if granularity not in ("character", "word"):
         raise RuntimeError("请选择字符或词的定位粒度。")
     parts=[];outputs=[];writer=PdfWriter();alignment_totals=[0, 0];character_count=0
+    orientations = []
     with contextlib.ExitStack() as stack:
         if selected=="qwen":
             from .vlm import Recognizer
@@ -152,6 +154,13 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
         for n,(path,label) in enumerate(inputs):
             job.checkpoint(n*100/len(inputs),"识别 {} / {}：{}".format(n+1,len(inputs),label))
             base=workspace/("result-{:04d}".format(n+1))
+            if job.flag("auto-orient"):
+                from .ocr_orientation import prepare
+                path, orientation = prepare(job, path, workspace/("oriented-{:04d}.png".format(n+1)), label)
+                orientations.append(orientation)
+                dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".orientation.json")
+                dest.write_text(json.dumps(orientation, ensure_ascii=False, indent=2), encoding="utf-8")
+                outputs.append(dest)
             if selected=="tesseract":
                 args=[executable,str(path),str(base)]+options+["--dpi",str(int(job.number("dpi",300)))]+configs
                 run_cmd(args)
@@ -205,6 +214,9 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
         _write(writer,dest);outputs.append(dest)
     job.checkpoint(100,"识别完成")
     message="已使用 {} 离线识别 {} 页/张。".format("Qwen3.5-2B" if selected=="qwen" else "Tesseract",len(inputs))
+    if orientations:
+        message += "已先检查页面朝向，输出和定位坐标使用校正后的图像；原文件保留。"
+        message += "\n"+"\n".join("{}：{}".format(record["source"], record["message"]) for record in orientations)
     if output in ("searchable","both"):
         message+="已生成带文字层的 PDF（识别结果可能有误，请校对）。"
         if selected=="qwen" and not (hybrid or aligned): message+="Qwen 文字层位置为估计，仅用于检索与复制，不提供精确字框。"
@@ -226,9 +238,9 @@ def image(job):
         workspace=Path(temp);inputs=[]
         for source in job.files():
             with Image.open(source) as original:
-                for n,frame in enumerate(ImageSequence.Iterator(original)):
+                for n in range(getattr(original,"n_frames",1)):
                     job.checkpoint()
-                    prepared=ImageOps.exif_transpose(frame).convert("RGBA")
+                    prepared=displayed_frame(original,n).convert("RGBA")
                     white=Image.new("RGBA",prepared.size,"white")
                     white.alpha_composite(prepared)
                     path=workspace/("input-{:04d}.png".format(len(inputs)+1))

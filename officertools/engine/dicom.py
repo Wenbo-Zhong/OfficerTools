@@ -55,6 +55,11 @@ def convert(job):
         ds.file_meta.TransferSyntaxUID = (ImplicitVRLittleEndian if ds.is_implicit_VR else
                                           ExplicitVRLittleEndian if ds.is_little_endian else ExplicitVRBigEndian)
     compressed = ds.file_meta.TransferSyntaxUID.is_compressed
+    from .dicom_supplemental import ENHANCED_KEYS
+    enhanced = None
+    if any(key in ds for key in ENHANCED_KEYS):
+        from .dicom_enhanced import Plan
+        enhanced = Plan(ds, count, job)
     if profile == "original-gray":
         from . import dicom_original
         original_intercept = dicom_original.validate(ds, job)
@@ -90,25 +95,32 @@ def convert(job):
                    or plane["x"] + plane["columns"] <= 0 or plane["y"] + plane["rows"] <= 0]
         if outside:
             warnings.append("覆盖层 {} 按所用原点位于影像外，没有可显示的交集；请核对文件原点。".format("、".join(outside)))
+        if enhanced and overlays:
+            raise ValueError("DICOM 增强调色板的数据帧覆盖层尚未核实合成语义，请关闭覆盖层后导出。")
     outputs, supplemental_frames = [], 0
-    for n, (data, planar, photometric) in enumerate(frames):
-        job.checkpoint(n*100/count,"第 {} / {} 帧".format(n+1,count))
-        from .dicom_supplemental import pixel_presentation, render as supplemental
-        presentation = pixel_presentation(ds, n)
-        values = stored_values(ds, data, compressed)
-        if len(values) != rows * cols * samples:
-            raise ValueError("DICOM 解码后的像素数量与行列、通道数不符。")
-        if profile == "original-gray":
-            image = dicom_original.grayscale(ds, data, (cols, rows), job, original_intercept)
-        elif presentation == "COLOR":
-            image = supplemental(ds, values, photometric, (cols, rows), job, n, warnings)
-            supplemental_frames += 1
-        elif samples==3:
-            image = color_image(ds, values, planar, photometric, (cols, rows))
-        elif photometric == "PALETTE COLOR":
-            image = palette(ds, values, (cols, rows))
-        else:
-            image = grayscale(ds, values, photometric, (cols, rows), job, n, warnings)
+    rendered = ((image, None) for image, _ in enhanced.images(frames, job)) if enhanced else (
+        (None, packet) for packet in frames)
+    output_count = len(enhanced.groups) if enhanced else count
+    for n, (image, packet) in enumerate(rendered):
+        job.checkpoint(n*100/output_count,"第 {} / {} 张影像".format(n+1,output_count))
+        if packet is not None:
+            data, planar, photometric = packet
+            from .dicom_supplemental import pixel_presentation, render as supplemental
+            presentation = pixel_presentation(ds, n)
+            values = stored_values(ds, data, compressed)
+            if len(values) != rows * cols * samples:
+                raise ValueError("DICOM 解码后的像素数量与行列、通道数不符。")
+            if profile == "original-gray":
+                image = dicom_original.grayscale(ds, data, (cols, rows), job, original_intercept)
+            elif presentation == "COLOR":
+                image = supplemental(ds, values, photometric, (cols, rows), job, n, warnings)
+                supplemental_frames += 1
+            elif samples==3:
+                image = color_image(ds, values, planar, photometric, (cols, rows))
+            elif photometric == "PALETTE COLOR":
+                image = palette(ds, values, (cols, rows))
+            else:
+                image = grayscale(ds, values, photometric, (cols, rows), job, n, warnings)
         if overlays:
             from .dicom_overlay import apply
             image = apply(image, overlays, n, color)
@@ -124,14 +136,19 @@ def convert(job):
                 raise ValueError("原版 JPEG 输出需要 NumPy，请使用包含此组件的完整包。") from error
             dest.write_bytes(encode(image, job, quality))
         elif output_format == "jpeg":
-            image.save(dest, format="JPEG", quality=quality, subsampling=2)
+            image.save(dest, format="JPEG", quality=quality, subsampling=2,
+                       **({"icc_profile": image.info["icc_profile"]} if "icc_profile" in image.info else {}))
         else:
             image.save(dest)
         outputs.append(dest)
-    if len(outputs) != count:
-        raise ValueError("DICOM 帧数据不完整：声明 {} 帧，实际 {} 帧。".format(count, len(outputs)))
+    if len(outputs) != output_count:
+        raise ValueError("DICOM 帧数据不完整：应导出 {} 张，实际 {} 张。".format(output_count, len(outputs)))
     label = "JPEG（质量 {}）".format(quality) if output_format == "jpeg" else "PNG"
     message = "已导出 {} 帧 8 位 {}，按所选预设应用模态/显示查找表、窗宽窗位或调色板（如适用）。".format(count, label)
+    if enhanced:
+        message = ("已将 {} 个数据帧按空间、时间维度配对，导出 {} 张 8 位 {}。".format(count, output_count, label)
+                   + ("主路径使用显示查找表输出灰度。" if enhanced.gray else
+                      "增强调色板使用主/次路径、最高位拼接、混合权重与 ICC 到 sRGB 色彩转换。"))
     if profile == "original-gray":
         message = ("已导出 {} 帧 8 位 {}，使用原版灰度兼容的整数窗口与 10 位定点截断；"
                    "范围统计包含填充值，缩放采用原版 15 位定点取样及边界规则。").format(count, label)

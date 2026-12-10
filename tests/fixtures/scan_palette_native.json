@@ -1,0 +1,3338 @@
+{
+  "source_sha256": "ae2d210799c669b6ade7ec54150d1aa2261c9be882085b9cda293f163975ed0d",
+  "native_fill": "0x5a89ac",
+  "numeric_core": "0x558419..0x55870c",
+  "scope": "Original arithmetic and byte fill; storage APIs/border supplied, not Windows export.",
+  "cases": [
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        18,
+        24
+      ],
+      "original_sha256": "7df85fc8161b867880c9f2e5d7a0d1c37526c552b1945d9794912c0224462a5c"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -7.6,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        20,
+        25
+      ],
+      "original_sha256": "e838b5076c983471b8c6b2f2ca0b890098009cc8accc95427f720961e1ee0b57"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 0.5,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        16,
+        22
+      ],
+      "original_sha256": "d78e82cac55b36e8eed13cf9f9cddd6c025e8b27d2fde06e4a5aaa33a3b75496"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -12.4,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        21,
+        26
+      ],
+      "original_sha256": "67340cfdb92c1b7cc991382e78de2e0a3d84ca8d530104c1825ebe1965422126"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 45.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        29,
+        29
+      ],
+      "original_sha256": "2a349871746a0b7b0b0b4c83d5102e94ea66e9a75987f6b708bc4eb103a09075"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -30.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        27,
+        29
+      ],
+      "original_sha256": "57196c95eb3a45b9ce21a6c21e1540fc475413d8efe568bcb48fa3d3d0455d4f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        22,
+        16
+      ],
+      "original_sha256": "0a5868c3b823617a9ac0a9566f51b8145010eac2e2b48b9f2819e0f13150f99f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 5.3,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        18,
+        24
+      ],
+      "original_sha256": "d8575bf208bda9ddd9256bb3cbead189ba9001df5d19bde26f1a475f6702e14c"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -7.6,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        20,
+        25
+      ],
+      "original_sha256": "bd55eaf4d4722f47a2f636ea3bff01d75451d054963da78227380ccb99ad890f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 0.5,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        16,
+        22
+      ],
+      "original_sha256": "d78e82cac55b36e8eed13cf9f9cddd6c025e8b27d2fde06e4a5aaa33a3b75496"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -12.4,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        21,
+        26
+      ],
+      "original_sha256": "2a32cac2917dd7b5ad6d271e1750e029b1edf56470e58db7ac15e5db2e63c174"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 45.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        29,
+        29
+      ],
+      "original_sha256": "824dd5ffc6e82a2d9b35f2e28aa808b9c30834c243664a46647f36798468a71e"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -30.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        27,
+        29
+      ],
+      "original_sha256": "5e10a47c446c25eafa8f7706bb3332bddb4298db1d86fdc44a2eaa721891019f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 89.9,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        22,
+        16
+      ],
+      "original_sha256": "0a5868c3b823617a9ac0a9566f51b8145010eac2e2b48b9f2819e0f13150f99f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 5.3,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        18,
+        24
+      ],
+      "original_sha256": "2c24c31c46418a2027bb7c6e92a875cd137b1f81b6ff00397e56e8e950b3472c"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -7.6,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        20,
+        25
+      ],
+      "original_sha256": "623834de64a9574120038ff31640377d3259559d21c8e0e18415a2000aa447be"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 0.5,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        16,
+        22
+      ],
+      "original_sha256": "d78e82cac55b36e8eed13cf9f9cddd6c025e8b27d2fde06e4a5aaa33a3b75496"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -12.4,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        21,
+        26
+      ],
+      "original_sha256": "abd6a38fc8d8ddd0e896bd15ae37e0fa1fc6e21c7672d08348ddb20d94e4bdcd"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 45.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        29,
+        29
+      ],
+      "original_sha256": "f47174757e117e646ca3134640b20c2759a7930fd5d85705db645098a74c1ac7"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -30.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        27,
+        29
+      ],
+      "original_sha256": "fefcaa2ef0dd64d154c823e4fa857639a2bacc62c4314b96cf3e9be74d7e9f9d"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 89.9,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        22,
+        16
+      ],
+      "original_sha256": "0a5868c3b823617a9ac0a9566f51b8145010eac2e2b48b9f2819e0f13150f99f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 5.3,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        18,
+        24
+      ],
+      "original_sha256": "2655145af8c4fef8a7f3b58273281945fb8f2dbad4035f2b919de5a18a3aa5eb"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -7.6,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        20,
+        25
+      ],
+      "original_sha256": "8052a8d7b7cc4b12ac761e9a4bf53b66c12ac9a6a55a655a08db727c07f6127b"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 0.5,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        16,
+        22
+      ],
+      "original_sha256": "d78e82cac55b36e8eed13cf9f9cddd6c025e8b27d2fde06e4a5aaa33a3b75496"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -12.4,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        21,
+        26
+      ],
+      "original_sha256": "4b55d0340347a60a9fc427fe3a0e6a8109accc535351d988a42508150e381fc7"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        29,
+        29
+      ],
+      "original_sha256": "a58bf45186d057debb1feb48eac4032b2980fdb61a260308437b6ef62281b895"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -30.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        27,
+        29
+      ],
+      "original_sha256": "3b966417b2f692d2e39e69d4edd3fbf4b3d3081b1626c5ca294da4e149178a86"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 89.9,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        22,
+        16
+      ],
+      "original_sha256": "0a5868c3b823617a9ac0a9566f51b8145010eac2e2b48b9f2819e0f13150f99f"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 5.3,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        18,
+        24
+      ],
+      "original_sha256": "2c24c31c46418a2027bb7c6e92a875cd137b1f81b6ff00397e56e8e950b3472c"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -7.6,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        20,
+        25
+      ],
+      "original_sha256": "623834de64a9574120038ff31640377d3259559d21c8e0e18415a2000aa447be"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 0.5,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        16,
+        22
+      ],
+      "original_sha256": "d78e82cac55b36e8eed13cf9f9cddd6c025e8b27d2fde06e4a5aaa33a3b75496"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -12.4,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        21,
+        26
+      ],
+      "original_sha256": "abd6a38fc8d8ddd0e896bd15ae37e0fa1fc6e21c7672d08348ddb20d94e4bdcd"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 45.0,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        29,
+        29
+      ],
+      "original_sha256": "f47174757e117e646ca3134640b20c2759a7930fd5d85705db645098a74c1ac7"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": -30.0,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        27,
+        29
+      ],
+      "original_sha256": "fefcaa2ef0dd64d154c823e4fa857639a2bacc62c4314b96cf3e9be74d7e9f9d"
+    },
+    {
+      "size": [
+        17,
+        23
+      ],
+      "seed": 202612100452,
+      "angle": 89.9,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        22,
+        16
+      ],
+      "original_sha256": "0a5868c3b823617a9ac0a9566f51b8145010eac2e2b48b9f2819e0f13150f99f"
+    },
+    {
+      "size": [
+        44,
+        33
+      ],
+      "seed": 477121144,
+      "angle": 5.3,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        46,
+        36
+      ],
+      "original_sha256": "a4c44b41b7971f7adc4260ba6020182e038db1df41f006adab20c79d0896db91"
+    },
+    {
+      "size": [
+        45,
+        34
+      ],
+      "seed": 1020445524,
+      "angle": 89.9,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        33,
+        44
+      ],
+      "original_sha256": "f2b3982c66756ccd65b91cea86a9bbf3065ef3dc65a3b531c32a9dca82d7b197"
+    },
+    {
+      "size": [
+        4,
+        48
+      ],
+      "seed": 1144332036,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        3,
+        47
+      ],
+      "original_sha256": "427054187badb4cc266dd675276df9fd1a05196fdcccd86937ef2a095f3398ee"
+    },
+    {
+      "size": [
+        41,
+        17
+      ],
+      "seed": 2020288218,
+      "angle": 0.0102,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        40,
+        16
+      ],
+      "original_sha256": "4c34ee60da49f704659123987b8dd47296a70272cbb09d2942a35e54da60bcad"
+    },
+    {
+      "size": [
+        8,
+        59
+      ],
+      "seed": 3432099554,
+      "angle": 5.3,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        13,
+        59
+      ],
+      "original_sha256": "d545d15ac55bc3fa53392bd2c52e1b89ee42bf230cf1cab8fe753e5b1f5e714e"
+    },
+    {
+      "size": [
+        20,
+        18
+      ],
+      "seed": 1152940662,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        19,
+        17
+      ],
+      "original_sha256": "7797e27d1418f890634ccceb12c912b6d53e123c6d88d81ac9b5379b5b38f716"
+    },
+    {
+      "size": [
+        23,
+        31
+      ],
+      "seed": 3718952241,
+      "angle": 5.3,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        25,
+        32
+      ],
+      "original_sha256": "f8636124a707f98b0b75bedaf519e37480bfe58877004f14b48a965241e2f578"
+    },
+    {
+      "size": [
+        20,
+        52
+      ],
+      "seed": 2753668814,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        19,
+        51
+      ],
+      "original_sha256": "3d482657326a01473d3f49f7ee7ced21b7c8cbb33204a2e2fb135c36493aa8e2"
+    },
+    {
+      "size": [
+        42,
+        39
+      ],
+      "seed": 925650464,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        38,
+        41
+      ],
+      "original_sha256": "6b79b446ea7af7bbadd7b525c6011b380dde2910f1ef859a794a27615e8bd9d4"
+    },
+    {
+      "size": [
+        34,
+        51
+      ],
+      "seed": 394123599,
+      "angle": 0.5,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        33,
+        50
+      ],
+      "original_sha256": "47ec3da78bea277547ee3bc4855d52d2788af9cddb5382cb8c5a2f2b58370dd6"
+    },
+    {
+      "size": [
+        34,
+        22
+      ],
+      "seed": 1380001414,
+      "angle": -0.0102,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        33,
+        21
+      ],
+      "original_sha256": "d6fe07ed85be31b8322fce2ede06052431cf14ed82cca4f0d814dd063b173ab1"
+    },
+    {
+      "size": [
+        34,
+        31
+      ],
+      "seed": 1055383111,
+      "angle": -30.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        46,
+        45
+      ],
+      "original_sha256": "b17f07639d7658385266c405042e85e2701ebb90de8476d6b9514ca206d26f37"
+    },
+    {
+      "size": [
+        9,
+        18
+      ],
+      "seed": 1264656616,
+      "angle": 89.9,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        17,
+        8
+      ],
+      "original_sha256": "a687832b51a8286c6889b8c931b7733671272eaa40cb3c78358a7e795e134921"
+    },
+    {
+      "size": [
+        32,
+        25
+      ],
+      "seed": 3473620154,
+      "angle": 0.0102,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        31,
+        24
+      ],
+      "original_sha256": "3db468b0899a00f0418118a66752cc839a4ea453764b1a7fcafdf17778a8e064"
+    },
+    {
+      "size": [
+        30,
+        24
+      ],
+      "seed": 1813694753,
+      "angle": 0.0102,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        29,
+        23
+      ],
+      "original_sha256": "44f09e1c347eb265095d49c8552acaf787caad1c4dae831734df4887c9259652"
+    },
+    {
+      "size": [
+        39,
+        26
+      ],
+      "seed": 2407182588,
+      "angle": 5.3,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        41,
+        29
+      ],
+      "original_sha256": "a189a9256d024e6af71339c218213ba04d7b633071ac653d1eb9818bc87e2b95"
+    },
+    {
+      "size": [
+        39,
+        29
+      ],
+      "seed": 67538225,
+      "angle": 45.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        49,
+        49
+      ],
+      "original_sha256": "f6b37d7a16655bb202b14963fba87a0eede6c59cffe04f192135a8f52a212263"
+    },
+    {
+      "size": [
+        49,
+        28
+      ],
+      "seed": 251928966,
+      "angle": 0.0102,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        48,
+        27
+      ],
+      "original_sha256": "6ede35d1f5dd72c3d671d56a8d9d61f1e0df688d4e65b40231282fc22c3528f4"
+    },
+    {
+      "size": [
+        25,
+        36
+      ],
+      "seed": 2967244303,
+      "angle": -0.0102,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        24,
+        35
+      ],
+      "original_sha256": "93471e7e54b401e19b4e0dc355d898c13bcee3b32def18b40cae9e758ad62cd5"
+    },
+    {
+      "size": [
+        4,
+        3
+      ],
+      "seed": 543543222,
+      "angle": -12.4,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        5,
+        4
+      ],
+      "original_sha256": "27ed3914c511fb298c77e9c1d99e8e9fe705dfe353660285b63a1cbdaab19d3d"
+    },
+    {
+      "size": [
+        38,
+        5
+      ],
+      "seed": 4094277642,
+      "angle": 0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        37,
+        4
+      ],
+      "original_sha256": "e6e025bd3f219218bfe330a584724aac7f961d0384577a8424957e5f0b0efc61"
+    },
+    {
+      "size": [
+        16,
+        17
+      ],
+      "seed": 3748194201,
+      "angle": -12.4,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        19,
+        20
+      ],
+      "original_sha256": "0655246d539da75782cd251c74ea65eb1f9d6ac2ca261f59a50f5cda62e401e8"
+    },
+    {
+      "size": [
+        12,
+        15
+      ],
+      "seed": 2693449472,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        20,
+        20
+      ],
+      "original_sha256": "e98c9d712531a6f8d9bfd9f287666ab1fb581a7572828ba60f45fe3062c98df4"
+    },
+    {
+      "size": [
+        10,
+        35
+      ],
+      "seed": 450726613,
+      "angle": 45.0,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        33,
+        33
+      ],
+      "original_sha256": "499b308cffd441a0ca90b0ee59225e68bc06262659c6638a960a1939d0d988c5"
+    },
+    {
+      "size": [
+        15,
+        52
+      ],
+      "seed": 877188991,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        48,
+        48
+      ],
+      "original_sha256": "d8483dc0a7552a4abed59c7ab98d17a5d5ea8576ca5fb20f768eeb503f43cad7"
+    },
+    {
+      "size": [
+        31,
+        29
+      ],
+      "seed": 3229245225,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        30,
+        28
+      ],
+      "original_sha256": "6bed860715c053764e0bc9a587f098d693549959a1627c2d380c7cfd9fd26600"
+    },
+    {
+      "size": [
+        37,
+        50
+      ],
+      "seed": 420857502,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        49,
+        36
+      ],
+      "original_sha256": "ae3465d58b383ba3d19130684e6f6a8a8ee767fe3d203189103417b8924dcc44"
+    },
+    {
+      "size": [
+        36,
+        58
+      ],
+      "seed": 3065909160,
+      "angle": 0.0102,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        35,
+        57
+      ],
+      "original_sha256": "2a9cccddb75e40f96a68f80ca882e0727fb460d89a27850689fe4f8807759c5d"
+    },
+    {
+      "size": [
+        24,
+        44
+      ],
+      "seed": 2010877267,
+      "angle": -7.6,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        29,
+        46
+      ],
+      "original_sha256": "bd03ba23781bd85093b645b5d5f3412481372f43150e4ebffcda27777da1d84d"
+    },
+    {
+      "size": [
+        28,
+        16
+      ],
+      "seed": 1150023474,
+      "angle": -30.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        33,
+        29
+      ],
+      "original_sha256": "9f3e0cae8613c3cb019d697fdb066abedf44c429109b5c0c0476311787eaf6ef"
+    },
+    {
+      "size": [
+        6,
+        26
+      ],
+      "seed": 3590154547,
+      "angle": -12.4,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        11,
+        27
+      ],
+      "original_sha256": "ebf483a7065528ed9f05f31eaa57e4cec1c5e0356816c537509204afb05c8a88"
+    },
+    {
+      "size": [
+        34,
+        40
+      ],
+      "seed": 3719935145,
+      "angle": -30.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        50,
+        52
+      ],
+      "original_sha256": "97ab30e2a49f254f3b7630f7a8755a0a65cbfa10399b192c00d6e618c71e4197"
+    },
+    {
+      "size": [
+        41,
+        59
+      ],
+      "seed": 1647097211,
+      "angle": 89.9,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        58,
+        40
+      ],
+      "original_sha256": "f12889e7bb338b076507998b0b749c61bd8fd1cda9ef4a40898f0c2eaa99e95f"
+    },
+    {
+      "size": [
+        44,
+        33
+      ],
+      "seed": 3750271379,
+      "angle": 0.5,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        43,
+        32
+      ],
+      "original_sha256": "68cb285993d74f2979f7f75ae3ae97e447a8539007cb2d2b569c41ff3f2bf7f3"
+    },
+    {
+      "size": [
+        34,
+        31
+      ],
+      "seed": 665629198,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        36,
+        33
+      ],
+      "original_sha256": "e4d1f44ba06adfa93ff3dd6953eb76a89b2f860308e15d962484f1a658d043ce"
+    },
+    {
+      "size": [
+        28,
+        52
+      ],
+      "seed": 2056530767,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        27,
+        51
+      ],
+      "original_sha256": "ca85074d3681016f6738e8bf131a7bb6a1724eaab89cf5bd03c20015c4b14958"
+    },
+    {
+      "size": [
+        23,
+        54
+      ],
+      "seed": 3363857986,
+      "angle": 0.5,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        23,
+        53
+      ],
+      "original_sha256": "16a80e4c89a21aa7a128f3f3c8c5fe3c69fe7c8dea435cd8a0999b3780b9ccac"
+    },
+    {
+      "size": [
+        7,
+        12
+      ],
+      "seed": 176617214,
+      "angle": -0.0102,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        6,
+        11
+      ],
+      "original_sha256": "52ded20369d91b1320ab6c6eba9a9c6fdb6f4c3c11c97aa25117278057475922"
+    },
+    {
+      "size": [
+        37,
+        20
+      ],
+      "seed": 2350160580,
+      "angle": -7.6,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        39,
+        24
+      ],
+      "original_sha256": "1be63bc6003a1dd0915ea73a9bc5c4bfd940c269db30f0d27d4184ee375a6b95"
+    },
+    {
+      "size": [
+        28,
+        60
+      ],
+      "seed": 3337370660,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        27,
+        59
+      ],
+      "original_sha256": "2960b017b24795a264ae826c7db4532df441e72a1974dbe7faa763c2c5a18f3e"
+    },
+    {
+      "size": [
+        16,
+        58
+      ],
+      "seed": 3193246608,
+      "angle": 89.9,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        57,
+        15
+      ],
+      "original_sha256": "67cccdd92b45d0d85a9c1cdc788c4673a71feafb9511e2aee6733f31e5e70195"
+    },
+    {
+      "size": [
+        49,
+        25
+      ],
+      "seed": 1731513583,
+      "angle": -30.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        56,
+        47
+      ],
+      "original_sha256": "7ba9bc9e50b7ff9faf55d3177ab5b3e3ea7129478663d8aefbb8a406acfb0471"
+    },
+    {
+      "size": [
+        32,
+        59
+      ],
+      "seed": 1130596325,
+      "angle": 5.3,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        37,
+        61
+      ],
+      "original_sha256": "1fab70bbccc32fe11d583ff4a3c1866e8245f13ea1a716acfee7a217b22fae2d"
+    },
+    {
+      "size": [
+        21,
+        57
+      ],
+      "seed": 3800033545,
+      "angle": 45.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        56,
+        56
+      ],
+      "original_sha256": "eb5b4d3d928c1c931cbc316f98a13beb6b4a237164859b1276a987521de83be6"
+    },
+    {
+      "size": [
+        13,
+        35
+      ],
+      "seed": 770923857,
+      "angle": -0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        12,
+        34
+      ],
+      "original_sha256": "e78a1b14b2d8b86c5a552c4af00e400227791aed4c1c38b165d85012572dc2c3"
+    },
+    {
+      "size": [
+        22,
+        49
+      ],
+      "seed": 2077245682,
+      "angle": -30.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        44,
+        54
+      ],
+      "original_sha256": "c0d65be2d9c264d3eb259ad7008843aba3b165866d8ecba6900f536a3481fdc5"
+    },
+    {
+      "size": [
+        18,
+        11
+      ],
+      "seed": 3951775443,
+      "angle": 45.0,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        22,
+        22
+      ],
+      "original_sha256": "81902490ac510200164abe74a1defa376d151cf75471dd3aad73de9062ac8ce8"
+    },
+    {
+      "size": [
+        25,
+        10
+      ],
+      "seed": 3329342877,
+      "angle": -0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        24,
+        9
+      ],
+      "original_sha256": "e30c102f98e4614f9830136b589abbf2f9c35fc142cc71c03f540c1661fb0ecf"
+    },
+    {
+      "size": [
+        22,
+        40
+      ],
+      "seed": 913377344,
+      "angle": -7.6,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        27,
+        42
+      ],
+      "original_sha256": "fe562ba99cf82044489475f4c415696c0d546655d8f3eefde187cc8ce4c4e2a4"
+    },
+    {
+      "size": [
+        25,
+        54
+      ],
+      "seed": 752616268,
+      "angle": 5.3,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        29,
+        56
+      ],
+      "original_sha256": "7235ca6876ebd436cc430831847fb9671a939b52e731755c537e644a4af25ee6"
+    },
+    {
+      "size": [
+        48,
+        29
+      ],
+      "seed": 1012464056,
+      "angle": 45.0,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        56,
+        56
+      ],
+      "original_sha256": "d6cb7762703804062b5ab65237f8e9f7337d54da6bcb60416c3243bab07222d7"
+    },
+    {
+      "size": [
+        23,
+        23
+      ],
+      "seed": 2434757145,
+      "angle": -12.4,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        27,
+        27
+      ],
+      "original_sha256": "42928eb85ffda819cd3bedc99dd276176fdc92e3de1714923cf6d75313978358"
+    },
+    {
+      "size": [
+        13,
+        39
+      ],
+      "seed": 1216116952,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        38,
+        12
+      ],
+      "original_sha256": "7005fdb8ec96e889e120e30d4221a699803071772e98779722e87263d30505b1"
+    },
+    {
+      "size": [
+        7,
+        27
+      ],
+      "seed": 2138629791,
+      "angle": 5.3,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        9,
+        27
+      ],
+      "original_sha256": "3617c2ce0cba401764c856a4a1789fc80fc66170b8240cc449cb4c4cd703ed50"
+    },
+    {
+      "size": [
+        16,
+        14
+      ],
+      "seed": 3081677969,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        17,
+        15
+      ],
+      "original_sha256": "054ae4dae5efa23326caffafbdc0cee80f6afde58fb988daa71e233f8e41d2f0"
+    },
+    {
+      "size": [
+        19,
+        23
+      ],
+      "seed": 872850181,
+      "angle": 45.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        31,
+        31
+      ],
+      "original_sha256": "a981c32c1439c517eb02fb96384642092988fc117f13a3fcebefbe51c777e695"
+    },
+    {
+      "size": [
+        16,
+        34
+      ],
+      "seed": 3847164119,
+      "angle": 45.0,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        36,
+        36
+      ],
+      "original_sha256": "210eb2c8e6319c88a1f39cc1fb90fc16b64e45e459197a6e6aabb5c56df87a52"
+    },
+    {
+      "size": [
+        8,
+        30
+      ],
+      "seed": 1150526279,
+      "angle": -12.4,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        14,
+        31
+      ],
+      "original_sha256": "68e2cf2e6cf965419ffc733a085eee97afab6482f1b5d7106fa63a74bf53990e"
+    },
+    {
+      "size": [
+        16,
+        35
+      ],
+      "seed": 2582986248,
+      "angle": 5.3,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        19,
+        36
+      ],
+      "original_sha256": "9704e8d3870a7bd416024b40aba4c3fe120448a799a9c3578a0dc82f1af254b7"
+    },
+    {
+      "size": [
+        16,
+        41
+      ],
+      "seed": 1950299085,
+      "angle": -30.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        35,
+        44
+      ],
+      "original_sha256": "eb6fc32ba8144586a1513a3aef1890440fec709955feaaf3e6117cc3dd2b86e1"
+    },
+    {
+      "size": [
+        50,
+        15
+      ],
+      "seed": 1545236002,
+      "angle": 0.5,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        49,
+        14
+      ],
+      "original_sha256": "28bff679f7967a44ad71bdf94d7343fb2bdcd7b8a90e7cb55102e351fd17e10d"
+    },
+    {
+      "size": [
+        22,
+        50
+      ],
+      "seed": 4146295264,
+      "angle": 0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        21,
+        49
+      ],
+      "original_sha256": "3c7b07d783bb13606dd12d0b7839f28ec5276f21f0997ab7b74fc7c10e595c06"
+    },
+    {
+      "size": [
+        39,
+        20
+      ],
+      "seed": 572844862,
+      "angle": -12.4,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        42,
+        28
+      ],
+      "original_sha256": "3054fe761eead4fa59e670a5a272ed498a69c61e0c56545cf3fac23eb28bb5c6"
+    },
+    {
+      "size": [
+        44,
+        38
+      ],
+      "seed": 270200076,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        47,
+        41
+      ],
+      "original_sha256": "ebe770581ad3822b8e7ee369ccf8140b3d6ed9c550a8a93e16c91a6bbf397550"
+    },
+    {
+      "size": [
+        23,
+        10
+      ],
+      "seed": 3581479026,
+      "angle": 0.5,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        22,
+        9
+      ],
+      "original_sha256": "6dfd09c8c8052abf3168e1e8cbb938d88fac6d32fe8eb6899579ae93ac8d5b3d"
+    },
+    {
+      "size": [
+        18,
+        56
+      ],
+      "seed": 2338153390,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        17,
+        55
+      ],
+      "original_sha256": "12126edaaa702ec3b51a481103356a1d82985b9263e93909fc485de3380c84ba"
+    },
+    {
+      "size": [
+        29,
+        37
+      ],
+      "seed": 3146364121,
+      "angle": 0.5,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        28,
+        36
+      ],
+      "original_sha256": "5ce161b73ea2206c0f830d5441c00e522ea40730127868fe53cc3026b5117f59"
+    },
+    {
+      "size": [
+        6,
+        49
+      ],
+      "seed": 1173488237,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        5,
+        48
+      ],
+      "original_sha256": "1cb68e63080277e487dc19ef52c13e62a442ad654c2634f6bee5b931284038c6"
+    },
+    {
+      "size": [
+        46,
+        27
+      ],
+      "seed": 4201197819,
+      "angle": -7.6,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        49,
+        32
+      ],
+      "original_sha256": "358c9f308390437ee97f16b8216d7cf6a7edd4c098a3ed31a534979660540e06"
+    },
+    {
+      "size": [
+        28,
+        53
+      ],
+      "seed": 1312717584,
+      "angle": -12.4,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        39,
+        58
+      ],
+      "original_sha256": "99e17413a725be4f9ecae0547e6598ffed037fa200249fd09634be78f9d37e72"
+    },
+    {
+      "size": [
+        14,
+        5
+      ],
+      "seed": 815633370,
+      "angle": 0.5,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        13,
+        4
+      ],
+      "original_sha256": "a640d00dfbed0f718ee6a4c6e2f544ec8bcd402f7558ddff603c8fa77ca81214"
+    },
+    {
+      "size": [
+        18,
+        6
+      ],
+      "seed": 169364791,
+      "angle": -0.0102,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        17,
+        5
+      ],
+      "original_sha256": "d8958788d37c2fc5e93d851e60863608c8635641007a0848e2447e47a9c0f914"
+    },
+    {
+      "size": [
+        49,
+        21
+      ],
+      "seed": 2844537177,
+      "angle": 45.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        51,
+        51
+      ],
+      "original_sha256": "553311e6ed5617b1502013741bf0955d8cd2a24eb8222336c7e03404788de155"
+    },
+    {
+      "size": [
+        10,
+        54
+      ],
+      "seed": 2706695340,
+      "angle": -7.6,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        17,
+        54
+      ],
+      "original_sha256": "7fd54dce1be59c421c6833fbc38f39db6c04b56d3df7fcedb34d1e54c1dc1612"
+    },
+    {
+      "size": [
+        20,
+        49
+      ],
+      "seed": 3991267759,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        24,
+        50
+      ],
+      "original_sha256": "e7a22815637a73f5e27d76e2495d5b4d2b17328a54524ca5884cdb73105a147d"
+    },
+    {
+      "size": [
+        42,
+        35
+      ],
+      "seed": 2480423380,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        41,
+        34
+      ],
+      "original_sha256": "446e31650e3a1f79b66211e6a9ce56b0006fd5bbdd70639409004176aeda56ce"
+    },
+    {
+      "size": [
+        45,
+        38
+      ],
+      "seed": 2348249135,
+      "angle": -12.4,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        52,
+        47
+      ],
+      "original_sha256": "1dfbdc8e5dce6d2c087d776e5bc2e704300a14f7dd0a587fc278fee0f392a8bc"
+    },
+    {
+      "size": [
+        41,
+        16
+      ],
+      "seed": 1818102312,
+      "angle": -0.0102,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        40,
+        15
+      ],
+      "original_sha256": "6a6c044f9fc75577f97a06f56741ba13695d12dbee211e9c8aff6121339b7736"
+    },
+    {
+      "size": [
+        34,
+        4
+      ],
+      "seed": 1785468102,
+      "angle": 0.5,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        33,
+        3
+      ],
+      "original_sha256": "e767bd95c361440820519ffd389ba4b17e3df2ff16cba851068f97873e4b3da4"
+    },
+    {
+      "size": [
+        24,
+        33
+      ],
+      "seed": 4050748598,
+      "angle": -7.6,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        28,
+        36
+      ],
+      "original_sha256": "1c3bceddbb4fcfdda7ce3eef28f34161dc78ae2989431e884a2d926421d2b7a0"
+    },
+    {
+      "size": [
+        17,
+        20
+      ],
+      "seed": 3707996354,
+      "angle": 89.9,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        19,
+        16
+      ],
+      "original_sha256": "c586130e56e4fbea91350d9dd7db1cb44cc6434edb84b3b7b126fb3f2d2960a0"
+    },
+    {
+      "size": [
+        15,
+        18
+      ],
+      "seed": 3978287147,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        17,
+        14
+      ],
+      "original_sha256": "0aee5bb469d763a3e573cb4256330c3ea8e376292622f3cdd916cf6fb3f27c4c"
+    },
+    {
+      "size": [
+        27,
+        60
+      ],
+      "seed": 1870310084,
+      "angle": -12.4,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        39,
+        64
+      ],
+      "original_sha256": "bbceb54234378c670a838dab2a90fa116ef19bee5a90dccb9b3caf37d6ad6b87"
+    },
+    {
+      "size": [
+        21,
+        38
+      ],
+      "seed": 2261555971,
+      "angle": 5.3,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        24,
+        39
+      ],
+      "original_sha256": "cb3de6a19bad424f411ed3a3bdf7e297bb0f930962310ba25b5b47dbe10f9e66"
+    },
+    {
+      "size": [
+        10,
+        57
+      ],
+      "seed": 472792977,
+      "angle": 0.5,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        10,
+        56
+      ],
+      "original_sha256": "26dae266995f283f22a87b84bca8b6219bce3435f649a6f858ba27431cc6a4b1"
+    },
+    {
+      "size": [
+        11,
+        51
+      ],
+      "seed": 1730342474,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        15,
+        51
+      ],
+      "original_sha256": "a39fd6f08b48e081582742366dbbc83b1ad8244bdffd4da696c27263edbe704e"
+    },
+    {
+      "size": [
+        42,
+        44
+      ],
+      "seed": 3783966022,
+      "angle": 5.3,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        45,
+        47
+      ],
+      "original_sha256": "b9cc492461d7781585716d64ba97977290c6168ef34a1e48badba17065a7e353"
+    },
+    {
+      "size": [
+        32,
+        25
+      ],
+      "seed": 775442053,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        31,
+        24
+      ],
+      "original_sha256": "5d3f74c4176657d5d7e3fa5e78a7b7507f14d91510f65cb162e730490dc6c23b"
+    },
+    {
+      "size": [
+        14,
+        33
+      ],
+      "seed": 3116921420,
+      "angle": -30.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        29,
+        36
+      ],
+      "original_sha256": "17356f324133585a5a1683be2ed4b3bb33981a36654dc91fa75fe41952c37feb"
+    },
+    {
+      "size": [
+        49,
+        15
+      ],
+      "seed": 2154989459,
+      "angle": -30.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        51,
+        38
+      ],
+      "original_sha256": "fd3ee8e9f59dbb11e100cdccf54c71615b70aa998c51f95dba0c5661be7160b6"
+    },
+    {
+      "size": [
+        34,
+        9
+      ],
+      "seed": 3746614387,
+      "angle": -7.6,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        35,
+        13
+      ],
+      "original_sha256": "8f21708cee7e94fb0ecf2fec6841ae9ea51f9686ab1e4601b1777a660497c5a4"
+    },
+    {
+      "size": [
+        27,
+        49
+      ],
+      "seed": 427538675,
+      "angle": 0.0102,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        26,
+        48
+      ],
+      "original_sha256": "6866776a4683d9a8a7ce57d7c599b3360a2e9fcb92a8617cdaac4ba98d508800"
+    },
+    {
+      "size": [
+        8,
+        54
+      ],
+      "seed": 949021799,
+      "angle": 89.9,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        53,
+        7
+      ],
+      "original_sha256": "897a2d429bab90eb3a07ed323797f471a7f6f3b74afc3f322e0fd8bcab179fb4"
+    },
+    {
+      "size": [
+        30,
+        27
+      ],
+      "seed": 2181459435,
+      "angle": 89.9,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        26,
+        29
+      ],
+      "original_sha256": "c93731de59a93ee7e4cf4855f3e79789622d2adbc06e92128b8689b384a56a5d"
+    },
+    {
+      "size": [
+        3,
+        16
+      ],
+      "seed": 654862236,
+      "angle": 0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        2,
+        15
+      ],
+      "original_sha256": "a745e1755341cdcdc98de8c086327a4d1265a13911ec01095183ab4abcbf5e42"
+    },
+    {
+      "size": [
+        14,
+        45
+      ],
+      "seed": 3277857870,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        43,
+        43
+      ],
+      "original_sha256": "42326e0e476723a15ab9128d347202e6416452150478f295c40f41acc53c480a"
+    },
+    {
+      "size": [
+        18,
+        17
+      ],
+      "seed": 3670260943,
+      "angle": -12.4,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        21,
+        20
+      ],
+      "original_sha256": "5f2302134f6c18cf44bc55084258de5ee5d5f1fc339838a57cdfbbcdd8c64a19"
+    },
+    {
+      "size": [
+        36,
+        39
+      ],
+      "seed": 1584063688,
+      "angle": -7.6,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        40,
+        43
+      ],
+      "original_sha256": "dc11785852849bc154751ebcfef111ff4f02e28068a11c0e9b4bb4f5a78d20c9"
+    },
+    {
+      "size": [
+        25,
+        27
+      ],
+      "seed": 3101543402,
+      "angle": -30.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        36,
+        37
+      ],
+      "original_sha256": "a31e3b7c989b6dc2743109c598715580ad0b2122d04c918a8ba89dd344f0d892"
+    },
+    {
+      "size": [
+        21,
+        42
+      ],
+      "seed": 2171276816,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        46,
+        46
+      ],
+      "original_sha256": "569db8079a30e0d2aed3db7ede560ec1489f6a75c19b519e11c6574561ea694d"
+    },
+    {
+      "size": [
+        35,
+        20
+      ],
+      "seed": 2008879491,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        34,
+        19
+      ],
+      "original_sha256": "45749d4aa72f6d22edbc01c756f4ce7c1944dfa965f15c740218d67421d78c8c"
+    },
+    {
+      "size": [
+        43,
+        25
+      ],
+      "seed": 4132573031,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        42,
+        24
+      ],
+      "original_sha256": "e74faea9a09aa8192aa1553dfd3ef9db47039232a95c8ce8dcde0fd1b86197df"
+    },
+    {
+      "size": [
+        42,
+        40
+      ],
+      "seed": 2297095344,
+      "angle": -7.6,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        47,
+        45
+      ],
+      "original_sha256": "ba23793d5aee405ea529e0f3511bdb09fddca758b3ea5fb039d2fdaea0ca9a12"
+    },
+    {
+      "size": [
+        31,
+        21
+      ],
+      "seed": 2841810491,
+      "angle": 5.3,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        32,
+        23
+      ],
+      "original_sha256": "f07c0f9eb7a4a3b9cb91af65ab6c0441e9ae7fc66fee7bebf9e95c4be1d5e785"
+    },
+    {
+      "size": [
+        22,
+        4
+      ],
+      "seed": 3547538844,
+      "angle": -12.4,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        22,
+        9
+      ],
+      "original_sha256": "f222468394745a56c92e5fcac146f58b3515ae2b42ee4076bec5451eb9eeb29c"
+    },
+    {
+      "size": [
+        6,
+        7
+      ],
+      "seed": 2155367695,
+      "angle": 0.5,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        5,
+        6
+      ],
+      "original_sha256": "94e23b1324e7e7a58eec61a5d24c4b3783fcec4579d5aa66c4364a75ec5203da"
+    },
+    {
+      "size": [
+        35,
+        41
+      ],
+      "seed": 2301504851,
+      "angle": 0.5,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        34,
+        40
+      ],
+      "original_sha256": "d20e9d558a9ffd1ec1819c7553ea4ec6e6f2ef59d3a6b1bd1549be30b0aef1d3"
+    },
+    {
+      "size": [
+        46,
+        42
+      ],
+      "seed": 3716392092,
+      "angle": 45.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        63,
+        63
+      ],
+      "original_sha256": "f6a2ce3bf6c068e229521cf6cd890ad644c5a51cfbe8e46780c8d7c26ab0de1b"
+    },
+    {
+      "size": [
+        33,
+        51
+      ],
+      "seed": 3623226847,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        32,
+        50
+      ],
+      "original_sha256": "99bb1846fe5d6d41f5d596f6925abc279cf7ce620019c582d4f3790b6e194105"
+    },
+    {
+      "size": [
+        16,
+        56
+      ],
+      "seed": 3660614953,
+      "angle": -30.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        43,
+        57
+      ],
+      "original_sha256": "44ac8f93aaf645bf3e3505587f9aa64d401df6bb478df84ef32fe20b1d9be1fd"
+    },
+    {
+      "size": [
+        35,
+        15
+      ],
+      "seed": 1456418183,
+      "angle": 45.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        36,
+        36
+      ],
+      "original_sha256": "aca9a329ae410fd99e42dfee06a0338e78ba37fe122495d87876dbd050327843"
+    },
+    {
+      "size": [
+        9,
+        39
+      ],
+      "seed": 2719280641,
+      "angle": 45.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        35,
+        35
+      ],
+      "original_sha256": "c9f811af43fa40363de6517c09d331fa666aba0de0fd7431ef3d412b33498160"
+    },
+    {
+      "size": [
+        17,
+        18
+      ],
+      "seed": 2469163146,
+      "angle": -7.6,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        19,
+        20
+      ],
+      "original_sha256": "e888bb970f44825317d930218a6cabbfc3daa20fd2995809c3aff283799589d5"
+    },
+    {
+      "size": [
+        36,
+        18
+      ],
+      "seed": 835670646,
+      "angle": 89.9,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        17,
+        35
+      ],
+      "original_sha256": "c908e4328da33734c078f2b7e8bb3b321a5cd38450c16cf83c49ab8cd4e9d19d"
+    },
+    {
+      "size": [
+        18,
+        30
+      ],
+      "seed": 930731058,
+      "angle": 5.3,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        20,
+        31
+      ],
+      "original_sha256": "a4ebd5798267f2f67e4ada043d0bc06ca3a9029db730d3eb799528bac6277a2c"
+    },
+    {
+      "size": [
+        19,
+        27
+      ],
+      "seed": 2555813359,
+      "angle": -30.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        31,
+        34
+      ],
+      "original_sha256": "932edc651db0ad8a91532c2b9438b0a0dd1a83546af6846434646876bf6a689e"
+    },
+    {
+      "size": [
+        23,
+        10
+      ],
+      "seed": 2397376707,
+      "angle": 45.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        24,
+        24
+      ],
+      "original_sha256": "2bc325275f18e58fde4bf5d9b668e59917f1306ba0410dc66937aa410ae5df9d"
+    },
+    {
+      "size": [
+        44,
+        7
+      ],
+      "seed": 2882258950,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        43,
+        6
+      ],
+      "original_sha256": "863c7318ec4d73a0f5bf59fc43cd8d55692d60174f4c12fd4354195ad60ab079"
+    },
+    {
+      "size": [
+        30,
+        15
+      ],
+      "seed": 4114458183,
+      "angle": -0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        29,
+        14
+      ],
+      "original_sha256": "3ff003570d6c14cbfedf40471b256001629788c1e14bc16ff233edb4ca3cbc70"
+    },
+    {
+      "size": [
+        46,
+        59
+      ],
+      "seed": 3103661139,
+      "angle": 5.3,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        51,
+        62
+      ],
+      "original_sha256": "374564a6a66f04334f5f5243cd81357a014c1451b8acb92bcbc4d12aa9340f41"
+    },
+    {
+      "size": [
+        19,
+        57
+      ],
+      "seed": 4019156066,
+      "angle": -30.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        46,
+        60
+      ],
+      "original_sha256": "56db1051bd3994234ab5a8e41d1605ffd96cf73ddbb4fc3b25b2ec4486ac4c3c"
+    },
+    {
+      "size": [
+        27,
+        52
+      ],
+      "seed": 314548444,
+      "angle": 89.9,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        51,
+        26
+      ],
+      "original_sha256": "2c5705e74f2939ee94776144f0974188f06d051853e984dddedde7366b38d762"
+    },
+    {
+      "size": [
+        4,
+        14
+      ],
+      "seed": 1236769904,
+      "angle": 89.9,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        13,
+        3
+      ],
+      "original_sha256": "d0f4ca05f0cc4a5cd008c52512984b23b0869cd07db9b066e8a1cb95eb0a3f7d"
+    },
+    {
+      "size": [
+        37,
+        59
+      ],
+      "seed": 2123204493,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        36,
+        58
+      ],
+      "original_sha256": "863d02c4b4dbdcd96b6c41e67d16333dfed8001e17338c20f03fff0e7b349150"
+    },
+    {
+      "size": [
+        21,
+        43
+      ],
+      "seed": 3785374313,
+      "angle": 0.5,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        20,
+        42
+      ],
+      "original_sha256": "b0d3326da410766c1d8b71c841aea7d2df8c5a42a28eac69d91ff02d82d968ee"
+    },
+    {
+      "size": [
+        15,
+        59
+      ],
+      "seed": 3432607534,
+      "angle": 5.3,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        20,
+        60
+      ],
+      "original_sha256": "a29cf157a8fe8c4beaf6bbb9157a6c7f1c260fc7ac2a1cf2daeb5d44ba55b18b"
+    },
+    {
+      "size": [
+        30,
+        39
+      ],
+      "seed": 3194819165,
+      "angle": -7.6,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        35,
+        42
+      ],
+      "original_sha256": "443d33a21b3ff1d1ad474108a1d1379108bf90f2ddee10b5e0719f7f384d6971"
+    },
+    {
+      "size": [
+        32,
+        40
+      ],
+      "seed": 3967106317,
+      "angle": 0.5,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        31,
+        39
+      ],
+      "original_sha256": "c890a0d39b7f1d5369df9ea44884a4420f30206dc1166317844880bcfc95aeb5"
+    },
+    {
+      "size": [
+        45,
+        22
+      ],
+      "seed": 551168191,
+      "angle": -7.6,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        47,
+        27
+      ],
+      "original_sha256": "ff4ea64b6813d688ee9580fc6328d06ea2dd48f9aeef9e7a087abdef1627bcfd"
+    },
+    {
+      "size": [
+        22,
+        18
+      ],
+      "seed": 4155683277,
+      "angle": -30.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        29,
+        27
+      ],
+      "original_sha256": "f03041beb3c96ca514ef8d859dfafdead31270c976670fe87cd1233dd63abd2f"
+    },
+    {
+      "size": [
+        3,
+        9
+      ],
+      "seed": 3174868309,
+      "angle": 5.3,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        3,
+        9
+      ],
+      "original_sha256": "c892091ddb5cdf49b745aad8d78902d48a78fdb593375a2caf64e5346d325bf1"
+    },
+    {
+      "size": [
+        14,
+        40
+      ],
+      "seed": 151604946,
+      "angle": 0.5,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        13,
+        39
+      ],
+      "original_sha256": "44f0aea158c6d1acfe4af695ac092a4a8141c82e4832df1146a1074462f9c95e"
+    },
+    {
+      "size": [
+        7,
+        33
+      ],
+      "seed": 1627495565,
+      "angle": 45.0,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        29,
+        29
+      ],
+      "original_sha256": "3fab06c061c86642a348dd9f2b72505a4986a0186741cdcfdfbc3522c8525d7e"
+    },
+    {
+      "size": [
+        15,
+        5
+      ],
+      "seed": 1517366817,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        4,
+        14
+      ],
+      "original_sha256": "1ce1dd25031d2f6bfb8798374be94efa678927ba1f9c6dd6f1a2d9e6a81478da"
+    },
+    {
+      "size": [
+        28,
+        7
+      ],
+      "seed": 2182228829,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        26,
+        26
+      ],
+      "original_sha256": "e00246193b441c80d6c5c4e9397da9cfb5df9299797d31ac4f22a6d706a51ac2"
+    },
+    {
+      "size": [
+        27,
+        60
+      ],
+      "seed": 4038416516,
+      "angle": 89.9,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        59,
+        26
+      ],
+      "original_sha256": "2f6227773a965e180c6fb71e476a82f8ef06f44d22ea0798e9f88cb7df2c848d"
+    },
+    {
+      "size": [
+        8,
+        23
+      ],
+      "seed": 178748213,
+      "angle": -0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        7,
+        22
+      ],
+      "original_sha256": "a4b260380ac0a464e1fd256d679360593edafa4dde03a5668456b45f7ae9c452"
+    },
+    {
+      "size": [
+        39,
+        57
+      ],
+      "seed": 3417365723,
+      "angle": -30.0,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        63,
+        70
+      ],
+      "original_sha256": "fbff0a8474cbd7c48fcc9c0f3843ea0b3664b850a67aca405087eac7af2314d2"
+    },
+    {
+      "size": [
+        36,
+        17
+      ],
+      "seed": 535530122,
+      "angle": -7.6,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        38,
+        21
+      ],
+      "original_sha256": "36f9906965da1476debd7be5afc93aeb911ccdb103735fb014745254b14b2c73"
+    },
+    {
+      "size": [
+        42,
+        15
+      ],
+      "seed": 2321722874,
+      "angle": 5.3,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        43,
+        18
+      ],
+      "original_sha256": "440b908d5f66bb782088c8f06fb2532c7d2adfdcd5009d8c5582b437fe90c38d"
+    },
+    {
+      "size": [
+        16,
+        16
+      ],
+      "seed": 1072202074,
+      "angle": 5.3,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        17,
+        17
+      ],
+      "original_sha256": "1db3db6c78c8f03dda225133ad519119277a20360ecba83549f0c7d0d501f6d8"
+    },
+    {
+      "size": [
+        39,
+        52
+      ],
+      "seed": 1144292773,
+      "angle": -30.0,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        61,
+        65
+      ],
+      "original_sha256": "0811f7203e310f3c20b08a6840c534a18d306517d11c5476af41fde12092c7de"
+    },
+    {
+      "size": [
+        29,
+        15
+      ],
+      "seed": 3410244628,
+      "angle": -12.4,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        32,
+        21
+      ],
+      "original_sha256": "cd03b4cbbad39c105186bf049ee65cb1830390f3ec35cccdbf924dafa5167b4b"
+    },
+    {
+      "size": [
+        20,
+        30
+      ],
+      "seed": 4002033585,
+      "angle": -12.4,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        26,
+        34
+      ],
+      "original_sha256": "7663ce75d27b5b606157e286b45585e4f6134e70eff0c054848cbd88037ba904"
+    },
+    {
+      "size": [
+        23,
+        34
+      ],
+      "seed": 4179295440,
+      "angle": 0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        22,
+        33
+      ],
+      "original_sha256": "c51f47e90973f8047c5cae60ac6625c718d61cefb8414a7b344e6e641fe22ada"
+    },
+    {
+      "size": [
+        29,
+        7
+      ],
+      "seed": 706749537,
+      "angle": 45.0,
+      "fill": [
+        245,
+        245,
+        245
+      ],
+      "original_size": [
+        27,
+        27
+      ],
+      "original_sha256": "0175ef14a18247407e57c91147398c92f78b6d953764c7d9a661d19f3edf0f4b"
+    },
+    {
+      "size": [
+        6,
+        46
+      ],
+      "seed": 3119855987,
+      "angle": -0.0102,
+      "fill": [
+        255,
+        0,
+        0
+      ],
+      "original_size": [
+        5,
+        45
+      ],
+      "original_sha256": "3c8f9480422b5ff6b7c8515cb1e7994a5d4a7f3784696f9e154910e0355d807a"
+    },
+    {
+      "size": [
+        42,
+        48
+      ],
+      "seed": 2485803677,
+      "angle": -12.4,
+      "fill": [
+        0,
+        0,
+        0
+      ],
+      "original_size": [
+        51,
+        56
+      ],
+      "original_sha256": "d086cda755403974424e29f5ffc75fac84c6f410ab960dca2c9cc21f4f2ef112"
+    },
+    {
+      "size": [
+        10,
+        35
+      ],
+      "seed": 3450903012,
+      "angle": -0.0102,
+      "fill": [
+        0,
+        255,
+        0
+      ],
+      "original_size": [
+        9,
+        34
+      ],
+      "original_sha256": "c593d63e23484f98a9fd7fca6e8a525c5b019c50bf7bf7f4072767e22024d9b1"
+    },
+    {
+      "size": [
+        4,
+        55
+      ],
+      "seed": 842764661,
+      "angle": 89.9,
+      "fill": [
+        35,
+        110,
+        200
+      ],
+      "original_size": [
+        54,
+        3
+      ],
+      "original_sha256": "7cdeecd711685ce342f3df421c716ad38bd3a609c36ff9b0e849d9bbe0a678f8"
+    }
+  ]
+}

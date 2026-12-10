@@ -41,17 +41,24 @@ def path_commands(path):
     return commands
 
 
-def editable_paths(page, image_clips=False):
+def editable_paths(page, image_clips=False, group_opacity=False):
     """Preserve supported geometry; reject appearances Office cannot represent."""
     from .pdf_path_geometry import filled, converted, dash_pattern
     paths = page.get_drawings(extended=True)
+    multipliers = None
+    if group_opacity:
+        from .pdf_groups import path_opacities
+        multipliers = path_opacities(page, paths)
+        if multipliers is None:
+            return None
     clips, result = [], []
     image_boxes = [fitz.Rect(box) for kind, box in page.get_bboxlog() if kind == "fill-image"]
-    for path in paths:
+    for index, path in enumerate(paths):
         level = path.get("level", 0)
         clips = [(depth, clip) for depth, clip in clips if depth < level]
         if path["type"] == "group":
-            if path.get("opacity", 1) != 1 or path.get("blendmode", "Normal") != "Normal":
+            if (not group_opacity and path.get("opacity", 1) != 1
+                    or path.get("blendmode", "Normal") != "Normal"):
                 return None
         elif path["type"] == "clip":
             # Images crossing a complex clip still require their PDF appearance.
@@ -60,6 +67,11 @@ def editable_paths(page, image_clips=False):
                 return None
             clips.append((level, path))
         else:
+            if multipliers is not None and index in multipliers:
+                path = dict(path)
+                for key in ("fill_opacity", "stroke_opacity"):
+                    if path.get(key) is not None:
+                        path[key] *= multipliers[index]
             if any(item[0] not in ("l", "c", "re", "qu") for item in path["items"]):
                 return None
             active = [filled(path_commands(clip), clip.get("even_odd", False)) for _, clip in clips
@@ -107,9 +119,12 @@ def paint_order(page, blocks):
                 images.remove(match)
         for line in block.get("lines", []):
             for span in line["spans"]:
-                span["seqno"] = origins.get(tuple(round(v, 2) for v in span["origin"]), len(log))
+                first = next(iter(span.get("chars", [])), {})
+                origin = first.get("pdf_glyph_origin", span["origin"])
+                span["seqno"] = origins.get(tuple(round(v, 2) for v in origin), len(log))
                 for char in span.get("chars", []):
-                    key = span["seqno"], tuple(round(v, 2) for v in char["origin"]), ord(char["c"])
+                    origin = char.get("pdf_glyph_origin", char["origin"])
+                    key = span["seqno"], tuple(round(v, 2) for v in origin), ord(char["c"])
                     if key in advances:
                         char["pdf_advance"] = advances[key]
 
@@ -130,6 +145,8 @@ def fully_covered(rect, seqno, paths):
     polygons = []
     for path in paths or []:
         if path["seqno"] <= seqno or path.get("fill") is None or path.get("fill_opacity", 1) != 1:
+            continue
+        if any(alpha != 1 for alpha in path.get("gradient", {}).get("opacities", [])):
             continue
         commands = path_commands(path)
         if path.get("rotation"):
@@ -252,13 +269,15 @@ def _drawing_properties(prop, path, scale):
         fill = OxmlElement("a:gradFill")
         fill.set("rotWithShape", "1")
         stops = OxmlElement("a:gsLst")
-        for position, color in path["gradient"]["stops"]:
+        for index, (position, color) in enumerate(path["gradient"]["stops"]):
             stop = OxmlElement("a:gs")
             stop.set("pos", str(round(position*100000)))
             value = OxmlElement("a:srgbClr")
             value.set("val", rgb(color))
             alpha = OxmlElement("a:alpha")
-            alpha.set("val", str(round(path.get("fill_opacity", 1)*100000)))
+            opacity = path["gradient"].get("opacities")
+            opacity = opacity[index] if opacity is not None else path.get("fill_opacity", 1)
+            alpha.set("val", str(round(opacity*100000)))
             value.append(alpha); stop.append(value); stops.append(stop)
         fill.append(stops)
         linear = OxmlElement("a:lin")

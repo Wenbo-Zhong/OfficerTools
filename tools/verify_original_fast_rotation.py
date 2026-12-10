@@ -112,8 +112,8 @@ class OriginalFastRotation(OriginalHough):
             raise ValueError("Unsupported runtime method: " + hex(address))
 
     def run(self, image, angle, fill=(255, 255, 255)):
-        if not -45 <= angle <= 45:
-            raise ValueError("This oracle covers -45 through 45 degrees.")
+        if not -90 <= angle <= 90:
+            raise ValueError("This oracle covers -90 through 90 degrees.")
         cpu = self.cpu
         self.heap, self.images = 0x3000000, {}
         self._create(*image.size, image.convert("RGB").tobytes(), self.bitmap)

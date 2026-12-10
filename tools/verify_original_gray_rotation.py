@@ -1,7 +1,8 @@
 """Execute the acquired gray nearest rotation's numeric and pixel-copy core.
 
-The 0x558419..0x55870c instructions are original. Bitmap APIs and the surrounding
-three-pixel border/crop are supplied by the harness, not run on Windows.
+The 0x558419..0x55870c instructions and native 0x5a89ac byte fill are original.
+Bitmap APIs and the surrounding three-pixel border/crop are supplied by the
+harness, not run on Windows. The byte sampler also covers palette indices.
 """
 import argparse
 import hashlib
@@ -30,6 +31,11 @@ class OriginalGrayRotation(OriginalFastRotation):
         data = self._allocate(max(1, stride*height))
         self.images[address] = (width, height, stride, data)
         self.cpu.mem_write(address, struct.pack("<I", self.vtable))
+        # These fields are read by the actual native fill implementation.
+        self.cpu.mem_write(address+0x1c, struct.pack("<I", data))
+        self.cpu.mem_write(address+0x34, struct.pack("<2I", width, height))
+        self.cpu.mem_write(address+0x44, struct.pack("<I", stride))
+        self.cpu.mem_write(address+0x48, bytes((3, 0, 0, 0)))
         self.cpu.mem_write(data, bytes(stride*height))
         if pixels is not None:
             for y in range(height):
@@ -47,20 +53,15 @@ class OriginalGrayRotation(OriginalFastRotation):
             super()._bitmap(cpu, address, size, user)
     def _runtime(self, cpu, address, size, user):
         if address == 0x5a89ac:
-            target = cpu.reg_read(UC_X86_REG_EAX)
-            stack = cpu.reg_read(UC_X86_REG_ESP)
-            value = int(struct.unpack("<d", cpu.mem_read(stack+4, 8))[0]) & 255
-            w, h, stride, data = self.images[target]
-            for y in range(h):
-                cpu.mem_write(data+y*stride, bytes([value])*w)
-            self._return(arguments=8)
+            # Do not replace fill: run its type dispatch and byte memset.
+            return
         else:
             super()._runtime(cpu, address, size, user)
     def run(self, image, angle, fill=255):
         cpu = self.cpu
         self.heap, self.images = 0x3000000, {}
         w, h = image.size
-        padded = Image.new("L", (w+6, h+6), fill)
+        padded = Image.new("L", (w+6, h+6), fill & 255)
         padded.paste(image, (3, 3))
         self._create(*padded.size, padded.tobytes(), self.bitmap)
         frame = 0x2010000

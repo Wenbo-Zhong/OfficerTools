@@ -95,10 +95,11 @@ class AlignmentTests(unittest.TestCase):
                 detector = ocr.engine(Job("probe", {"lang": "eng", "psm": "6"}, root))
             for sample in ("wrong-letter", "connected-ink"):
                 with self.subTest(sample=sample):
+                    text = "OfXiceBox" if sample == "wrong-letter" else "OfficeBox"
+                    font = _cjk_font(48)
                     image = Image.new("L", (500, 100), 255)
                     draw = ImageDraw.Draw(image)
-                    draw.text((20, 20), "OfXiceBox" if sample == "wrong-letter" else "OfficeBox",
-                              font=_cjk_font(48), fill=0)
+                    draw.text((20, 20), text, font=font, fill=0)
                     if sample == "connected-ink":
                         draw.line((20, 40, 250, 40), fill=0, width=2)
                     path = root/"latin.png"
@@ -110,9 +111,29 @@ class AlignmentTests(unittest.TestCase):
                                   for i, char in enumerate("OfficeBox")]
                     original = [list(char["box"]) for char in characters]
                     refine_latin(path, report, characters, detector)
-                    self.assertEqual([char["box"] for char in characters], original)
-                    self.assertTrue(all("coordinate_source" not in char for char in characters))
-                    self.assertTrue(all("geometry_rejection" in char for char in characters))
+                    if sample == "connected-ink":
+                        self.assertEqual([char["box"] for char in characters], original)
+                        self.assertTrue(all("coordinate_source" not in char for char in characters))
+                        self.assertTrue(all("geometry_rejection" in char for char in characters))
+                        continue
+                    # The image contains X, while the reported third glyph is
+                    # f. Never place that false character; correct neighbours
+                    # may use independently confirmed complete ink runs.
+                    self.assertEqual(characters[2]["box"], original[2])
+                    self.assertNotIn("coordinate_source", characters[2])
+                    self.assertIn("geometry_rejection", characters[2])
+                    confirmed = [char for char in characters if "geometry_rejection" not in char]
+                    self.assertEqual(len(confirmed), 8)
+                    for char in confirmed:
+                        index = char["text_start"]
+                        isolated = Image.new("L", image.size, 255)
+                        ImageDraw.Draw(isolated).text((20+font.getlength(text[:index]), 20),
+                                                      text[index], font=font, fill=0)
+                        expected = ImageOps.invert(isolated).point(
+                            lambda value: 255 if value > 127 else 0).getbbox()
+                        self.assertEqual(char["coordinate_source"], "image-ink-confirmed")
+                        for actual, wanted in zip(char["box"], expected):
+                            self.assertAlmostEqual(actual, wanted, delta=1)
 
     @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
     def test_repeated_capital_i_uses_identical_confirmed_ink_from_same_page(self):

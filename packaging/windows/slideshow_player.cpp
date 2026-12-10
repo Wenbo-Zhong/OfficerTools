@@ -1,5 +1,5 @@
 // Native Windows slideshow / screen saver. Exported media follows the PE image.
-// OBSLIDED footer + uint64 size. Body: count, interval, titleBytes, audioBytes,
+// OBSLIDEE footer + uint64 size. Body: count, interval, titleBytes, audioBytes,
 // effect, transitionMs, flags (uint32 LE); bgARGB, borderARGB, borderWidth,
 // layoutFlags (center=1, scale=2, aspect=4), bgMode, bgBytes (uint32 LE);
 // UTF-8 title; PCM WAV music queue; optional background PNG;
@@ -55,6 +55,8 @@ static ULONGLONG transitionLast = 0, transitionNextTick = 0;
 static int transitionPercent = 0;
 static TransitionRandomPlan randomPlan;
 static TransitionUnevenPlan unevenPlan;
+static TransitionPixelatePlan pixelatePlan;
+static std::unique_ptr<Bitmap> pixelateIncoming;
 static ULONGLONG nextSlide = 0;
 static UINT remainingMs = 0;
 static bool loopSlides = true, loopMusic = true, finished = false, musicFinished = false;
@@ -88,12 +90,13 @@ static bool loadPayload(const wchar_t* exe) {
     bool versionA = ok && !memcmp(footer, "OBSLIDEA", 8);
     bool versionB = ok && !memcmp(footer, "OBSLIDEB", 8);
     bool versionC = ok && !memcmp(footer, "OBSLIDEC", 8);
+    bool versionD = ok && !memcmp(footer, "OBSLIDED", 8);
     bool versionCurrent = ok && !memcmp(footer, transitionPayloadTag, 8);
     bool version3 = ok && !memcmp(footer, "OBSLIDE3", 8);
     bool version2 = ok && !memcmp(footer, "OBSLIDE2", 8);
-    bool layout = version4 || version5 || version6 || version7 || version8 || version9 || versionA || versionB || versionC || versionCurrent;
-    bool timed = version8 || version9 || versionA || versionB || versionC || versionCurrent;
-    UINT maxEffect = versionCurrent ? transitionMaxEffect : versionC ? 167U : versionB ? 163U : versionA ? 158U : version9 ? 149U : version8 ? 128U : version7 ? 33U : version6 ? 27U : version5 ? 13U : 9U;
+    bool layout = version4 || version5 || version6 || version7 || version8 || version9 || versionA || versionB || versionC || versionD || versionCurrent;
+    bool timed = version8 || version9 || versionA || versionB || versionC || versionD || versionCurrent;
+    UINT maxEffect = versionCurrent ? transitionMaxEffect : versionD ? 171U : versionC ? 167U : versionB ? 163U : versionA ? 158U : version9 ? 149U : version8 ? 128U : version7 ? 33U : version6 ? 27U : version5 ? 13U : 9U;
     bool individual = version3 || layout;
     ok = ok && (individual || version2 || !memcmp(footer, "OBSLIDE1", 8)) &&
          length >= (layout ? 52U : version3 ? 28U : version2 ? 24U : 16U) && length <= 1024ULL*1024*1024 &&
@@ -247,6 +250,7 @@ static void step(HWND hwnd, int direction, bool automatic = false) {
     }
     previousBitmap.reset();
     randomPlan = {};
+    pixelatePlan = {}; pixelateIncoming.reset();
     unevenPlan = {};
     KillTimer(hwnd, 1); KillTimer(hwnd, 2);
     if (previousStream) { previousStream->Release(); previousStream = nullptr; }
@@ -418,6 +422,41 @@ static bool updateUnevenFrame(HWND hwnd, double progress) {
     return true;
 }
 
+static bool updatePixelateFrame(HWND hwnd, double progress) {
+    if (!transitionHasPixelate(effect)) return true;
+    RECT area; GetClientRect(hwnd,&area);
+    int width=area.right,height=area.bottom-((!saver&&!preview)?46:0);
+    if (width<4 || height<4) return false;
+    if (pixelatePlan.w!=width || pixelatePlan.h!=height || !pixelateIncoming) {
+        Bitmap before(width,height,PixelFormat32bppRGB);
+        auto incoming=std::make_unique<Bitmap>(width,height,PixelFormat32bppRGB);
+        { Graphics a(&before),b(incoming.get());
+          drawFrame(a,previousBitmap.get(),width,height);drawFrame(b,bitmap.get(),width,height); }
+        Rect bounds(0,0,width,height);BitmapData data{};
+        if (before.LockBits(&bounds,ImageLockModeRead,PixelFormat32bppRGB,&data)!=Ok) return false;
+        bool prepared=transitionPreparePixelate(pixelatePlan,width,height,
+            static_cast<const BYTE*>(data.Scan0),data.Stride);
+        Status unlocked=before.UnlockBits(&data);
+        if (!prepared || unlocked!=Ok) { pixelatePlan={};return false; }
+        pixelateIncoming=std::move(incoming);
+    }
+    Rect bounds(0,0,width,height);BitmapData data{};
+    if (pixelateIncoming->LockBits(&bounds,ImageLockModeRead,PixelFormat32bppRGB,&data)!=Ok) return false;
+    bool updated=transitionUpdatePixelate(pixelatePlan,static_cast<const BYTE*>(data.Scan0),
+        data.Stride,progress,!timings[current].mode);
+    Status unlocked=pixelateIncoming->UnlockBits(&data);
+    return updated && unlocked==Ok;
+}
+
+static bool pixelateFrame(Bitmap& target,int width,int height) {
+    if (pixelatePlan.w!=width || pixelatePlan.h!=height || pixelatePlan.current.empty()) return false;
+    Rect bounds(0,0,width,height);BitmapData data{};
+    if (target.LockBits(&bounds,ImageLockModeWrite,PixelFormat32bppRGB,&data)!=Ok) return false;
+    for(int y=0;y<height;++y)std::copy_n(pixelatePlan.current.data()+size_t(y)*width*4,width*4,
+        static_cast<BYTE*>(data.Scan0)+std::ptrdiff_t(y)*data.Stride);
+    return target.UnlockBits(&data)==Ok;
+}
+
 static void toggleFullscreen(HWND hwnd) {
     fullscreen = !fullscreen;
     if (fullscreen) {
@@ -460,13 +499,22 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             Graphics drawing(&buffer); drawing.Clear(Color::Black);
             const auto unevenAxes=transitionUnevenAxes(effect);
             bool uneven=unevenAxes[0] || unevenAxes[1];
-            double progress = timings[current].mode || uneven ? transitionPercent/100.0 :
+            double progress = timings[current].mode || uneven || transitionHasPixelate(effect) ? transitionPercent/100.0 :
                 transitionMs ? std::min(1.0, double((paused ? pauseStarted : GetTickCount64())-transitionStarted)/transitionMs) : 1;
             int percent = transitionQuantizedProgress(progress);
             if (!previousBitmap || percent >= 100 || !effect) {
                 drawFrame(drawing, bitmap.get(), width, height);
             } else if (percent <= 0) {
                 drawFrame(drawing, previousBitmap.get(), width, height);
+            } else if (transitionHasPixelate(effect)) {
+                Bitmap target(width,height,PixelFormat32bppRGB);
+                if (updatePixelateFrame(hwnd,progress) && pixelateFrame(target,width,height)) {
+                    drawing.DrawImage(&target,0,0);
+                } else {
+                    Font font(L"Segoe UI",14);SolidBrush brush(Color::White);
+                    drawing.DrawString(L"像素化处理失败，画布宽、高须至少为4像素，请调整窗口或重新打开幻灯片。",
+                                       -1,&font,PointF(16,16),&brush);
+                }
             } else {
                 Bitmap before(width,height,PixelFormat32bppRGB), after(width,height,PixelFormat32bppRGB);
                 {
@@ -566,15 +614,17 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 transitionNextTick = transitionLast + timing.delay;
             }
             const auto unevenAxes=transitionUnevenAxes(effect);
-            if (unevenAxes[0] || unevenAxes[1]) {
+            if (unevenAxes[0] || unevenAxes[1] || transitionHasPixelate(effect)) {
                 if (!timing.mode) transitionPercent=int(std::min(100.0,
                     std::floor(double(GetTickCount64()-transitionStarted)*100/transitionMs+.5)));
                 // Advance at each progress callback, including callbacks whose
                 // invalidations are coalesced before Windows sends WM_PAINT.
                 updateUnevenFrame(hwnd,transitionPercent/100.0);
+                updatePixelateFrame(hwnd,transitionPercent/100.0);
             }
             if (timing.mode ? transitionPercent >= 100 : GetTickCount64()-transitionStarted >= transitionMs) {
                 KillTimer(hwnd,2); previousBitmap.reset(); randomPlan = {}; unevenPlan = {};
+                pixelatePlan = {}; pixelateIncoming.reset();
                 if (previousStream) { previousStream->Release(); previousStream=nullptr; }
                 if (timing.mode) schedule(hwnd);
             } else if (timing.mode) scheduleTransition(hwnd);
@@ -615,7 +665,10 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_SYSCOMMAND:
         if ((wp&0xfff0)==SC_SCREENSAVE || (wp&0xfff0)==SC_MONITORPOWER) return 0;
         break;
-    case WM_DESTROY: KillTimer(hwnd,1); KillTimer(hwnd,2); PostQuitMessage(0); return 0;
+    case WM_DESTROY:
+        KillTimer(hwnd,1); KillTimer(hwnd,2);
+        pixelatePlan={}; pixelateIncoming.reset();
+        PostQuitMessage(0); return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }

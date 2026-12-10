@@ -168,6 +168,7 @@ class PackagingPolicyTests(unittest.TestCase):
                                        ("--collect-submodules", "pyclipper"),
                                        ("--collect-submodules", "fontTools.ttLib"),
                                        ("--collect-all", "pptx"),
+                                       ("--collect-all", "docx"),
                                        ("--hidden-import", "Cryptodome.Cipher.AES")):
                     self.assertIn([option, module], [arguments[index:index+2]
                                                     for index in range(0, len(arguments), 2)])
@@ -178,6 +179,10 @@ class PackagingPolicyTests(unittest.TestCase):
         datas, binaries, hidden = spec_dependencies("win32")
         paths = {Path(source).name for source, _destination in datas}
         self.assertIn("default.pptx", paths)
+        self.assertIn("default-header.xml", paths)
+        self.assertIn("default-footer.xml", paths)
+        self.assertTrue(any(Path(source).name == "hdrftr.py" and destination == "docx/parts"
+                            for source, destination in datas))
         self.assertTrue(any(Path(source).name == "__init__.py" and destination == "pptx/oxml"
                             for source, destination in datas))
         for module in ("officertools.platform_support", "officertools.runtime", "pptx.oxml",

@@ -8,9 +8,81 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 from officertools.engine.ocr_geometry import cjk_refine, confirmation
+from officertools_build.prepare_ocr_confirmation import prepare_confirmation
 
 
 class ConfirmationTests(unittest.TestCase):
+    def test_gap_candidates_require_two_pinned_distinct_models_and_selected_source(self):
+        for invalid in ("", "primary-corrupt", "secondary-corrupt", "primary-missing",
+                        "secondary-missing", "same-model", "wrong-source", "missing-version"):
+            with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                for directory, data in (("tessdata", b"fast test model"), ("confirmation", b"best test model")):
+                    (root / directory).mkdir()
+                    (root / directory / "chi_tra.traineddata").write_bytes(data)
+                primary_path = root / "tessdata/chi_tra.traineddata"
+                secondary_path = root / "confirmation/chi_tra.traineddata"
+                if invalid == "same-model":
+                    secondary_path.write_bytes(primary_path.read_bytes())
+
+                def record(path):
+                    return dict(bytes=path.stat().st_size, sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+
+                metadata = dict(
+                    version="fixed best", primary_version="fixed fast",
+                    gap_candidates=[dict(source="chi_sim", language="chi_tra")],
+                    models={"chi_tra": record(secondary_path)},
+                    primary_models={"chi_tra": record(primary_path)})
+                if invalid == "missing-version":
+                    metadata.pop("primary_version")
+                for kind, path in (("primary", primary_path), ("secondary", secondary_path)):
+                    if invalid == kind+"-corrupt":
+                        path.write_bytes(b"x"*path.stat().st_size)
+                    if invalid == kind+"-missing":
+                        path.unlink()
+                (root / "confirmation/MODELS.json").write_text(json.dumps(metadata))
+                detector = ("tesseract", ["--tessdata-dir", str(root / "tessdata"),
+                                         "-l", "eng" if invalid == "wrong-source" else "chi_sim+eng",
+                                         "--oem", "1", "--psm", "6"])
+                before = list(detector[1])
+                candidates = confirmation._gap_confirmation_candidates(detector)
+                self.assertEqual(detector[1], before)
+                if invalid:
+                    self.assertEqual(candidates, [])
+                else:
+                    self.assertEqual(len(candidates), 1)
+                    primary, (secondary, version), primary_version = candidates[0]
+                    self.assertEqual(primary[1][primary[1].index("-l")+1], "chi_tra")
+                    self.assertEqual(secondary[1][secondary[1].index("-l")+1], "chi_tra")
+                    self.assertEqual(secondary[1][1], str(root / "confirmation"))
+                    self.assertEqual((version, primary_version), ("fixed best", "fixed fast"))
+
+    def test_prepared_manifest_carries_gap_rules_and_both_model_hashes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            files = {}
+            for name, data in (("chi_sim", b"best simplified"), ("chi_tra", b"best traditional"),
+                               ("LICENSE", b"test license")):
+                files[name] = root / (name+".upstream")
+                files[name].write_bytes(data)
+
+            def item(name):
+                data = files[name].read_bytes()
+                return dict(url=name, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
+
+            primary = dict(url="fast traditional", bytes=5, sha256=hashlib.sha256(b"fast!").hexdigest())
+            lock = dict(version="fixed fast", models={"chi_tra": primary}, confirmation=dict(
+                version="fixed best", revision="test revision", models={name: item(name) for name in
+                                                                       ("chi_sim", "chi_tra")},
+                license=item("LICENSE"), gap_candidates=[dict(source="chi_sim", language="chi_tra")]))
+            target = prepare_confirmation(lock, root / "runtime", root / "cache",
+                                          lambda url, path, checksum: files[url])
+            metadata = json.loads((target / "MODELS.json").read_text())
+            self.assertEqual(metadata["primary_models"], {"chi_tra": primary})
+            self.assertEqual(metadata["gap_candidates"], lock["confirmation"]["gap_candidates"])
+            self.assertEqual(metadata["primary_version"], "fixed fast")
+            self.assertEqual((target / "chi_tra.traineddata").read_bytes(), files["chi_tra"].read_bytes())
+
     def test_companion_requires_selected_data_and_matching_model_hash(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

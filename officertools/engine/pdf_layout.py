@@ -35,7 +35,7 @@ def span_box(line, span, baseline=1, padding=(1, 1)):
     ascent instead and cannot be used as Office textbox tops. Include padding
     before computing the rotation center, or rotated text shifts along with it.
     """
-    dx, dy = line["dir"]
+    dx, dy = span.get("office_glyph_direction", line["dir"])
     angle = math.degrees(math.atan2(dy, dx))
     points = [fitz.Point(point) for char in span.get("chars", []) for point in char.get("pdf_quad", [])]
     if not points:
@@ -56,6 +56,15 @@ def positioned_spans(line, exact_glyphs=False, separate_scripts=False):
     for span in line["spans"]:
         chars = span.get("chars", [])
         if not chars or span.get("appearance_preserved"):
+            yield span
+            continue
+        if (span.get("office_geometry_font") or span.get("office_vertical_glyphs")) and exact_glyphs:
+            for char in chars:
+                yield dict(span, text=char["c"], chars=[char], origin=char["origin"], bbox=char["bbox"])
+            continue
+        if span.get("office_vertical_glyphs"):
+            # Writer traverses independent grouped textboxes in reverse order.
+            # One source-ordered textbox retains the column's reading order.
             yield span
             continue
         groups, current = [], []
@@ -211,10 +220,22 @@ def detected_tables(page, strategy="auto"):
 
 def word_table(document, table):
     from docx.shared import Pt
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
     xs, ys, cells = table_cells(table)
     rendered = document.add_table(rows=len(ys)-1, cols=len(xs)-1)
     rendered.style = "Normal Table" if getattr(table, "borderless", False) else "Table Grid"
     rendered.autofit = False
+    if getattr(table, "borderless", False):
+        # Inferred cells end at measured text ink. Word's default cell padding
+        # would consume that space and wrap a complete source word.
+        margins = OxmlElement("w:tblCellMar")
+        for edge in ("top", "left", "bottom", "right"):
+            margin = OxmlElement("w:"+edge)
+            margin.set(qn("w:w"), "0")
+            margin.set(qn("w:type"), "dxa")
+            margins.append(margin)
+        rendered._tbl.tblPr.append(margins)
     for index, column in enumerate(rendered.columns):
         column.width = Pt(xs[index+1]-xs[index])
     for y0, x0, y1, x1, text in cells:
@@ -285,7 +306,7 @@ def positioned_word(job, doc, indexes):
     from .pdf_fonts import PdfFonts
     document = Document()
     fonts = PdfFonts(doc, indexes, job.flag("embed-fonts", True))
-    fallback_pages, appearance_pages, rotated_pages = [], [], set()
+    fallback_pages, appearance_pages, composited_pages, rotated_pages = [], [], [], set()
     appearance_reasons = set()
     for k, n in enumerate(indexes):
         job.checkpoint(k*100/len(indexes), "按位置转换第 {} 页".format(n+1))
@@ -308,15 +329,19 @@ def positioned_word(job, doc, indexes):
             anchor.paragraph_format.line_spacing = Pt(1)
             from .pdf_layers import page_objects
             blocks, paths, image_blocks, appearance = page_objects(
-                page, int(job.number("dpi", 150)), word=True, checkpoint=job.checkpoint)
-            fonts.apply(n, blocks)
+                page, int(job.number("dpi", 150)), word=True, checkpoint=job.checkpoint,
+                prepare_text=lambda blocks: fonts.apply(n, blocks, geometry="word"))
             canvas, ordered = word_canvas(anchor, page.rect), []
+            vertical_text, text_boxes = False, []
+            paint_bounds = page.get_bboxlog()
             if appearance.get("scope") == "page":
                 fallback_pages.append(str(n+1))
                 job.checkpoint(message="第 {} 页保留原 PDF 外观，文字作为隐藏可编辑内容保留：{}".format(n+1, appearance["reason"]))
             elif appearance.get("count"):
                 appearance_pages.append("{}（{} 个对象）".format(n+1, appearance["count"]))
                 appearance_reasons.update(appearance.get("reasons", []))
+            if appearance.get("composited_regions"):
+                composited_pages.append("{}（{} 块）".format(n+1, appearance["composited_regions"]))
             for path in paths:
                 ordered.append((path["seqno"], add_word_path(canvas, path)))
             for block in image_blocks:
@@ -336,7 +361,12 @@ def positioned_word(job, doc, indexes):
                     for span in positioned_spans(line, separate_scripts=True):
                         if not span["text"].strip():
                             continue
-                        x0, y0, width, height, angle = span_box(line, span, baseline=.8, padding=(.5, 0))
+                        if span.get("office_vertical_glyphs"):
+                            from .pdf_vertical import word_vertical_box
+                            x0, y0, width, height, angle = word_vertical_box(span)
+                            vertical_text = True
+                        else:
+                            x0, y0, width, height, angle = span_box(line, span, baseline=.8, padding=(.5, 0))
                         if abs(angle) > .01 and not span.get("appearance_preserved"):
                             rotated_pages.add(n+1)
                         if span.get("appearance_preserved"):
@@ -359,31 +389,48 @@ def positioned_word(job, doc, indexes):
                             '<w:txbxContent {}/></wps:txbx>'.format(nsdecls("w")))
                         shape.insert(2, textbox)
                         content = shape.find(".//"+qn("w:txbxContent"))
-                        p = OxmlElement("w:p")
-                        content.append(p)
-                        paragraph = Paragraph(p, document._body)
-                        paragraph.paragraph_format.space_after = Pt(0)
-                        paragraph.paragraph_format.line_spacing = Pt(span.get("font_height", span["size"]))
-                        # PDF origins already define spacing at CJK/Latin and
-                        # CJK/number boundaries. Writer's extra spacing can
-                        # otherwise wrap a trailing number onto another line.
-                        for tag in ("autoSpaceDE", "autoSpaceDN"):
-                            item = OxmlElement("w:"+tag)
-                            item.set(qn("w:val"), "0")
-                            p.get_or_add_pPr().append(item)
-                        for run in positioned_word_runs(paragraph, span):
-                            if span.get("appearance_preserved") or fully_covered(fitz.Rect(span["bbox"]), span.get("seqno", 0), paths):
-                                # Writer paints grouped textbox contents after the
-                                # group's paths. Preserve fully occluded source text
-                                # as editable hidden text instead of revealing it.
-                                run.font.hidden = True
+                        glyphs = (dict(span, text=char["c"], chars=[char], bbox=char["bbox"],
+                                       origin=char["origin"]) for char in span["chars"]) if span.get(
+                                           "office_vertical_glyphs") else (span,)
+                        for glyph in glyphs:
+                            p = OxmlElement("w:p")
+                            content.append(p)
+                            paragraph = Paragraph(p, document._body)
+                            paragraph.paragraph_format.space_after = Pt(0)
+                            paragraph.paragraph_format.line_spacing = Pt(span.get("font_height", span["size"]))
+                            if span.get("office_vertical_glyphs"):
+                                paragraph.paragraph_format.left_indent = Pt(glyph["origin"][0]-x0)
+                            # Measured origins already include CJK/Latin spacing.
+                            for tag in ("autoSpaceDE", "autoSpaceDN"):
+                                item = OxmlElement("w:"+tag)
+                                item.set(qn("w:val"), "0")
+                                p.get_or_add_pPr().append(item)
+                            for run in positioned_word_runs(paragraph, glyph):
+                                if glyph.get("appearance_preserved") or fully_covered(
+                                        fitz.Rect(glyph["bbox"]), glyph.get("seqno", 0), paths):
+                                    # Writer paints grouped textbox contents after
+                                    # paths; do not expose occluded source glyphs.
+                                    run.font.hidden = True
                         body = shape[-1]
                         for key, value in (("lIns", "0"), ("rIns", "0"), ("tIns", "0"), ("bIns", "0"),
                                            ("anchor", "t"), ("wrap", "none")):
                             body.set(key, value)
                         body.append(OxmlElement("a:noAutofit"))
                         ordered.append((span.get("seqno", 0), shape))
-            for _, element in sorted(ordered, key=lambda item: item[0]):
+                        bounds = fitz.Rect(x0, y0, x0+width, y0+max(1, height))
+                        sequence = span.get("seqno", -1)
+                        if (not appearance and 0 <= sequence < len(paint_bounds)
+                                and paint_bounds[sequence][0] == "fill-text"):
+                            # Textbox line metrics can overlap in their empty
+                            # ascent/descent margin; native ink bounds do not.
+                            bounds = fitz.Rect(paint_bounds[sequence][1])
+                        text_boxes.append((shape, bounds))
+            if vertical_text:
+                from .pdf_vertical import word_text_order
+                elements = word_text_order(ordered, text_boxes)
+            else:
+                elements = [element for _, element in sorted(ordered, key=lambda item: item[0])]
+            for element in elements:
                 canvas.append(element)
         finally:
             if normalized:
@@ -393,5 +440,6 @@ def positioned_word(job, doc, indexes):
     document._pdf_fallback_pages = fallback_pages
     document._pdf_appearance_pages = appearance_pages
     document._pdf_appearance_reasons = sorted(appearance_reasons)
+    document._pdf_composited_pages = composited_pages
     document._pdf_rotated_pages = sorted(rotated_pages)
     return document

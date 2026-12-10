@@ -15,6 +15,16 @@ from .scan_geometry import _extended
 
 _EPSILON = Fraction(0xdbe6fecebdedd5bf, 1 << 63) / (1 << 34)
 
+def visible_image(image):
+    """Estimate and crop visible content against the same white scan backdrop."""
+    if image.mode == "P" and "transparency" in image.info:
+        image = image.convert("RGBA")
+    if image.mode in ("RGBA", "LA"):
+        background = Image.new("RGB", image.size, "white")
+        background.paste(image.convert("RGB"), mask=image.getchannel("A"))
+        return background
+    return image.convert("RGB")
+
 
 def resize_sample(image, size, check=lambda: None):
     """Original 0x552c7c: inclusive means when shrinking, 17-bit interpolation."""

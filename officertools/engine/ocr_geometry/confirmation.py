@@ -1,15 +1,17 @@
 """Independent crop recognition and complete ordered ink confirmation."""
-import csv
 import hashlib
-import io
 import json
 import unicodedata
 from pathlib import Path
 
-from PIL import ImageOps
-
-from ..common import checkpoint, run_cmd
+from ..common import checkpoint
+from .crops import _crop_recognition, _crop_recognitions
 from .ink import _components, _ink
+
+
+def _model_matches(path, item):
+    return (path.stat().st_size == item["bytes"]
+            and hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"])
 
 
 def _confirmation_detector(detector):
@@ -30,8 +32,7 @@ def _confirmation_detector(detector):
         for language in languages:
             path = root / (language+".traineddata")
             item = models[language]
-            if (path.stat().st_size != item["bytes"]
-                    or hashlib.sha256(path.read_bytes()).hexdigest() != item["sha256"]):
+            if not _model_matches(path, item):
                 return None
         if not isinstance(metadata["version"], str) or not metadata["version"]:
             return None
@@ -39,6 +40,41 @@ def _confirmation_detector(detector):
         return None
     options[data_index] = str(root)
     return (executable, options), metadata["version"]
+
+
+def _gap_confirmation_candidates(detector):
+    """Return independently pinned pairs for exact CJK gap crops only."""
+    executable, original_options = detector
+    if "--tessdata-dir" not in original_options or "-l" not in original_options:
+        return []
+    options = list(original_options)
+    data_index, language_index = options.index("--tessdata-dir")+1, options.index("-l")+1
+    result = []
+    try:
+        primary_root = Path(options[data_index])
+        metadata = json.loads((primary_root.parent / "confirmation/MODELS.json").read_text("utf-8"))
+        selected = options[language_index].split("+")
+        version = metadata["primary_version"]
+        if not isinstance(version, str) or not version:
+            return []
+        for item in metadata["gap_candidates"]:
+            language = item["language"]
+            if item["source"] not in selected:
+                continue
+            primary, secondary = metadata["primary_models"][language], metadata["models"][language]
+            # Two copies of the same model do not provide independent evidence.
+            if (primary["sha256"] == secondary["sha256"]
+                    or not _model_matches(primary_root / (language+".traineddata"), primary)):
+                continue
+            alternate_options = list(options)
+            alternate_options[language_index] = language
+            alternate = executable, alternate_options
+            companion = _confirmation_detector(alternate)
+            if companion is not None:
+                result.append((alternate, companion, version))
+    except (OSError, ValueError, KeyError, TypeError, IndexError):
+        return []
+    return result
 
 
 def _alternate_partition(image, expected, companion, workspace):
@@ -52,25 +88,8 @@ def _alternate_partition(image, expected, companion, workspace):
     return result
 
 
-def _crop_recognition(gray, box, detector, workspace, mode, languages=None, padding=None):
-    executable, original_options = detector
-    options = list(original_options)
-    if languages:
-        options[options.index("-l")+1] = languages
-    options[options.index("--psm")+1] = str(mode)
-    path, base = workspace/"glyph.png", workspace/"glyph"
-    pad = max(8, round(gray.height*.3)) if padding is None else padding
-    ImageOps.expand(gray.crop(box), pad, 255).save(path)
-    checkpoint()
-    run_cmd([executable, str(path), str(base)]+options+["--dpi", "300", "tsv"])
-    rows = csv.DictReader(io.StringIO(base.with_suffix(".tsv").read_text("utf-8")), delimiter="\t")
-    words = [row for row in rows if row.get("level") == "5" and row.get("text", "").strip()]
-    return {"detected": "".join(row["text"].strip() for row in words),
-            "confidence": min((float(row["conf"]) for row in words), default=-1)}
-
-
 def _confirm_components(gray, runs, expected, detector, workspace, languages, context_length=3,
-                        modes=(7, 13), padding_options=(None,)):
+                        modes=(7, 13), padding_options=(None,), partial=False):
     """Confirm a one-component-per-character assignment without splitting ink."""
     if len(runs) != len(expected):
         return None
@@ -78,7 +97,7 @@ def _confirm_components(gray, runs, expected, detector, workspace, languages, co
     def comparable(text):
         return unicodedata.normalize("NFKC", text).casefold()
 
-    verification = [_crop_recognition(gray, box, detector, workspace, 10, languages) for box in runs]
+    verification = _crop_recognitions(gray, runs, detector, workspace, 10, languages)
     independent = [result["confidence"] >= 50 and comparable(result["detected"]) == comparable(char)
                    for result, char in zip(verification, expected)]
     confirmed, cache = list(independent), {}
@@ -114,7 +133,10 @@ def _confirm_components(gray, runs, expected, detector, workspace, languages, co
                     break
             if confirmed[index]:
                 break
-    return [dict(result, box=box) for result, box in zip(verification, runs)] if all(confirmed) else None
+    if not partial and not all(confirmed):
+        return None
+    return [dict(result, box=box) if valid else None
+            for result, box, valid in zip(verification, runs, confirmed)]
 
 
 def _confirmed_partition(image, expected, detector, workspace):

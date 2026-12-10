@@ -50,6 +50,8 @@ def _eot(data):
 class PdfFonts:
     def __init__(self, document, indexes, enabled=True):
         self.records, self.mapping, self.rejected = {}, {}, {}
+        self.geometry_sources, self.geometry_records, self.geometry_rejected = {}, {}, {}
+        self.vertical_fonts = {}
         if not enabled:
             return
         candidates = {}
@@ -122,7 +124,8 @@ class PdfFonts:
                 font.save(output)
                 style = ("bold" if os2.fsSelection & 0x20 else "")+("Italic" if os2.fsSelection & 1 else "")
                 style = style[:1].lower()+style[1:] if style else "regular"
-                self.records[xref] = {"family": family, "data": output.getvalue(), "style": style, "subset": subset}
+                self.records[xref] = {"family": family, "data": output.getvalue(), "style": style,
+                                      "subset": subset, "codes": tuple(glyphs)}
                 for n in candidate["pages"]:
                     for alias in candidate["aliases"]:
                         self.mapping[n, alias] = family
@@ -130,18 +133,69 @@ class PdfFonts:
                 for alias in candidate["aliases"]:
                     self.rejected[alias] = str(error)
 
-    def apply(self, n, blocks):
+    def apply(self, n, blocks, geometry=None):
         for block in blocks:
             for line in block.get("lines", []):
                 for span in line["spans"]:
+                    if span.get("office_geometry_font") or span.get("office_vertical_glyphs"):
+                        continue
                     family = self.mapping.get((n, _bare(span["font"])))
                     if family:
                         span["office_font"] = family
+                        if geometry is not None:
+                            if line.get("wmode"):
+                                from .pdf_vertical import prepare_vertical
+                                record = next(record for record in self.records.values() if record["family"] == family)
+                                prepare_vertical(span, record, geometry, self.vertical_fonts)
+                            else:
+                                self._geometry(line, span, family, geometry)
+
+    def _geometry(self, line, span, family, target):
+        kind, axes = span.get("text_deformation"), span.get("font_axes")
+        if span.get("office_geometry_font") or axes is None or kind not in (
+                "剪切文字", "镜像文字", "非等比缩放文字"):
+            return
+        if target == "word" and (kind != "剪切文字" or abs(line["dir"][1]) > .001
+                                 or line["dir"][0] < .999):
+            return
+        height, shear = axes
+        if not 1 <= abs(height) <= 4000:
+            return
+        matrix = (span["size"]**2/height**2, 0, -shear/abs(height),
+                  1 if height > 0 else -1, 0, 0)
+        key = family, tuple(round(value, 8) for value in matrix)
+        if key in self.geometry_rejected:
+            return
+        try:
+            from .pdf_font_geometry import geometry_source, geometry_font
+            if family not in self.geometry_sources:
+                record = next(record for record in self.records.values() if record["family"] == family)
+                self.geometry_sources[family] = geometry_source(record)
+            if key not in self.geometry_records:
+                if len(self.geometry_records) >= 256:
+                    raise ValueError("文字变形字体超过 256 份，保留其余对象外观")
+                derived = "OB Geometry "+hashlib.sha256(repr(key).encode()).hexdigest()[:12]
+                record = next(record for record in self.records.values() if record["family"] == family)
+                data = geometry_font(self.geometry_sources[family], matrix, derived)
+                if sum(len(item["data"]) for item in self.geometry_records.values())+len(data) > 32*1024*1024:
+                    raise ValueError("文字变形字体超过 32 MiB，保留其余对象外观")
+                self.geometry_records[key] = dict(record, family=derived, data=data, subset=True)
+            span["office_font"] = self.geometry_records[key]["family"]
+            span["font_height"] = span["size"] = abs(height)
+            span.pop("text_scale", None)
+            span.pop("text_deformation", None)
+            span["office_geometry_font"] = True
+        except (ValueError, TTLibError, KeyError, UnicodeError, OverflowError, struct.error) as error:
+            self.geometry_rejected[key] = str(error)
 
     def report(self):
         parts = ["已嵌入 {} 份源 PDF 字体。".format(len(self.records))] if self.records else []
         if self.rejected:
             parts.append("{} 种字体需替代（{}），请校对。".format(len(self.rejected), "；".join(sorted(set(self.rejected.values())))))
+        if self.geometry_records:
+            parts.append("已嵌入 {} 份文字变形字体，按源 PDF 字符位置保留可编辑内容。".format(len(self.geometry_records)))
+        if self.geometry_rejected:
+            parts.append("部分文字变形保留原外观（{}）。".format("；".join(sorted(set(self.geometry_rejected.values())))))
         return "".join(parts)
 
     def word(self, document):
@@ -151,7 +205,7 @@ class PdfFonts:
         from docx.oxml.ns import qn
         table_part = document.part.part_related_by(RT.FONT_TABLE)
         root = etree.fromstring(table_part.blob)
-        for index, record in enumerate(self.records.values()):
+        for index, record in enumerate((*self.records.values(), *self.geometry_records.values())):
             identifier = uuid.uuid4()
             key = identifier.bytes[::-1]
             data = bytearray(record["data"])
@@ -178,7 +232,7 @@ class PdfFonts:
         if not self.records:
             return
         root = OxmlElement("p:embeddedFontLst")
-        for index, record in enumerate(self.records.values()):
+        for index, record in enumerate((*self.records.values(), *self.geometry_records.values())):
             part = Part(PackURI("/ppt/fonts/pdf{}.fntdata".format(index)), "application/x-fontdata",
                         presentation.part.package, _eot(record["data"]))
             entry = OxmlElement("p:embeddedFont")

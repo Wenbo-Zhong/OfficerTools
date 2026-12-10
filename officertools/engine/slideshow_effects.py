@@ -22,6 +22,19 @@ def preview_frame(before, after, effect, progress, random_state=None):
     percent = quantized_progress(progress)
     if random_state is None and (effect == "cut" or percent >= 100 or percent <= 0):
         return (after if effect == "cut" or percent >= 100 else before).copy()
+    if effect == "pixelate":
+        from .slideshow_random import prepare
+        owned = random_state is None
+        state = prepare(effect, after, before=before) if owned else random_state
+        try:
+            if state.effect != effect:
+                raise ValueError("转场效果已改变，请重新准备转场。")
+            if owned:
+                state.update_duration(progress)
+            return state.frame(before, after, progress)
+        finally:
+            if owned:
+                state.close()
     if params.get("random") or params.get("uneven"):
         from .slideshow_random import prepare
         owned = random_state is None

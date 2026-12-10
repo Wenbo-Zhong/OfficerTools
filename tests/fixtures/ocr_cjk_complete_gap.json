@@ -1,0 +1,61 @@
+{
+  "source_image_sha256": "bcf0601fc0071ce2cdef7a726a545ea151a1217d6fc84d00daf4656967455d57",
+  "source_crop": [
+    191,
+    684,
+    322,
+    716
+  ],
+  "image_sha256": "57351be51a54a6e17bd2d9a758d219a44eaf08e573a1f42a7870f8a1446f088c",
+  "transcript": "装及卸载",
+  "anchors": [
+    [
+      0,
+      0,
+      31,
+      32
+    ],
+    [
+      99,
+      0,
+      131,
+      32
+    ]
+  ],
+  "line_box": [
+    0,
+    0,
+    131,
+    32
+  ],
+  "recovered_boxes": [
+    [
+      33,
+      3,
+      64,
+      32
+    ],
+    [
+      66,
+      0,
+      96,
+      32
+    ]
+  ],
+  "source": "Controlled original paragraph; unchanged 250-glyph anchors and actual complete ink",
+  "geometry_reference": "Original foreground at gray 127, <=1px edge error",
+  "original_glyph_boxes": [
+    [
+      32,
+      3,
+      64,
+      32
+    ],
+    [
+      66,
+      0,
+      96,
+      32
+    ]
+  ]
+}

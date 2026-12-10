@@ -48,6 +48,7 @@ def build(target):
                      "officertools/engine/slideshow_rotation.py",
                      "officertools/engine/slideshow_pivot.py",
                      "officertools/engine/slideshow_curl.py",
+                     "officertools/engine/slideshow_pixelate.py",
                      "packaging/windows/slideshow_player.cpp", "officertools_build/locks/slideshow-runtime-lock.json"):
             archive.write(ROOT / name, name)
         archive.write(header, "packaging/windows/slideshow_rules.h")

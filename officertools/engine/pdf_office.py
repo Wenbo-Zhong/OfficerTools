@@ -79,7 +79,7 @@ def to_powerpoint(job):
     from .pdf_fonts import PdfFonts
     presentation = Presentation()
     editable = job.opt("ppt-mode", "visual") == "editable"
-    fallback_pages, appearance_pages = [], []
+    fallback_pages, appearance_pages, composited_pages = [], [], []
     appearance_reasons = set()
     with open_pdf(job) as doc:
         indexes = parse_ranges(job.opt("ranges"), len(doc))
@@ -106,15 +106,17 @@ def to_powerpoint(job):
                 if editable:
                     from .pdf_layers import page_objects
                     blocks, paths, image_blocks, appearance = page_objects(
-                        page, int(job.number("dpi", 150)), checkpoint=job.checkpoint)
+                        page, int(job.number("dpi", 150)), checkpoint=job.checkpoint,
+                        prepare_text=lambda blocks: fonts.apply(n, blocks, geometry="powerpoint"))
                     if appearance.get("scope") == "page":
                         fallback_pages.append(str(n+1))
                     elif appearance.get("count"):
                         appearance_pages.append("{}（{} 个对象）".format(n+1, appearance["count"]))
                         appearance_reasons.update(appearance.get("reasons", []))
+                    if appearance.get("composited_regions"):
+                        composited_pages.append("{}（{} 块）".format(n+1, appearance["composited_regions"]))
                 else:
                     blocks, paths, image_blocks = [], [], []
-                fonts.apply(n, blocks)
                 if not editable:
                     png = page.get_pixmap(dpi=int(job.number("dpi", 150)), alpha=False).tobytes("png")
                     slide.shapes.add_picture(io.BytesIO(png), Pt(ox), Pt(oy),
@@ -180,5 +182,7 @@ def to_powerpoint(job):
         ("文字、矢量裁剪/镂空/虚线、原生轴向渐变、径向色带和独立图片可编辑；"+fonts.report()
          + ("第 {} 页的特殊对象单独保留为透明图片，相关文字保留为透明可编辑文本。".format("、".join(appearance_pages)) if appearance_pages else "")
          + ("保留局部图片的原因：{}。".format("；".join(sorted(appearance_reasons))) if appearance_reasons else "")
+         + ("第 {} 页的背景混合已转换为可编辑的可见区域，编辑单位是交叠后的色块。".format(
+             "、".join(composited_pages)) if composited_pages else "")
          + ("第 {} 页含依赖背景的混合或未知结构，保留整页外观及透明可编辑文字。".format("、".join(fallback_pages)) if fallback_pages else "")) if editable else
         "每页保留原始页面外观，可在 PowerPoint 中继续叠加编辑。"), [dest])

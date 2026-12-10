@@ -1,6 +1,7 @@
 """Offline slideshow with individual timing, transitions and an ordered music queue."""
 import json
 import shutil
+from base64 import b64encode
 from html import escape
 
 from .common import Result
@@ -19,8 +20,12 @@ def export(job):
     for index, item in enumerate(items):
         job.checkpoint()
         name = "{:06d}.png".format(index)
-        prepared_image(item, job.checkpoint).save(folder / name, optimize=bool(item["compression"]))
-        config.append(dict(file=name, interval=round(item["interval"] * 1000),
+        with prepared_image(item, job.checkpoint) as image:
+            image.save(folder / name, optimize=bool(item["compression"]))
+        # Local file URLs otherwise taint Canvas in Chrome, preventing pixel
+        # transitions from reading either the incoming or previous slide.
+        image_data = "data:image/png;base64," + b64encode((folder / name).read_bytes()).decode("ascii")
+        config.append(dict(file=name, image=image_data, interval=round(item["interval"] * 1000),
                            effect=item["effect"], duration=round(item["duration"] * 1000),
                            timing=item["timing"]))
     music = []
@@ -29,7 +34,10 @@ def export(job):
         shutil.copy2(source, folder / name)
         music.append(name)
     if layout["background-image"]:
-        open_image(layout["background-image"]).save(folder / "background.png")
+        with open_image(layout["background-image"]) as image:
+            image.save(folder / "background.png")
+        layout["background-data"] = "data:image/png;base64," + b64encode(
+            (folder / "background.png").read_bytes()).decode("ascii")
         layout["background-image"] = "background.png"
     options = dict(slides=config, music=music, layout=layout, loop=job.flag("loop", True),
                    musicLoop=job.flag("music-loop", True))
@@ -70,7 +78,7 @@ const active=!!document.fullscreenElement;
 fullscreen.textContent=active?'退出全屏':'全屏';fullscreen.setAttribute('aria-pressed',String(active));});
 let currentImage=null, previousImage=null, backgroundImage=null;
 const incoming=document.createElement('canvas');
-let activeTransition=null, fadeBuffers=null, randomPlan=null, unevenPlan=null, stretchBuffers=null, regionBuffers=null;
+let activeTransition=null, fadeBuffers=null, randomPlan=null, unevenPlan=null, stretchBuffers=null, regionBuffers=null, pixelateBuffers=null;
 const layout=config.layout;
 function render(canvas,photo){
 fadeBuffers=null;
@@ -78,6 +86,7 @@ randomPlan=null;
 unevenPlan=null;
 stretchBuffers=null;
 regionBuffers=null;
+pixelateBuffers=null;
 const width=canvas.width=innerWidth,height=canvas.height=innerHeight,ctx=canvas.getContext('2d');
 ctx.imageSmoothingQuality='high';
 ctx.fillStyle=layout['background-color'];ctx.fillRect(0,0,width,height);
@@ -106,9 +115,9 @@ else paintTransition('cut',1);}
 window.addEventListener('resize',redraw);
 async function initialize(){
 try{
-const first=new Image();first.src=slides[0].file;await first.decode();
+const first=new Image();first.src=slides[0].image||slides[0].file;await first.decode();
 if(!currentImage){currentImage=first;previousImage=first;redraw();}
-if(layout['background-image']){const bg=new Image();bg.src=layout['background-image'];await bg.decode();backgroundImage=bg;redraw();}
+if(layout['background-image']){const bg=new Image();bg.src=layout['background-data']||layout['background-image'];await bg.decode();backgroundImage=bg;redraw();}
 }catch(e){status.textContent='图片或背景加载失败，请保持素材与 HTML 在同一文件夹内。';setPlaying(false);}}
 initialize();
 if(config.music.length)audio.src=config.music[0];
@@ -128,7 +137,19 @@ const after=incoming.getContext('2d').getImageData(0,0,w,h);
 unevenPlan=transitionPrepareUneven(id,w,h,transitionRandomSeed(after.data,w,h));}
 if(activeTransition&&activeTransition.stepped)transitionUpdateUneven(unevenPlan,p);
 else transitionUpdateUnevenDuration(unevenPlan,p);}
-if(effect==='cut'||percent>=100){randomPlan=null;ctx.drawImage(incoming,0,0);return;}
+if(effect==='cut'||percent>=100){randomPlan=null;pixelateBuffers=null;ctx.drawImage(incoming,0,0);return;}
+if(transitionHasPixelate(id)){
+try{
+if(!pixelateBuffers||pixelateBuffers.plan.w!==w||pixelateBuffers.plan.h!==h){
+const before=old.getContext('2d').getImageData(0,0,w,h),after=incoming.getContext('2d').getImageData(0,0,w,h);
+pixelateBuffers={plan:transitionPreparePixelate(w,h,before.data),after:after.data,output:ctx.createImageData(w,h)};}
+const {plan,after,output}=pixelateBuffers;
+transitionUpdatePixelate(plan,after,p,!(activeTransition&&activeTransition.stepped));
+output.data.set(plan.current);ctx.putImageData(output,0,0);
+}catch(error){
+status.textContent=error.message;animations.forEach(a=>a.cancel());playing=false;
+clearTimeout(timer);timer=null;audio.pause();pixelateBuffers=null;update();}
+return;}
 if(percent<=0){ctx.drawImage(old,0,0);return;}
 if(transitionHasRegion(id)){
 if(!regionBuffers||regionBuffers.width!==w||regionBuffers.height!==h){
@@ -192,7 +213,7 @@ const stepped=timing.mode==='step';
 function cancelFrame(){if(stepped)clearTimeout(frame);else cancelAnimationFrame(frame);frame=null;}
 function requestTick(){frame=stepped?setTimeout(tick,Math.max(1,nextDue-Math.floor(performance.now()))):requestAnimationFrame(tick);}
 const a={effect,stepped,complete:false,
-progress:()=>stepped||transitionUnevenAxes(transitionIDs[effect]).some(Boolean)?percent/100:
+progress:()=>stepped||transitionUnevenAxes(transitionIDs[effect]).some(Boolean)||transitionHasPixelate(transitionIDs[effect])?percent/100:
 duration?Math.min(1,(running?performance.now()-started:elapsed)/duration):1,
 play(){if(cancelled||running||a.complete)return;
 if(pausedAt!==null){const gap=Math.floor(performance.now())-pausedAt;last+=gap;nextDue+=gap;pausedAt=null;}
@@ -209,6 +230,7 @@ percent=transitionAdvance(percent,timing.step,timing.delay,(callbackTime-last)>>
 last=timing.exact?Math.floor(performance.now()):callbackTime;nextDue=last+timing.delay;
 }else{elapsed=Math.min(duration,now-started);percent=Math.min(100,Math.floor(elapsed/duration*100+.5));}
 paintTransition(effect,a.progress());
+if(cancelled||!running)return;
 if(a.progress()<1)requestTick();else{a.complete=true;running=false;
 if(stepped){remaining=slides[i].interval;schedule();}}
 }
@@ -223,7 +245,7 @@ async function step(n,automatic=false){
 let next=i+n;
 if(next<0||next>=slides.length){if(config.loop)next=(next+slides.length)%slides.length;
 else{if(automatic&&next>=slides.length){ended=true;setPlaying(false);}return;}}
-const ticket=++pending, loaded=new Image();loaded.src=slides[next].file;
+const ticket=++pending, loaded=new Image();loaded.src=slides[next].image||slides[next].file;
 try{await loaded.decode();}catch(e){if(ticket===pending){status.textContent='图片加载失败：'+slides[next].file;setPlaying(false);}return;}
 if(ticket!==pending)return;
 clearTimeout(timer);animations.forEach(a=>a.cancel());animations=[];
@@ -240,7 +262,7 @@ else{if(timer!==null)remaining=Math.max(0,deadline-performance.now());
 clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());audio.pause();}
 update();}
 async function toggle(){
-if(ended){const ticket=++pending,first=new Image();first.src=slides[0].file;
+if(ended){const ticket=++pending,first=new Image();first.src=slides[0].image||slides[0].file;
 try{await first.decode();}catch(e){status.textContent='首张图片加载失败。';return;}
 if(ticket!==pending)return;i=0;animations.forEach(a=>a.cancel());animations=[];activeTransition=null;
 currentImage=first;previousImage=first;redraw();

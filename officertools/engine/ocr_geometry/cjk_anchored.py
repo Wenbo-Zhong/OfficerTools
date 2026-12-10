@@ -5,11 +5,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from .confirmation import _confirmation_detector, _crop_recognition
+from .confirmation import _confirmation_detector, _crop_recognition, _gap_confirmation_candidates
 from .ink import _components, _ink, cjk
 
 
-def _unique_gap_partition(gray, groups, expected, detector, companion, workspace, languages):
+def _unique_gap_partition(gray, groups, expected, detector, companion, workspace, languages, *, exact=False):
     """Accept one complete partition, with each glyph read by both fixed models."""
     if not groups or len(groups) > 6*len(expected):
         return None
@@ -35,8 +35,9 @@ def _unique_gap_partition(gray, groups, expected, detector, companion, workspace
                         for tool in (detector, companion[0])]
                 validations = cached[key]
                 if any(not 80 <= row["confidence"] <= 100
-                       or unicodedata.normalize("NFKC", row["detected"])
-                       != unicodedata.normalize("NFKC", char)
+                       or (row["detected"] != char if exact else
+                           unicodedata.normalize("NFKC", row["detected"])
+                           != unicodedata.normalize("NFKC", char))
                        for row in validations):
                     continue
                 proof = dict(
@@ -46,6 +47,7 @@ def _unique_gap_partition(gray, groups, expected, detector, companion, workspace
                     confirmation_confidence=validations[1]["confidence"],
                     primary_detected=validations[0]["detected"],
                     confirmation_detected=validations[1]["detected"],
+                    recognition_languages=selected_languages,
                     confirmation_model=companion[1], mode=10,
                     method="unique-dual-model-complete-gap-partition")
                 # Two paths suffice to establish ambiguity, and both remain
@@ -79,6 +81,7 @@ def recover_cjk_anchored_gaps(image_path, report, characters, line_boxes, detect
     accepted = [char for char in characters
                 if not char.get("geometry_rejection") and not char.get("reject_word_geometry")]
     by_line = {}
+    candidates = None
     for char in accepted:
         line = tuple(report["matches"][char["word_index"]]["line"])
         by_line.setdefault(line, []).append(char)
@@ -164,6 +167,25 @@ def recover_cjk_anchored_gaps(image_path, report, characters, line_boxes, detect
                 if proof is None:
                     partition = _unique_gap_partition(
                         gray, raw_groups, expected, detector, companion, workspace, "+".join(languages))
+                    if partition is None and all(cjk(char) for char in expected):
+                        if candidates is None:
+                            candidates = _gap_confirmation_candidates(detector)
+                        alternatives = []
+                        for alternate, verification, version in candidates:
+                            language = alternate[1][alternate[1].index("-l")+1]
+                            recovered = _unique_gap_partition(
+                                gray, raw_groups, expected, alternate, verification, workspace,
+                                language, exact=True)
+                            if recovered is not None:
+                                for item in recovered:
+                                    item["primary_model"] = version
+                                alternatives.append(recovered)
+                        # All successful pairs must agree on the complete ink
+                        # partition, as well as on the exact Unicode text.
+                        if alternatives and all([item["box"] for item in rows]
+                                                == [item["box"] for item in alternatives[0]]
+                                                for rows in alternatives[1:]):
+                            partition = alternatives[0]
                     if partition is None:
                         continue
                     groups = [item["box"] for item in partition]

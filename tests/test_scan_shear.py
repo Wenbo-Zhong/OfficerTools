@@ -72,7 +72,11 @@ class ScanShearTests(unittest.TestCase):
         rgba.putalpha(128)
         result = rotate_crop_scan(rgba, 5.3)
         self.assertEqual(result.mode, "RGBA")
+        # Original 0x547fec alpha and 0x5472a8 RGB fast instructions agree
+        # with the shared four-channel shear, including its zero alpha border.
         self.assertEqual(result.getchannel("A").getpixel((0, 0)), 0)
+        self.assertEqual(hashlib.sha256(result.tobytes()).hexdigest(),
+                         "482eeb0bc634be122aabdb02f8bba0b21ed482a132f6344677817a8b40539e4c")
 
 
 if __name__ == "__main__":

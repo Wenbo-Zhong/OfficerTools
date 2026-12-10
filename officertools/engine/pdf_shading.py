@@ -7,6 +7,7 @@ from pypdf import PdfReader
 from pypdf.generic import ContentStream
 
 from .pdf_functions import compile_function
+from .pdf_groups import splittable_group
 from .pdf_path_geometry import filled, integers, intersect, polygon_path
 
 
@@ -19,15 +20,15 @@ def _boolean(value):
     return bool(getattr(value, "value", value))
 
 
-def _source_samples(reference, channels):
+def _source_samples(reference, channels, kinds=(2, 3)):
     """Copy the pinned renderer's lookup while its owning shade is alive."""
     document, source = reference
     try:
         shade = fitz.mupdf.pdf_load_shading(document, source)
         raw = shade.m_internal
-        # Types 2/3 contain exactly 256 entries, with a final alpha component.
+        # One-input shadings contain 256 entries and a final alpha component.
         # Check the layout before indexing the native float buffer.
-        if raw.type not in (2, 3) or raw.function_stride != channels+1 or raw.function is None:
+        if raw.type not in kinds or raw.function_stride != channels+1 or raw.function is None:
             raise ValueError("Unexpected source shading lookup")
         samples = tuple(tuple(fitz.mupdf.floats_getitem(raw.function, i*(channels+1)+c)
                               for c in range(channels+1)) for i in range(256))
@@ -38,7 +39,25 @@ def _source_samples(reference, channels):
         raise _NeedsAppearance("无法读取源渐变颜色表，保留该对象的原始外观") from error
 
 
-def _shading_color(shading, reference):
+def _color_samples(samples, space, target_space="/DeviceRGB", *, intermediate=False):
+    """Convert source lookup entries before interpolation, as MuPDF does."""
+    factories = {"/DeviceGray": fitz.mupdf.fz_device_gray,
+                 "/DeviceRGB": fitz.mupdf.fz_device_rgb,
+                 "/DeviceCMYK": fitz.mupdf.fz_device_cmyk}
+    if (space not in factories or target_space not in factories or
+            not intermediate and target_space not in ("/DeviceRGB", "/DeviceGray")):
+        raise ValueError("Unsupported shading colorspace")
+    if space == target_space:
+        return samples
+    source, destination = factories[space](), factories[target_space]()
+    intermediate = fitz.mupdf.FzColorspace()
+    params = fitz.mupdf.FzColorParams(fitz.mupdf.fz_default_color_params)
+    channels = {"/DeviceRGB": 3, "/DeviceGray": 1, "/DeviceCMYK": 4}[target_space]
+    return tuple(tuple(fitz.mupdf.fz_convert_color(source, color, destination, intermediate, params)[:channels])
+                 for color in samples)
+
+
+def _shading_color(shading, reference, target_space="/DeviceRGB", intermediate_space=None):
     source = shading["/Function"].get_object()
     functions = tuple(compile_function(f) for f in source) if isinstance(source, list) else (compile_function(source),)
     domain = list(map(float, shading.get("/Domain", [0, 1])))
@@ -65,6 +84,14 @@ def _shading_color(shading, reference):
             # Smooth native gradients and radial bands cannot preserve large
             # jumps in this discrete lookup. Only this paint becomes an image.
             raise _NeedsAppearance("渐变颜色变化过快，Office 色点或色带无法保留源渲染外观")
+    source_space = str(shading["/ColorSpace"])
+    if intermediate_space is not None:
+        samples = _color_samples(samples, source_space, intermediate_space, intermediate=True)
+        source_space = intermediate_space
+    samples = _color_samples(samples, source_space, target_space)
+    if target_space == "/DeviceGray" and any(
+            abs(a[0]-b[0]) > 8/255+1e-9 for a, b in zip(samples, samples[1:])):
+        raise _NeedsAppearance("蒙版灰度变化过快，Office 透明度色点无法保留源渲染外观")
 
     def color(value):
         position = min(1, max(0, value))*255
@@ -127,15 +154,24 @@ def _color(function, value):
     return compile_function(function)(value)
 
 
-def _bands(shading, matrix, clips, seqno, opacity, page_rect, reference):
+def _bands(shading, matrix, clips, seqno, opacity, page_rect, reference, target_space="/DeviceRGB",
+           intermediate_space=None):
     kind = int(shading["/ShadingType"])
+    if kind in (4, 5, 6, 7):
+        from .pdf_mesh import editable_mesh
+        return editable_mesh(shading, matrix, clips, seqno, opacity, reference)
     space = shading["/ColorSpace"]
     channels = {"/DeviceRGB": 3, "/DeviceGray": 1, "/DeviceCMYK": 4}.get(str(space))
     if not channels or kind not in (2, 3):
         raise ValueError("Unsupported shading")
     if "/Background" in shading:
         raise ValueError("Shading background needs separate paint")
-    color = _shading_color(shading, reference)
+    if "/BBox" in shading:
+        bounds = fitz.Rect(*map(float, shading["/BBox"]))
+        if not all(map(math.isfinite, bounds)) or bounds.is_empty:
+            raise ValueError("Invalid shading bounds")
+        clips = clips+[[integers([p*matrix for p in (bounds.tl, bounds.tr, bounds.br, bounds.bl)])]]
+    color = _shading_color(shading, reference, target_space, intermediate_space)
     if kind == 2:
         return _axial(shading, matrix, clips, seqno, opacity, page_rect, color)
     if opacity != 1:
@@ -150,8 +186,13 @@ def _bands(shading, matrix, clips, seqno, opacity, page_rect, reference):
         x0, y0, r0, x1, y1, r1 = x1, y1, r1, x0, y0, r0
         extend.reverse()
     center, delta, growth = fitz.Point(x0, y0), fitz.Point(x1-x0, y1-y0), r1-r0
-    if min(r0, r1) < 0 or growth <= abs(delta)+1e-6:
-        raise ValueError("Non-nested radial cones need their isolated appearance")
+    if min(r0, r1) < 0:
+        raise ValueError("Invalid radial radius")
+    if growth <= abs(delta)+1e-6:
+        from .pdf_mesh import _editable_triangles
+        from .pdf_radial import _radial_triangles
+        return _editable_triangles(_radial_triangles(shading, matrix), clips, seqno,
+                                   "/DeviceRGB", color)
     parameters = [i/256 for i in range(257)]
     if extend[0] and r0 > 0:
         parameters.insert(0, -r0/growth)
@@ -186,7 +227,7 @@ def _bands(shading, matrix, clips, seqno, opacity, page_rect, reference):
     return result
 
 
-def editable_shadings(page):
+def editable_shadings(page, target_space="/DeviceRGB", intermediate_space=None):
     """Walk real PDF resources/CTMs/clip states, including nested Form XObjects."""
     page._office_shading_reason = ""
     sequence = [i for i, (kind, _) in enumerate(page.get_bboxlog()) if kind == "fill-shade"]
@@ -248,7 +289,8 @@ def editable_shadings(page):
                 form = resources["/XObject"][operands[0]].get_object()
                 if form["/Subtype"] == "/Form":
                     group = form.get("/Group")
-                    if group and (_boolean(group.get("/I")) or _boolean(group.get("/K"))):
+                    if group and not splittable_group(
+                            form, form.get("/Resources", resources), reader, {"/ca": opacity}, depth+1):
                         raise ValueError("Isolated Form shading")
                     transform = fitz.Matrix(*map(float, form.get("/Matrix", [1, 0, 0, 1, 0, 0])))*matrix
                     bounds = fitz.Rect(*map(float, form["/BBox"]))
@@ -266,7 +308,7 @@ def editable_shadings(page):
                     fitz.mupdf.pdf_dict_gets(native_resources, "Shading"), str(operands[0])[1:])
                 result.extend(_bands(resources["/Shading"][operands[0]].get_object(),
                                      matrix, clips, sequence[cursor], opacity, page.rect,
-                                     (native, native_shading)))
+                                     (native, native_shading), target_space, intermediate_space))
                 cursor += 1
     try:
         walk(source.get_contents(), source["/Resources"], native_resources, page.transformation_matrix, [page_clip])

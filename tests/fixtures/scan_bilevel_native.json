@@ -1,0 +1,36 @@
+{
+  "source_sha256": "ae2d210799c669b6ade7ec54150d1aa2261c9be882085b9cda293f163975ed0d",
+  "entry": "0x5489d0",
+  "seed": 20261210,
+  "size": [17, 23],
+  "input_sha256": "539ab8bcf8667027dc3617d2646d9c732591492f0aaf358fef176486854755b8",
+  "cases": [
+    {"angle": 5.3, "size": [19, 24], "sha256": [
+      "69b97ed9950450c5206d10bf9717f142e64c18da0f8cb17036b0498e199ac9d4",
+      "48ff0001d4bf17df82f828e10cae20f500a27c1924aa7c5c0fe44680902a237a"]},
+    {"angle": -7.6, "size": [19, 25], "sha256": [
+      "30d3a91df9784959b37fe30a4714fdc633341ee4909faca2ed0bf2d4a431b4fb",
+      "82a59644ac7dace7a5bb4c7bcb2dc8ff302fcda6bd673254e7ae49ebf6f61dd6"]},
+    {"angle": 0.5, "size": [17, 23], "sha256": [
+      "60fb45887f04abf8138bbf1799645ebcaeeab05f1f53d485bd35f67f294d4a96",
+      "60fb45887f04abf8138bbf1799645ebcaeeab05f1f53d485bd35f67f294d4a96"]},
+    {"angle": -12.4, "size": [21, 26], "sha256": [
+      "01222f076d7be99cb4cc91d5f40f4c8079319c0fa948e334f2e4cd109891c615",
+      "0b55068f37e3663f4e4ab1aced409cb4436e4a55d15b6f9df062f3c7663b2b9f"]},
+    {"angle": 45.0, "size": [28, 28], "sha256": [
+      "0215a72154a92a3347a5ac0200c6d733e95ae6c95e51d8bf59f283e8dc35bc9d",
+      "180ecad8352f98506b840412ba3f2c9d734eadd495d2d89cbbdbcdba041b9d0e"]},
+    {"angle": -30.0, "size": [26, 28], "sha256": [
+      "941c4c353c838a2b91f3d03ba03dc8425d4f0042114571a7800c6eea099c55cd",
+      "606696f91b7ceaf623a468032562a0573a6f3ec2b196022eb62516d5e4885263"]},
+    {"angle": 89.9, "size": [23, 17], "sha256": [
+      "c6b97f0bdb842fd589568ded2b75b30d3273010f0c5e94b06812a824d97ff555",
+      "c6b97f0bdb842fd589568ded2b75b30d3273010f0c5e94b06812a824d97ff555"]},
+    {"angle": -90.0, "size": [23, 17], "sha256": [
+      "da758a5afdc980f36c971e626010b171782dd67a9971fbdbc8eca8f2d4547e30",
+      "da758a5afdc980f36c971e626010b171782dd67a9971fbdbc8eca8f2d4547e30"]},
+    {"angle": 90.0, "size": [23, 17], "sha256": [
+      "f79de3ad26c568eb2a02b3e6581d649acf52e9a8a07ad89965ff5cc1c0b0b741",
+      "f79de3ad26c568eb2a02b3e6581d649acf52e9a8a07ad89965ff5cc1c0b0b741"]}
+  ]
+}

@@ -50,7 +50,7 @@ def _edge_blocks(page):
 
 
 def _reading_bands(elements, width, height):
-    """Infer two to six columns from actual gaps, allowing unequal positions."""
+    """Infer disjoint columns from actual gaps, allowing unequal positions."""
     intervals = sorted((item[0][0], item[0][2]) for item in elements
                        if item[0][2]-item[0][0] <= width*.45)
     clusters = []
@@ -60,7 +60,7 @@ def _reading_bands(elements, width, height):
             clusters[-1][1] = max(end, clusters[-1][1])
         else:
             clusters.append([start, end])
-    if not 2 <= len(clusters) <= 6:
+    if len(clusters) < 2:
         return (elements,)
     cuts = [(left[1]+right[0])/2 for left, right in zip(clusters, clusters[1:])]
     if any(any(item[0][0] < cut < item[0][2] for cut in cuts) for item in elements):
@@ -127,6 +127,9 @@ def to_docx(job):
                     "、".join(document._pdf_appearance_pages))
                 if document._pdf_appearance_reasons:
                     warning += "保留局部图片的原因：{}。".format("；".join(document._pdf_appearance_reasons))
+            if document._pdf_composited_pages:
+                warning += "第 {} 页的背景混合已转换为可编辑的可见区域，编辑单位是交叠后的色块。".format(
+                    "、".join(document._pdf_composited_pages))
             if document._pdf_rotated_pages:
                 warning += "第 {} 页保留原生旋转文本框；LibreOffice 目前会忽略框内文字旋转，请在 Microsoft Word 中核对。".format(
                     "、".join(map(str, document._pdf_rotated_pages)))

@@ -1,11 +1,12 @@
 """Confirm Latin ink clusters and recover words from exact same-page evidence."""
 import tempfile
+import re
 import unicodedata
 from pathlib import Path
 
 from PIL import Image
 
-from .confirmation import _confirm_components, _crop_recognition
+from .confirmation import _confirm_components, _crop_recognition, _crop_recognitions
 from .ink import _components, _ink
 
 
@@ -58,9 +59,9 @@ def _confirm_latin_clusters(gray, runs, expected, detector, workspace, languages
     def comparable(text):
         return unicodedata.normalize("NFKC", text).casefold()
 
-    evidence = [_crop_recognition(gray, box, detector, workspace, 10, languages) for box in runs]
+    evidence = _crop_recognitions(gray, runs, detector, workspace, 10, languages)
     tokens = [comparable(row["detected"]) for row in evidence]
-    independent = [bool(token) and token.isascii() and token.isalnum()
+    independent = [bool(token) and token.isascii() and all(char.isprintable() and not char.isspace() for char in token)
                    and len(token) <= 3 and row["confidence"] >= (50 if len(token) == 1 else 80)
                    for token, row in zip(tokens, evidence)]
     # Every run consumes complete glyphs. Keep two paths to detect ambiguous
@@ -94,7 +95,10 @@ def _confirm_latin_clusters(gray, runs, expected, detector, workspace, languages
                 last = first+count
                 anchors = [number for number in range(first, last) if independent[number]]
                 start, end = allocation[first][0], allocation[last-1][1]
-                if not anchors or end-start > 3:
+                # A detached terminal mark can need the preceding three
+                # letters (fox.) while every complete ink run remains intact.
+                limit = 4 if not expected[end-1].isalnum() else 3
+                if not anchors or end-start > limit:
                     continue
                 boxes = runs[first:last]
                 box = [boxes[0][0], min(item[1] for item in boxes),
@@ -121,12 +125,40 @@ def _confirm_latin_clusters(gray, runs, expected, detector, workspace, languages
             for row, box, (start, end) in zip(evidence, runs, allocation)]
 
 
+def _latin_run(text):
+    """Include punctuation in a measured Latin word's complete ink partition."""
+    return (all(char.isprintable() and not char.isspace()
+                and (char.isascii() or unicodedata.category(char).startswith("P")) for char in text)
+            and any(char.isascii() and char.isalnum() for char in text))
+
+
+def _overlaps(a, b):
+    return max(a[0], b[0]) < min(a[2], b[2]) and max(a[1], b[1]) < min(a[3], b[3])
+
+
+def _partial_updates(characters, chars, region, verification):
+    """Require a verified glyph and keep unrelated primary measurements."""
+    updates = []
+    for index, (char, evidence) in enumerate(zip(chars, verification)):
+        if evidence is None or (unicodedata.normalize("NFKC", char["text"]).casefold()
+                                != unicodedata.normalize("NFKC", char["detected"]).casefold()):
+            continue
+        box = evidence["box"]
+        bounds = [box[0]+region[0], box[1]+region[1], box[2]+region[0], box[3]+region[1]]
+        if any(other["word_index"] != char["word_index"] and "geometry_rejection" not in other
+               and _overlaps(bounds, other["box"]) for other in characters):
+            continue
+        updates.append((index, char, evidence, bounds))
+    return updates if any("geometry_rejection" in char or char["box"] != bounds
+                          for _, char, _, bounds in updates) else []
+
+
 def refine_latin(image_path, report, characters, detector, measured=None, measured_lines=None):
     """Resolve overlapping Latin boxes only when independent ink crops agree.
 
     A single projection run is never subdivided. Ambiguous glyphs need an
-    anchored crop of at most three glyphs, or an identical ink bitmap of a
-    confirmed instance of that character elsewhere on the same page.
+    anchored crop of at most three glyphs (four for plain ASCII words), or an
+    identical ink bitmap of a confirmed character elsewhere on the same page.
     """
     languages = detector[1][detector[1].index("-l")+1].split("+")
     languages = [name for name in languages if not name.startswith(("chi_", "jpn", "kor"))]
@@ -137,7 +169,7 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
         by_word.setdefault(char["word_index"], []).append(char)
     with Image.open(image_path) as image, tempfile.TemporaryDirectory(prefix="ocr-latin-") as temporary:
         workspace = Path(temporary).resolve()
-        pending, confirmed_ink, missing = [], [], []
+        pending, confirmed_ink, missing, partial = [], [], [], []
 
         def accept(chars, region, mask, verification):
             for char, evidence in zip(chars, verification):
@@ -152,7 +184,7 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
         for number, chars in by_word.items():
             text = "".join(char["detected"] for char in chars)
             match = report["matches"][number]
-            if (len(chars) < 2 or not text.isascii() or not text.isalnum()
+            if (len(chars) < 2 or not _latin_run(text)
                     or text != match["detected"]):
                 continue
             overlaps = [(left, right) for left, right in zip(chars, chars[1:])
@@ -176,13 +208,20 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
                                 char["geometry_rejection"] = "多个字符共享连续笔画，未生成独立字框"
                             continue
                         char = chars[start]
-                        if "geometry_rejection" in char:
+                        if "geometry_rejection" in char or not char["detected"].isalnum():
                             accept([char], region, mask, [evidence])
                 continue
-            verification = _confirm_components(gray, runs, text, detector, workspace, "+".join(languages),
-                                               modes=(7,))
-            if verification is None:
+            plain = re.fullmatch(r"[A-Za-z0-9]+[.,]*", text) is not None
+            verification = _confirm_components(
+                gray, runs, text, detector, workspace, "+".join(languages),
+                context_length=4 if plain else 3, modes=(7,), partial=True)
+            if verification is None or any(row is None for row in verification):
                 pending.append((chars, region, mask, runs))
+                # A detached quote or ligature can offset a coincidental run
+                # count. Keep partial confirmation to plain words/numbers and
+                # their terminal periods/commas, with one full run per glyph.
+                if verification is not None and plain:
+                    partial.append((chars, region, mask, verification))
                 continue
             accept(chars, region, mask, verification)
 
@@ -220,7 +259,7 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
                 break
             text = "".join(char["detected"] for char in chars)
             match = report["matches"][number]
-            if (len(chars) < 2 or not text.isascii() or not text.isalnum()
+            if (len(chars) < 2 or not _latin_run(text)
                     or text != match["detected"] or any("geometry_rejection" in char for char in chars)):
                 continue
             region = match["box"]
@@ -268,3 +307,32 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
                         char["word_index"] = number
                     characters.extend(chars)
                 accept(chars, region, mask, verified)
+
+        # Retain every previous complete-word and same-image confirmation.
+        # A newly confirmed subset may correct shifted raw hOCR boxes, while
+        # the unconfirmed remainder still prevents whole-word positioning.
+        for chars, region, mask, verification in partial:
+            if not any("geometry_rejection" in char for char in chars):
+                continue
+            updates = _partial_updates(characters, chars, region, verification)
+            selected = {index for index, _, _, _ in updates}
+            for index, char in enumerate(chars):
+                if index not in selected and any(
+                        _overlaps(char["box"], bounds) for _, _, _, bounds in updates):
+                    char["geometry_rejection"] = "原始字符框与已确认的其他字形重叠"
+            for _, char, evidence, _ in updates:
+                accept([char], region, mask, [evidence])
+        # A confirmed partition can move one glyph beside an unchanged raw
+        # box. Recheck the final rectangles so that the raw neighbour cannot
+        # still cover the newly measured ink (including trailing punctuation).
+        for number, chars in by_word.items():
+            if not _latin_run(report["matches"][number]["detected"]):
+                continue
+            for left, right in zip(chars, chars[1:]):
+                a, b = left["box"], right["box"]
+                if (max(a[0], b[0]) < min(a[2], b[2]) and max(a[1], b[1]) < min(a[3], b[3])
+                        and not any(char.get("geometry_rejection") for char in (left, right))
+                        and not all(char.get("coordinate_source") == "image-ink-confirmed"
+                                    for char in (left, right))):
+                    for char in (left, right):
+                        char.setdefault("geometry_rejection", "相邻字符框重叠且无法由独立笔画识别确认")

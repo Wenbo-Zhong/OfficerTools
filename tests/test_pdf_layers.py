@@ -97,7 +97,7 @@ class PdfLayerTests(unittest.TestCase):
                         self.assertTrue(all(abs(a-b) <= 3 for a, b in zip(before.pixel(x*2, y*2), after.pixel(x*2, y*2))),
                                         (tool, index, x, y))
 
-    def test_soft_masks_and_transparency_group_keep_local_pictures(self):
+    def test_simple_masks_and_alpha_group_regions_remain_editable(self):
         function = dictionary(FunctionType=NumberObject(2), Domain=array([0, 1]),
                               C0=array([0]), C1=array([1]), N=NumberObject(1))
         shade = self.writer._add_object(dictionary(ShadingType=NumberObject(2), ColorSpace=NameObject("/DeviceGray"),
@@ -121,14 +121,16 @@ class PdfLayerTests(unittest.TestCase):
         self.page(b"q /A gs /G Do Q", {"ExtGState": dictionary(A=alpha), "XObject": dictionary(G=form)})
         self.save()
         with fitz.open(self.pdf) as document:
-            for page in document:
+            for index, page in enumerate(document):
                 blocks, paths, images, report = page_objects(page)
                 self.assertEqual(report["scope"], "objects")
-                self.assertEqual(len(paths), 2)
-                self.assertEqual(len(images), 1)
-                self.assertLess(fitz.Rect(images[0]["bbox"]).width, 190)
+                self.assertEqual(len(paths), 5 if index == 2 else 3)
+                self.assertEqual(len(images), 0)
+                self.assertEqual(report["count"], 0)
+                if index == 2:
+                    self.assertEqual([path["fill_opacity"] for path in paths[1:-1]], [.5]*3)
         self.roundtrip(lambda tool, xml, archive: self.assertEqual(
-            len([name for name in archive.namelist() if name.startswith(("word/media/", "ppt/media/"))]), 3),
+            len([name for name in archive.namelist() if name.startswith(("word/media/", "ppt/media/"))]), 0),
             [(15, 75, 210, 230)]*3)
 
     def test_text_clip_glyph_mask_and_partial_occlusion_preserve_full_source_text(self):
@@ -229,7 +231,7 @@ class PdfLayerTests(unittest.TestCase):
         self.save()
         self.roundtrip(lambda *args: None, [(20, 100, 170, 230)])
 
-    def test_nonisolated_blend_keeps_actual_backdrop_and_hidden_editable_text(self):
+    def test_nonisolated_blend_keeps_actual_backdrop_and_visible_editable_text(self):
         blend = self.writer._add_object(dictionary(BM=NameObject("/Multiply")))
         form = self.stream(b"/B gs .8 .3 1 rg 20 180 180 120 re f",
             dictionary(Type=NameObject("/XObject"), Subtype=NameObject("/Form"),
@@ -240,14 +242,18 @@ class PdfLayerTests(unittest.TestCase):
         self.save()
         with fitz.open(self.pdf) as source:
             blocks, paths, images, report = page_objects(source[0])
-            self.assertEqual(report["scope"], "page")
-            self.assertEqual(paths, [])
-            self.assertEqual(len(images), 1)
-            self.assertTrue(all(span["appearance_preserved"] for block in blocks
-                                for line in block.get("lines", []) for span in line["spans"]))
+            self.assertEqual(report["scope"], "objects")
+            self.assertEqual(report["count"], 0)
+            self.assertTrue(paths)
+            self.assertEqual(len(images), 0)
+            self.assertFalse(any(span.get("appearance_preserved") for block in blocks
+                                 for line in block.get("lines", []) for span in line["spans"]))
         for tool, opts in (("pdf-to-word", {"word-mode": "positioned"}), ("pdf-to-ppt", {"ppt-mode": "editable"})):
             result = run(Job(tool, {"file": str(self.pdf), **opts}, self.root/tool))
-            self.assertIn("整页外观", result.message)
+            self.assertNotIn("整页外观", result.message)
+            with zipfile.ZipFile(result.files[0]) as archive:
+                self.assertFalse(any(name.startswith(("word/media/", "ppt/media/"))
+                                     for name in archive.namelist()))
             converted = run(Job("office-convert", {"files": str(result.files[0]), "fmt": "pdf"},
                                 self.root/(tool+"-blend"))).files[0]
             with fitz.open(self.pdf) as source, fitz.open(converted) as output:

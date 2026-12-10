@@ -93,6 +93,7 @@ class TransitionTests(unittest.TestCase):
         from PIL import ImageDraw
         from officertools.engine.slideshow_random import prepare
         from officertools.engine.slideshow_uneven import UnevenTransition
+        from officertools.engine.slideshow_pixelate import PixelateTransition
         def encode_rgb_losslessly(args, **kwargs):
             # Verify the real export pipe without lossy H.264 quantization.
             # Default H.264 exports are exercised separately for every effect.
@@ -121,9 +122,9 @@ class TransitionTests(unittest.TestCase):
                     video = run(Job("slideshow", opts, out)).files[0]
                 run_cmd([find_tool(["ffmpeg"]), "-v", "error", "-i", str(video),
                          "-vf", "select=eq(n\\,25)", "-frames:v", "1", str(out / "mid.png")])
-                state = prepare(effect, after)
+                state = prepare(effect, after, before=before)
                 try:
-                    if isinstance(state, UnevenTransition):
+                    if isinstance(state, (UnevenTransition, PixelateTransition)):
                         # Independently replay the specified 1% duration
                         # sequence; a single direct draw has different RNG.
                         for percent in range(1, 51):

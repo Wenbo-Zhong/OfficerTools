@@ -1,0 +1,28 @@
+{
+  "source_sha256": "ae2d210799c669b6ade7ec54150d1aa2261c9be882085b9cda293f163975ed0d",
+  "scope": "Original fast RGB/alpha instructions and native gray point sampler; bitmap storage hooks; not Windows or PDF export.",
+  "total": 16,
+  "size": [17, 23],
+  "inputs": {
+    "RGBA": {"seed": 20261210, "input_sha256": "b021fa7d3571bb1f7ee50cc7a70c296f07348131e5e4268dfa678f14c6cb74ed"},
+    "LA": {"seed": 20261213, "input_sha256": "3e9dd7b9d7d5fa9fb24e9ce7f535dbb6b513d1d366e41f5481106d0b3e4e0357"}
+  },
+  "cases": [
+    {"mode": "RGBA", "angle": 5.3, "original_size": [21, 26], "original_sha256": "3e3a3a9efaa2ade5fc865794d44f124a8432a901ffc97d901a2ac7d5e24afe1a"},
+    {"mode": "RGBA", "angle": -7.6, "original_size": [23, 27], "original_sha256": "da5e29f5f085eed91c7e49b8b5ab0742ce5422a22f9aabce6bb03c90c63298f4"},
+    {"mode": "RGBA", "angle": 0.5, "original_size": [19, 24], "original_sha256": "c338f45627f1df11d8369ed49a7c589a7c2e6003ebdd62999dae579f546660f0"},
+    {"mode": "RGBA", "angle": -12.4, "original_size": [24, 26], "original_sha256": "6071f268a0409cd9a3bca05995cba1fe3834278c64f57e82fae8624d7b53521a"},
+    {"mode": "RGBA", "angle": 45.0, "original_size": [31, 28], "original_sha256": "8ce559264a2c25bf911228b344f06fd9af304616788041b72b845c5ff423d558"},
+    {"mode": "RGBA", "angle": -30.0, "original_size": [29, 28], "original_sha256": "24b2ff6f1cb20d70493eafaa40603124288382ca4af28c9eeefed9452b1fe2cb"},
+    {"mode": "RGBA", "angle": 89.9, "original_size": [25, 18], "original_sha256": "70ea030880613e6eacd983bc475853d3a81bbed9ac1a86078810c7e14520593c"},
+    {"mode": "LA", "angle": 5.3, "original_size": [18, 24], "original_sha256": "058150633d326af59556b34f82f9b01a5126fa52c3cab2e3cce457b0b5deff8d"},
+    {"mode": "LA", "angle": -7.6, "original_size": [20, 25], "original_sha256": "c737943c383acc132605fdb573f6d5e056ced11eae55d81c732b5229a49e5233"},
+    {"mode": "LA", "angle": 0.5, "original_size": [16, 22], "original_sha256": "8e8e217d43171f9f453b109cbbf894437a937a629b674aa3c419181dce484d33"},
+    {"mode": "LA", "angle": -12.4, "original_size": [21, 26], "original_sha256": "4fe545c37120c87281671b80916a03ee31c244d15bef95ac329d544e829f3b73"},
+    {"mode": "LA", "angle": 45.0, "original_size": [29, 29], "original_sha256": "8ddf150a5f8533ba2fdd0d3969b1dfe6198d3b39a790026abf0bb54103ba9d5e"},
+    {"mode": "LA", "angle": -30.0, "original_size": [27, 29], "original_sha256": "e1d206e4c06021753952df5dbbed117d84f3b8c7fec3b7569ffd3424cc2030e6"},
+    {"mode": "LA", "angle": 89.9, "original_size": [22, 16], "original_sha256": "517fb8d244325783b375d9996588b3ad952fe8af0f726321c818503418adc1c6"},
+    {"mode": "RGBA", "angle": -90.0, "original_size": [23, 17], "original_sha256": "29164462b4226628c9ac8f3b817b808634bdb1cd089bcacc9b05ef413ebb9bd1"},
+    {"mode": "RGBA", "angle": 90.0, "original_size": [23, 17], "original_sha256": "0e264ec48c0b418a4ac9a576acf42433571f3f0a5c3a7060efde285d73cbdc2a"}
+  ]
+}
