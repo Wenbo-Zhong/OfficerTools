@@ -1,0 +1,24 @@
+{
+  "lxml": [
+    6,
+    2,
+    1,
+    0
+  ],
+  "libxml": [
+    2,
+    14,
+    6
+  ],
+  "module": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/venv/lib/python3.13/site-packages/lxml/etree.cpython-313-darwin.so",
+  "wheel": "lxml-6.2.1-cp313-cp313-macosx_10_13_universal2.whl",
+  "wheel_sha256": "759d057e3e59f5aace82069c7855016f5a0cb86e2fef517db1e64492efcd4bed",
+  "source": {
+    "name": "lxml",
+    "version": "6.2.1",
+    "url": "https://files.pythonhosted.org/packages/7c/b6/bf9f4746ced527642368ca56a9afe7f8c640fbf672c0f3d64d90f3d4a11f/lxml-6.2.1.tar.gz",
+    "sha256": "6cb01e7459e7a99d0e446ef323ec4e2c50549407d606756d1ed5f3e0dc82b8c6",
+    "file": "lxml-6.2.1.tar.gz"
+  },
+  "network": false
+}

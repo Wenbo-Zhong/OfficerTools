@@ -4,7 +4,7 @@ import math
 import fitz
 
 from .pdf_groups import DEFAULT_COLOR_SPACES, UNIFORM_COLOR_SPACES
-from .pdf_path_geometry import converted, filled
+from .pdf_path_geometry import contained, converted, filled
 from .pdf_shapes import editable_paths, path_commands
 from .pdf_mask_transfer import transfer_table, transferred
 
@@ -15,6 +15,8 @@ def _boolean(value):
 
 def _black_backdrop(mask, space):
     """CMYK zero components are white; require native zero luminosity."""
+    if str(mask.get("/S")) == "/Alpha":
+        return True  # PDF BC supplies color for luminosity only.
     values = tuple(float(value) for value in mask.get("/BC", []))
     if str(mask.get("/S")) == "/Luminosity" and space == "/DeviceCMYK":
         if len(values) != 4 or any(not math.isfinite(v) or not 0 <= v <= 1 for v in values):
@@ -80,8 +82,9 @@ def editable_mask(tree, paint, page):
     outer mask group renders against black. Its alpha comes from the source
     paint's nonstroking graphics state; the mask's internal alpha is separate.
     Alpha masks may contain one constant-alpha fill. Arbitrary masks, images,
-    text, transfers with visible backgrounds/jumps and overlapping mask paints
-    keep their image. Supported transfers run after both internal/group alpha.
+    text, transfers with jumps and overlapping mask paints keep their image.
+    A nonzero transferred background is supported only when all source paint
+    lies inside the mask footprint. Transfers run after internal/group alpha.
     """
     try:
         mask = paint.mask.get_object()
@@ -99,7 +102,7 @@ def editable_mask(tree, paint, page):
         if any(_default_colors(resources) for resources in (
                 form.get("/Resources", {}), paint.mask_resources or {})):
             return None
-        table = transfer_table(mask.get("/TR", "/Identity"))
+        table = transfer_table(mask.get("/TR", "/Identity"), allow_background=True)
         with tree.mask_document(paint, page.transformation_matrix) as document:
             current = document[0]
             from .pdf_layers import PaintTree
@@ -131,6 +134,13 @@ def editable_mask(tree, paint, page):
                     return None
                 result = []
                 for path in paths:
+                    if table is not None and table[0] != 0:
+                        # Source bbox/centerline containment is insufficient:
+                        # fill holes and complete stroke outlines determine
+                        # where a transferred transparent background appears.
+                        if any(not contained(filled(path_commands(item), item.get("even_odd", False)), footprint)
+                               for item in converted(path, path_commands(path), [])):
+                            return None
                     for item in converted(path, path_commands(path), [footprint]):
                         opacity = item["fill_opacity"]
                         if not math.isfinite(opacity) or not 0 <= opacity <= 1:

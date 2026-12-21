@@ -1,0 +1,43 @@
+{
+  "compared_pages": 4,
+  "identical_glyphs": 6398,
+  "geometry_and_transcript_unchanged": true,
+  "rows": [
+    {
+      "page": "four-columns",
+      "before": 2753,
+      "after": 2753,
+      "same_transcript": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    {
+      "page": "accented-page",
+      "before": 3081,
+      "after": 3081,
+      "same_transcript": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    {
+      "page": "phototest",
+      "before": 221,
+      "after": 221,
+      "same_transcript": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    },
+    {
+      "page": "eurotext",
+      "before": 343,
+      "after": 343,
+      "same_transcript": true,
+      "added": [],
+      "removed": [],
+      "changed": []
+    }
+  ]
+}

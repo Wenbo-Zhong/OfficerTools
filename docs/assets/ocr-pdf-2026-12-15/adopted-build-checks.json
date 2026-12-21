@@ -1,0 +1,17 @@
+{
+  "tests": 11,
+  "passed": 11,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "seconds": 3.1175376668106765,
+  "lxml": [
+    6,
+    2,
+    1,
+    0
+  ],
+  "configuration_files": 3,
+  "pinned_source_verified": true,
+  "scope": "Existing build-support suite after adopting the verified XML dependency; overlaps the 592 source checks."
+}

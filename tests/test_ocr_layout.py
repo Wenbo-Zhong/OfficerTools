@@ -42,9 +42,12 @@ class RealSupplementalLayoutTests(unittest.TestCase):
                                       hocr=hocr, detector=detector)
             old = {char["text_start"]: (char["text"], char["box"]) for char in before["characters"]}
             new = {char["text_start"]: (char["text"], char["box"]) for char in after["characters"]}
-            self.assertEqual(len(old), 2682)
+            # Complete-word recovery may confirm additional primary glyphs.
+            # Preserve the established coverage floor, every primary box and
+            # the exact 70-glyph contribution from measured supplemental rows.
+            self.assertGreaterEqual(len(old), 2682)
             self.assertTrue(all(new.get(offset) == value for offset, value in old.items()))
-            self.assertEqual(len(new), 2752)
+            self.assertGreaterEqual(len(new), 2752)
             self.assertEqual(len(new)-len(old), 70)
             for offset, bounds, context in (
                     (894, [1465, 828, 1473, 842], "rp.,"),

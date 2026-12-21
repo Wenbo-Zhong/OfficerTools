@@ -1,0 +1,49 @@
+{
+  "total": 347,
+  "placed": 343,
+  "missing": [
+    {
+      "text": "f",
+      "text_start": 21,
+      "text_end": 22
+    },
+    {
+      "text": "o",
+      "text_start": 22,
+      "text_end": 23
+    },
+    {
+      "text": "„",
+      "text_start": 140,
+      "text_end": 141
+    },
+    {
+      "text": "ü",
+      "text_start": 172,
+      "text_end": 173
+    }
+  ],
+  "overlaps": [],
+  "same_pixels": true,
+  "same_text": true,
+  "provenance": [
+    {
+      "name": "eurotext.tif",
+      "revision": "232ff181c66516116ec0e84c4963f70de15050fd",
+      "git_blob": "92791da4d2c8b8fce78fe04ed638870fd080052f",
+      "sha256": "7b9bd14aba7d5e30df686fbb6f71782a97f48f81b32dc201a1b75afe6de747d6",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/test/232ff181c66516116ec0e84c4963f70de15050fd/testing/eurotext.tif"
+    },
+    {
+      "name": "eurotext.txt",
+      "revision": "232ff181c66516116ec0e84c4963f70de15050fd",
+      "git_blob": "3602f953098b2f796248ac3612227bf0d519bb0b",
+      "sha256": "26a43b5107b51054910b89f6fea67a03125b5737c0200e588121d4d132c7f3cb",
+      "url": "https://raw.githubusercontent.com/tesseract-ocr/test/232ff181c66516116ec0e84c4963f70de15050fd/testing/eurotext.txt"
+    }
+  ],
+  "baseline": 343,
+  "added": [],
+  "removed": [],
+  "moved": []
+}

@@ -1,0 +1,471 @@
+[
+  {
+    "sample": "pages-final/8071_093-3B.alignment",
+    "placed": 2753,
+    "total": 3144,
+    "missing": 391,
+    "categories": {
+      "原文尚无实测词匹配": 75,
+      "连续笔画未生成独立字框": 160,
+      "实测几何被明确拒绝": 154,
+      "已匹配词内缺少可用字符测量": 2
+    },
+    "examples": {
+      "原文尚无实测词匹配": [
+        {
+          "offset": 2,
+          "text": "S",
+          "reason": null,
+          "context": "  SHE MOPED. Sh"
+        },
+        {
+          "offset": 184,
+          "text": "\"",
+          "reason": null,
+          "context": "uld answer,\n\"It's nothing"
+        },
+        {
+          "offset": 185,
+          "text": "I",
+          "reason": null,
+          "context": "ld answer,\n\"It's nothing."
+        },
+        {
+          "offset": 186,
+          "text": "t",
+          "reason": null,
+          "context": "d answer,\n\"It's nothing.\""
+        },
+        {
+          "offset": 187,
+          "text": "'",
+          "reason": null,
+          "context": " answer,\n\"It's nothing.\" "
+        },
+        {
+          "offset": 188,
+          "text": "s",
+          "reason": null,
+          "context": "answer,\n\"It's nothing.\" H"
+        },
+        {
+          "offset": 548,
+          "text": "\"",
+          "reason": null,
+          "context": "ears old.\n  \"I've never f"
+        },
+        {
+          "offset": 549,
+          "text": "I",
+          "reason": null,
+          "context": "ars old.\n  \"I've never fo"
+        }
+      ],
+      "连续笔画未生成独立字框": [
+        {
+          "offset": 252,
+          "text": "f",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "ely in love for\nthe first"
+        },
+        {
+          "offset": 253,
+          "text": "o",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "ly in love for\nthe first "
+        },
+        {
+          "offset": 260,
+          "text": "f",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "ove for\nthe first time, a"
+        },
+        {
+          "offset": 261,
+          "text": "i",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "ve for\nthe first time, an"
+        },
+        {
+          "offset": 346,
+          "text": "f",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "Finally her father sat\ndo"
+        },
+        {
+          "offset": 347,
+          "text": "a",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "inally her father sat\ndow"
+        },
+        {
+          "offset": 505,
+          "text": "H",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "e and\nlove. He comforted "
+        },
+        {
+          "offset": 506,
+          "text": "e",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": " and\nlove. He comforted h"
+        }
+      ],
+      "实测几何被明确拒绝": [
+        {
+          "offset": 492,
+          "text": "f",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "th her of life and\nlove. "
+        },
+        {
+          "offset": 493,
+          "text": "e",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "h her of life and\nlove. H"
+        },
+        {
+          "offset": 513,
+          "text": "r",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "ve. He comforted her. She"
+        },
+        {
+          "offset": 514,
+          "text": "t",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "e. He comforted her. She "
+        },
+        {
+          "offset": 579,
+          "text": "m",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "en that mo-\nment,\" says K"
+        },
+        {
+          "offset": 580,
+          "text": "e",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "n that mo-\nment,\" says Ka"
+        },
+        {
+          "offset": 581,
+          "text": "n",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": " that mo-\nment,\" says Kat"
+        },
+        {
+          "offset": 686,
+          "text": "H",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": " Interior.\n\"How often I'v"
+        }
+      ],
+      "已匹配词内缺少可用字符测量": [
+        {
+          "offset": 2176,
+          "text": "-",
+          "reason": null,
+          "context": "f this theme-~\nchildren, "
+        },
+        {
+          "offset": 2177,
+          "text": "~",
+          "reason": null,
+          "context": " this theme-~\nchildren, o"
+        }
+      ]
+    }
+  },
+  {
+    "sample": "pages-final/8087_054-3B.alignment",
+    "placed": 3081,
+    "total": 3444,
+    "missing": 363,
+    "categories": {
+      "原文尚无实测词匹配": 118,
+      "实测几何被明确拒绝": 113,
+      "连续笔画未生成独立字框": 122,
+      "已匹配词内缺少可用字符测量": 10
+    },
+    "examples": {
+      "原文尚无实测词匹配": [
+        {
+          "offset": 0,
+          "text": "d",
+          "reason": null,
+          "context": "d a t e l i n"
+        },
+        {
+          "offset": 2,
+          "text": "a",
+          "reason": null,
+          "context": "d a t e l i n e"
+        },
+        {
+          "offset": 4,
+          "text": "t",
+          "reason": null,
+          "context": "d a t e l i n e\n\n"
+        },
+        {
+          "offset": 6,
+          "text": "e",
+          "reason": null,
+          "context": "d a t e l i n e\n\n\n\""
+        },
+        {
+          "offset": 8,
+          "text": "l",
+          "reason": null,
+          "context": "d a t e l i n e\n\n\n\"Th"
+        },
+        {
+          "offset": 10,
+          "text": "i",
+          "reason": null,
+          "context": "d a t e l i n e\n\n\n\"This"
+        },
+        {
+          "offset": 12,
+          "text": "n",
+          "reason": null,
+          "context": "d a t e l i n e\n\n\n\"This i"
+        },
+        {
+          "offset": 14,
+          "text": "e",
+          "reason": null,
+          "context": "a t e l i n e\n\n\n\"This is "
+        }
+      ],
+      "实测几何被明确拒绝": [
+        {
+          "offset": 20,
+          "text": "h",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "l i n e\n\n\n\"This is Greate"
+        },
+        {
+          "offset": 21,
+          "text": "i",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": " i n e\n\n\n\"This is Greater"
+        },
+        {
+          "offset": 22,
+          "text": "s",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "i n e\n\n\n\"This is Greater "
+        },
+        {
+          "offset": 375,
+          "text": "c",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "ot of steep cliffs, the\nA"
+        },
+        {
+          "offset": 376,
+          "text": "l",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "t of steep cliffs, the\nAd"
+        },
+        {
+          "offset": 379,
+          "text": "f",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": "f steep cliffs, the\nAdria"
+        },
+        {
+          "offset": 380,
+          "text": "s",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": " steep cliffs, the\nAdriat"
+        },
+        {
+          "offset": 858,
+          "text": "v",
+          "reason": "相邻字符框重叠且无法由独立笔画识别确认",
+          "context": " touch\nDubrovnik,\" said M"
+        }
+      ],
+      "连续笔画未生成独立字框": [
+        {
+          "offset": 247,
+          "text": "a",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "k-robed peasant women ten"
+        },
+        {
+          "offset": 248,
+          "text": "n",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "-robed peasant women tend"
+        },
+        {
+          "offset": 257,
+          "text": "t",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "asant women tending their"
+        },
+        {
+          "offset": 258,
+          "text": "e",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "sant women tending their\n"
+        },
+        {
+          "offset": 259,
+          "text": "n",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "ant women tending their\ng"
+        },
+        {
+          "offset": 260,
+          "text": "d",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "nt women tending their\nga"
+        },
+        {
+          "offset": 262,
+          "text": "n",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": " women tending their\ngard"
+        },
+        {
+          "offset": 263,
+          "text": "g",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "women tending their\ngarde"
+        }
+      ],
+      "已匹配词内缺少可用字符测量": [
+        {
+          "offset": 1149,
+          "text": "~",
+          "reason": null,
+          "context": "roubador\nCaf~~, housed in"
+        },
+        {
+          "offset": 1150,
+          "text": "~",
+          "reason": null,
+          "context": "oubador\nCaf~~, housed in "
+        },
+        {
+          "offset": 1301,
+          "text": "-",
+          "reason": null,
+          "context": "in Croa-\ntia-~people want"
+        },
+        {
+          "offset": 1302,
+          "text": "~",
+          "reason": null,
+          "context": "n Croa-\ntia-~people want "
+        },
+        {
+          "offset": 2570,
+          "text": "-",
+          "reason": null,
+          "context": "ustin,\nTexas-~based Sterl"
+        },
+        {
+          "offset": 2571,
+          "text": "~",
+          "reason": null,
+          "context": "stin,\nTexas-~based Sterli"
+        },
+        {
+          "offset": 2964,
+          "text": "~",
+          "reason": null,
+          "context": "r Ivo Dabeli~~ was puttin"
+        },
+        {
+          "offset": 2965,
+          "text": "~",
+          "reason": null,
+          "context": " Ivo Dabeli~~ was putting"
+        }
+      ]
+    }
+  },
+  {
+    "sample": "pages-final/phototest.alignment",
+    "placed": 221,
+    "total": 225,
+    "missing": 4,
+    "categories": {
+      "连续笔画未生成独立字框": 4
+    },
+    "examples": {
+      "连续笔画未生成独立字框": [
+        {
+          "offset": 93,
+          "text": "f",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "pes\nof file format.\n\nThe "
+        },
+        {
+          "offset": 94,
+          "text": "o",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "es\nof file format.\n\nThe q"
+        },
+        {
+          "offset": 281,
+          "text": "f",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "er the lazy fox.\n"
+        },
+        {
+          "offset": 282,
+          "text": "o",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "r the lazy fox.\n"
+        }
+      ]
+    }
+  },
+  {
+    "sample": "eurotext-final/result.alignment",
+    "placed": 343,
+    "total": 347,
+    "missing": 4,
+    "categories": {
+      "连续笔画未生成独立字框": 2,
+      "已匹配词内缺少可用字符测量": 2
+    },
+    "examples": {
+      "连续笔画未生成独立字框": [
+        {
+          "offset": 21,
+          "text": "f",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": "k) [brown] {fox} jumps!\nO"
+        },
+        {
+          "offset": 22,
+          "text": "o",
+          "reason": "多个字符共享连续笔画，未生成独立字框",
+          "context": ") [brown] {fox} jumps!\nOv"
+        }
+      ],
+      "已匹配词内缺少可用字符测量": [
+        {
+          "offset": 140,
+          "text": "„",
+          "reason": null,
+          "context": "s spam.\nDer „schnelle” br"
+        },
+        {
+          "offset": 172,
+          "text": "ü",
+          "reason": null,
+          "context": "chs springt\nüber den faul"
+        }
+      ]
+    }
+  }
+]

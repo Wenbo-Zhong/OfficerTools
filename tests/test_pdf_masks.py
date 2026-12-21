@@ -20,7 +20,8 @@ class PdfMaskTests(unittest.TestCase):
     def mask_page(self, *, mode="/Luminosity", matrix=None, after=None, mask_matrix=None,
                   exponent=1, mask_alpha=1, source_alpha=1, transfer=None,
                   colorspace="/DeviceGray", shade_colorspace="/DeviceGray", colors=None,
-                  multiple=False, knockout=False,
+                  multiple=False, knockout=False, backdrop=None,
+                  mask_path=b"20 180 180 120 re f",
                   source_path=b"20 180 180 120 re f"):
         source = self.source
         group = dictionary(S=NameObject("/Transparency"), CS=NameObject(colorspace),
@@ -37,7 +38,7 @@ class PdfMaskTests(unittest.TestCase):
             content = b"/A gs /Sh sh"
             resources = dictionary(Shading=dictionary(Sh=shade), ExtGState=dictionary(A=alpha))
         else:
-            content = b"/A gs 1 g 20 180 180 120 re f"
+            content = b"/A gs 1 g "+mask_path
             resources = dictionary(ExtGState=dictionary(A=alpha))
         if multiple:
             content += b" 1 g 70 190 60 80 re f"
@@ -46,6 +47,8 @@ class PdfMaskTests(unittest.TestCase):
         if mask_matrix:
             fields[NameObject("/Matrix")] = array(mask_matrix)
         mask = dictionary(S=NameObject(mode), G=source.stream(content, fields))
+        if backdrop is not None:
+            mask[NameObject("/BC")] = array(backdrop)
         if transfer:
             mask[NameObject("/TR")] = transfer
         gs = source.writer._add_object(dictionary(SMask=mask, ca=FloatObject(source_alpha)))
@@ -103,7 +106,7 @@ class PdfMaskTests(unittest.TestCase):
     def test_complex_transfer_knockout_and_colorspace_masks_keep_local_appearance(self):
         transfer = dictionary(FunctionType=NumberObject(2), Domain=array([0, 1]),
                               C0=array([1]), C1=array([0]), N=NumberObject(1))
-        for options in (dict(transfer=transfer), dict(knockout=True),
+        for options in (dict(transfer=transfer, source_path=b"10 170 200 140 re f"), dict(knockout=True),
                         dict(colorspace="/DeviceCMYK"), dict(multiple=True),
                         dict(source_path=b"0 0 1 RG 20 w 20 180 180 120 re B")):
             self.mask_page(**options)
@@ -235,7 +238,7 @@ class PdfMaskTests(unittest.TestCase):
                                                      alpha*255), 4, (index, x))
         self.source.roundtrip(lambda *args: None, [(10, 65, 250, 280)]*len(options))
 
-    def test_transfer_with_visible_backdrop_or_large_jumps_keeps_local_appearance(self):
+    def test_transfer_with_external_source_or_large_jumps_keeps_local_appearance(self):
         step = self.source.stream(
             b"{ .5 lt { 0 } { 1 } ifelse }",
             dictionary(FunctionType=NumberObject(4), Domain=array([0, 1]), Range=array([0, 1])))
@@ -243,7 +246,8 @@ class PdfMaskTests(unittest.TestCase):
                              C0=array([1]), C1=array([0]), N=NumberObject(1))
         square = dictionary(FunctionType=NumberObject(2), Domain=array([0, 1]),
                             C0=array([0]), C1=array([1]), N=NumberObject(2))
-        for options in (dict(transfer=step), dict(transfer=reverse),
+        for options in (dict(transfer=step),
+                        dict(transfer=reverse, source_path=b"10 170 200 140 re f"),
                         dict(transfer=square, exponent=8)):
             self.mask_page(**options)
         self.source.save()
@@ -254,6 +258,62 @@ class PdfMaskTests(unittest.TestCase):
                 self.assertEqual(len(images), 1, report)
                 self.assertEqual(report["scope"], "objects")
         self.source.roundtrip(lambda *args: None, [(5, 65, 215, 235)]*3)
+
+    def test_nonzero_transfer_background_is_editable_only_for_contained_source_geometry(self):
+        reverse = dictionary(FunctionType=NumberObject(2), Domain=array([0, 1]),
+                             C0=array([1]), C1=array([0]), N=NumberObject(1))
+        raised = dictionary(FunctionType=NumberObject(2), Domain=array([0, 1]),
+                            C0=array([.2]), C1=array([.8]), N=NumberObject(1))
+        options = (dict(transfer=reverse), dict(transfer=raised, mask_alpha=.6, source_alpha=.7),
+                   dict(transfer=reverse, mode="/Alpha", mask_alpha=.6, backdrop=[1]),
+                   dict(mode="/Alpha", mask_alpha=.6, backdrop=[1]),
+                   dict(transfer=reverse, source_path=b"0 0 1 RG 8 w 30 190 m 190 290 l S"),
+                   dict(transfer=reverse, source_path=b"20 180 180 120 re 80 220 60 40 re f*"),
+                   # The centerline is inside; its eight-point outline is not.
+                   dict(transfer=reverse, source_path=b"0 0 1 RG 8 w 20 180 m 200 300 l S"),
+                   # Both bounding boxes are contained, but the actual mask
+                   # has an empty hole occupied by the source paint.
+                   dict(transfer=reverse, mode="/Alpha",
+                        mask_path=b"20 180 180 120 re 80 220 60 40 re f*",
+                        source_path=b"80 220 60 40 re f"))
+        for values in options:
+            self.mask_page(**values)
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for index, page in enumerate(document):
+                with self.subTest(page=index):
+                    _, paths, images, report = page_objects(page)
+                    if index >= 6:
+                        self.assertEqual(len(images), 1, report)
+                        self.assertEqual(len(paths), 2)
+                        continue
+                    self.assertEqual(len(images), 0, report)
+                    self.assertEqual(len(paths), 3)
+                    item = paths[1]
+                    with PaintTree(page).isolated(2) as original:
+                        pixels = original[0].get_pixmap(dpi=144, alpha=True)
+                    if index in (2, 3):
+                        self.assertLessEqual(abs(pixels.pixel(220, 300)[-1] -
+                                                 item["fill_opacity"]*255), 4)
+                    elif index < 2:
+                        gradient = item["gradient"]
+                        for x in (40, 65, 110, 155, 195):
+                            position = (x-item["rect"].x0)/item["rect"].width
+                            stops = gradient["stops"]
+                            pair = next(i for i in range(len(stops)-1)
+                                        if stops[i][0] <= position <= stops[i+1][0])
+                            a, b = stops[pair][0], stops[pair+1][0]
+                            low, high = gradient["opacities"][pair:pair+2]
+                            alpha = low+(high-low)*(position-a)/(b-a)
+                            self.assertLessEqual(abs(pixels.pixel(x*2, 300)[-1] - alpha*255), 4)
+
+        def check(tool, xml, archive):
+            # Only the last two pages need images; titles and other
+            # page objects remain editable in both Office formats.
+            self.assertEqual(len([name for name in archive.namelist()
+                                  if name.startswith(("word/media/", "ppt/media/"))]), 2)
+            self.assertIn(b"a:gradFill", xml)
+        self.source.roundtrip(check, [(5, 65, 215, 235)]*len(options))
 
 
 if __name__ == "__main__":

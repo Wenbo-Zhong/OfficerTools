@@ -1,0 +1,314 @@
+{
+  "frozen": true,
+  "executable": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/OfficeBoxComponentCheck",
+  "bundle": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal",
+  "module_paths": [
+    {
+      "module": "officertools.engine.slideshow_rules",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_rules.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_effects",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_effects.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_timing",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_timing.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_random",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_random.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_uneven",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_uneven.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_stretch",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_stretch.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_polygon",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_polygon.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_rounded",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_rounded.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_region",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_region.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_rotation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_rotation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_pivot",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_pivot.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_curl",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_curl.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_pixelate",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_pixelate.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_alignment",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_alignment.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_orientation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_orientation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_layout",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_layout.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.image_frames",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/image_frames.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.photo_match",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/photo_match.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.crops",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/crops.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.ink",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/ink.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.confirmation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/confirmation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.symbols",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/symbols.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.latin",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/latin.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.latin_words",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/latin_words.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_path_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_path_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_refine",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/cjk_refine.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_edges",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/cjk_edges.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.measured",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/measured.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_anchored",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/cjk_anchored.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_shading",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_shading.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_fonts",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_fonts.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_font_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_font_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_text_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_text_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_vertical",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_vertical.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_layout",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_layout.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_office",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_office.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_layers",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_layers.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_mesh",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_mesh.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_mesh_decode",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_mesh_decode.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_radial",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_radial.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_groups",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_groups.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_masks",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_masks.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_mask_transfer",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_mask_transfer.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_group_composite",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_group_composite.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_blend",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_blend.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_backdrop",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_backdrop.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_enhanced",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_enhanced.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_enhanced_frames",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_enhanced_frames.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_supplemental",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_supplemental.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_display",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_display.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_pixels",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_pixels.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_rotation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_rotation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_bilevel",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_bilevel.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_shear",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_shear.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_preprocess",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_preprocess.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_pdf_images",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_pdf_images.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_encoding",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_encoding.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf.scan",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf/scan.py",
+      "loader": "PyiFrozenLoader"
+    }
+  ],
+  "model_stage": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/ocr-stage",
+  "tests": 324,
+  "passed": 324,
+  "errors": 0,
+  "failures": 0,
+  "skipped": [],
+  "seconds": 1035.1973827918991
+}

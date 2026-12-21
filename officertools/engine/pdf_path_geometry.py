@@ -69,6 +69,18 @@ def intersect(subject, clips):
     return subject
 
 
+def contained(subject, boundary):
+    """Check painted polygons, including holes and stroke outlines."""
+    if not subject:
+        return True
+    if not boundary:
+        return False
+    operation = pyclipper.Pyclipper()
+    operation.AddPaths(subject, pyclipper.PT_SUBJECT, True)
+    operation.AddPaths(boundary, pyclipper.PT_CLIP, True)
+    return not operation.Execute(pyclipper.CT_DIFFERENCE, pyclipper.PFT_NONZERO, pyclipper.PFT_NONZERO)
+
+
 def dash_pattern(value):
     numbers = re.findall(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", value or "[] 0")
     if not numbers:

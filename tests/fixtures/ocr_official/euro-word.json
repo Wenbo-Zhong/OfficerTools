@@ -1,0 +1,12 @@
+{
+  "source": "eurotext.tif",
+  "sha256": "7b9bd14aba7d5e30df686fbb6f71782a97f48f81b32dc201a1b75afe6de747d6",
+  "repository": "https://github.com/tesseract-ocr/test",
+  "revision": "232ff181c66516116ec0e84c4963f70de15050fd",
+  "git_blob": "92791da4d2c8b8fce78fe04ed638870fd080052f",
+  "text": "über",
+  "detected": "iiber",
+  "raw_tsv": "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\r\n5\t1\t1\t1\t6\t1\t102\t315\t85\t32\t69.219376\tiiber\r\n",
+  "raw_hocr": "<div class=\"ocr_line\" title=\"bbox 102 315 187 347\"><span class=\"ocrx_word\" id=\"word_1_27\" title=\"bbox 102 315 187 347; x_wconf 69\">\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 102 318 121 346; x_conf 95.602768\">i</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 115 315 134 347; x_conf 98.290672\">i</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 126 315 145 346; x_conf 99.002251\">b</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 150 324 167 347; x_conf 99.039902\">e</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 173 325 187 346; x_conf 98.665718\">r</span>\n      </span>\n      </div>",
+  "scope": "Original word capture from the pinned official whole-page image."
+}

@@ -1,0 +1,11 @@
+{
+  "source": "8087_054.3B.tif",
+  "sha256": "dab6db0f4c32296f313c7f1e7e139b13d7c69be65c64d6016f85ea67ebca9102",
+  "repository": "https://github.com/tesseract-ocr/test",
+  "revision": "232ff181c66516116ec0e84c4963f70de15050fd",
+  "detected": "Dabelié",
+  "controlled_original_transcript": "Dabeli~~",
+  "raw_tsv": "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\r\n5\t1\t9\t3\t10\t3\t1925\t1851\t131\t32\t68.216537\tDabelié\r\n",
+  "raw_hocr": "<div class=\"ocr_line\" title=\"bbox 1925 1851 2056 1883\"><span class=\"ocrx_word\" id=\"word_1_518\" title=\"bbox 1925 1851 2056 1883; x_wconf 68\">\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1925 1853 1953 1882; x_conf 98.965195\">D</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1955 1864 1972 1882; x_conf 99.043266\">a</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1974 1851 1993 1883; x_conf 99.040855\">b</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1986 1851 2002 1883; x_conf 99.025391\">e</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 1995 1864 2012 1883; x_conf 99.041809\">l</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 2015 1852 2037 1882; x_conf 99.0168\">i</span>\n       <span class=\"ocrx_cinfo\" title=\"x_bboxes 2038 1853 2056 1883; x_conf 95.459503\">é</span>\n      </span>\n      </div>",
+  "scope": "Original full-page Tesseract word capture; official transcript deliberately remains unchanged."
+}

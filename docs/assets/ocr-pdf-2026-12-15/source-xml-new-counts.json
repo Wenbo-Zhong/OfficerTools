@@ -1,0 +1,23 @@
+{
+  "tests": 592,
+  "passed": 592,
+  "errors": 0,
+  "failures": 0,
+  "skipped": [],
+  "seconds": 1429.3936813748442,
+  "cache_limit_bytes": 2147483648,
+  "peak_cache_bytes": 1740206080,
+  "lxml": [
+    6,
+    2,
+    1,
+    0
+  ],
+  "libxml": [
+    2,
+    14,
+    6
+  ],
+  "comparison_only": true,
+  "xml_module": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/lxml-new/lxml/etree.cpython-313-darwin.so"
+}

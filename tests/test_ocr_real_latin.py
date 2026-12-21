@@ -3,6 +3,7 @@ import json
 import os
 import csv
 import io
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,105 @@ from officertools.engine.ocr_alignment import write_outputs
 
 
 class OfficialLatinGeometryTests(unittest.TestCase):
+    @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
+    def test_umlaut_misread_cannot_reject_independently_confirmed_neighbour(self):
+        fixtures = Path(__file__).resolve().parent/"fixtures/ocr_official"
+        captured = json.loads((fixtures/"euro-word.json").read_text())
+        source = fixtures/captured["source"]
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), captured["sha256"])
+        stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
+                                    str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            path = root/"page.png"
+            with Image.open(source) as image:
+                image.convert("RGB").save(path)
+            with patch("officertools.engine.common.application_root", return_value=stage):
+                detector = ocr.engine(Job("ocr-image", {"lang": "eng", "psm": "3"}, root))
+                report = write_outputs(path, root/"umlaut", captured["text"], captured["raw_tsv"],
+                                       300, "hocr", hocr=captured["raw_hocr"], detector=detector)
+            self.assertEqual(report["transcript"], "über")
+            self.assertEqual("".join(char["text"] for char in report["characters"]), "ber")
+            self.assertEqual([char["box"] for char in report["characters"]],
+                             [[126, 315, 145, 346], [150, 324, 167, 347], [173, 325, 187, 346]])
+            self.assertEqual([char["text"] for char in report["unplaced_characters"]], ["ü"])
+            self.assertFalse(report["matches"][0]["positioned"])
+            self.assertEqual(report["characters"][0]["coordinate_source"], "image-ink-confirmed")
+            self.assertGreaterEqual(report["characters"][0]["geometry_verification"]["confidence"], 50)
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), captured["sha256"])
+
+    @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
+    def test_missing_primary_glyph_needs_complete_real_word_proof(self):
+        fixtures = Path(__file__).resolve().parent/"fixtures/ocr_official"
+        captured = json.loads((fixtures/"accented-word.json").read_text())
+        source = fixtures/captured["source"]
+        stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
+                                    str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
+        # Deliberately remove the terminal primary measurement from the real
+        # capture. The image and full-word TSV remain the official originals.
+        incomplete = re.sub(r'<span class="ocrx_cinfo"[^>]*>é</span>', "", captured["raw_hocr"])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            path = root/"page.png"
+            with Image.open(source) as image:
+                image.convert("RGB").save(path)
+            with patch("officertools.engine.common.application_root", return_value=stage):
+                detector = ocr.engine(Job("ocr-image", {"lang": "eng", "psm": "3"}, root))
+                report = write_outputs(path, root/"missing", captured["detected"], captured["raw_tsv"],
+                                       300, "hocr", hocr=incomplete, detector=detector)
+                self.assertEqual("".join(char["text"] for char in report["characters"]), "Dabelié")
+                self.assertFalse(report["unplaced_characters"])
+                self.assertTrue(report["matches"][0]["positioned"])
+                self.assertTrue(all(char["coordinate_source"] == "image-ink-confirmed"
+                                    for char in report["characters"]))
+                # The eighth letter has no eighth ink run; recovery must not
+                # guess its width or turn the whole measured box into a word.
+                negative = write_outputs(path, root/"extra", "Dabeliée", captured["raw_tsv"],
+                                         300, "hocr", hocr=incomplete, detector=detector)
+                self.assertEqual(negative["transcript"], "Dabeliée")
+                self.assertEqual([char["text_start"] for char in negative["unplaced_characters"]], [7])
+                self.assertFalse(any(char["text_start"] == 7 for char in negative["characters"]))
+                self.assertNotIn(">Dabeliée<", (root/"extra.hocr").read_text())
+                wrong = write_outputs(path, root/"wrong", "Dabelix", captured["raw_tsv"],
+                                      300, "hocr", hocr=incomplete, detector=detector)
+                self.assertTrue(wrong["unplaced_characters"])
+                self.assertFalse(wrong["matches"][0]["positioned"])
+                self.assertNotIn(">Dabelix<", (root/"wrong.hocr").read_text())
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), captured["sha256"])
+
+    @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
+    def test_accented_word_uses_complete_measured_partition_without_changing_transcript(self):
+        fixtures = Path(__file__).resolve().parent/"fixtures/ocr_official"
+        captured = json.loads((fixtures/"accented-word.json").read_text())
+        source = fixtures/captured["source"]
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), captured["sha256"])
+        stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
+                                    str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
+        expected = [[1925, 1853, 1953, 1882], [1955, 1864, 1972, 1882],
+                    [1974, 1851, 1993, 1883], [1995, 1864, 2012, 1883],
+                    [2015, 1852, 2025, 1882], [2028, 1856, 2037, 1882],
+                    [2038, 1853, 2056, 1883]]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            path = root/"page.png"
+            with Image.open(source) as image:
+                image.convert("RGB").save(path)
+            with patch("officertools.engine.common.application_root", return_value=stage):
+                detector = ocr.engine(Job("ocr-image", {"lang": "eng", "psm": "3"}, root))
+                for number, text in enumerate((captured["controlled_original_transcript"], captured["detected"])):
+                    with self.subTest(text=text):
+                        report = write_outputs(path, root/str(number), text, captured["raw_tsv"],
+                                               300, "hocr", hocr=captured["raw_hocr"], detector=detector)
+                        self.assertEqual(report["transcript"], text)
+                        self.assertEqual([char["box"] for char in report["characters"]],
+                                         expected[:6] if number == 0 else expected)
+                        self.assertTrue(all(char["coordinate_source"] == "image-ink-confirmed"
+                                            for char in report["characters"]))
+                        self.assertEqual([char["text"] for char in report["unplaced_characters"]],
+                                         ["~", "~"] if number == 0 else [])
+                        self.assertEqual(report["matches"][0]["positioned"], number == 1)
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(), captured["sha256"])
+
     @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
     def test_incomplete_punctuation_cannot_keep_shifted_raw_letter_boxes(self):
         fixtures = Path(__file__).resolve().parent/"fixtures/ocr_official"

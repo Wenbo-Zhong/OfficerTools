@@ -1,0 +1,2538 @@
+{
+  "prototype_only": false,
+  "seed": 202612100810,
+  "pages": 108,
+  "samples": 6048,
+  "maximum_alpha_byte_error": 4.0,
+  "seconds": 10.724584999959916,
+  "reference": "Native MuPDF alpha of the isolated original masked paint, 144 dpi.",
+  "source_sha256": {
+    "pdf_shading": "04cb7b6333e380e02f0b540d154bab03309921ffb1be793ec10f89a6d8b9d738",
+    "pdf_masks": "6ed6d4baa65bb3f0ee291d35c784d246d1165791cf5a2d033eacedacd5e6a764",
+    "pdf_layers": "48b5dc6816794084fa45e33c79d77ed5f8699f8d33e935d02ba2c4ba6b3b4f00",
+    "pdf_mask_transfer": "bc39b97028ea6c08e94fc9c24736ad270bbdaae2c711c5dc5ceea0fa93d47c6b",
+    "pdf_groups": "c76b5dc674681a2bc2ddfba393bb0c1a460c9a5a0b05cb20655a0fb0d3fdb2bb"
+  },
+  "rows": [
+    {
+      "page": 0,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.2609076423976935
+          ],
+          [
+            0.043294584415944914
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.93659577664119
+    },
+    {
+      "page": 1,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.4934058785053195
+          ],
+          [
+            0.1005240246393746
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.6000000238418579
+    },
+    {
+      "page": 2,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.46443650504395506
+          ],
+          [
+            0.4119448899872057
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.7461487947363779
+    },
+    {
+      "page": 3,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.07968890384968852
+          ],
+          [
+            0.7205587967186565
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000003576278687
+    },
+    {
+      "page": 4,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.4070366909359123
+          ],
+          [
+            0.13554452743915923
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2946314749968053
+    },
+    {
+      "page": 5,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.6938352142149709
+          ],
+          [
+            0.7036784730012418
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.8000010251998901
+    },
+    {
+      "page": 6,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.9688129442094002
+          ],
+          [
+            0.5471129107921913
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.670557647943504
+    },
+    {
+      "page": 7,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.5474398668737812
+          ],
+          [
+            0.47691677229438256
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 8,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.40818216681869923
+          ],
+          [
+            0.8322019088334627
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0556426644325256
+    },
+    {
+      "page": 9,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.9879615534255617
+          ],
+          [
+            0.0854713913219245
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.1666666666666714
+    },
+    {
+      "page": 10,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.22159610259527796
+          ],
+          [
+            0.11788178306991282
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3592720925807953
+    },
+    {
+      "page": 11,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.6317269943173485
+          ],
+          [
+            0.958804316826165
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 4.0
+    },
+    {
+      "page": 12,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.5022616068983251
+          ],
+          [
+            0.10247739560205538
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.9607006961385576
+    },
+    {
+      "page": 13,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.801575411125649
+          ],
+          [
+            0.2672623885978226
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2000000476837158
+    },
+    {
+      "page": 14,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.6077326713918207
+          ],
+          [
+            0.6531455613726957
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2461031709552515
+    },
+    {
+      "page": 15,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.7272125039738593
+          ],
+          [
+            0.6239663835864208
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000003576278687
+    },
+    {
+      "page": 16,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.7706040437028295
+          ],
+          [
+            0.16989597862895733
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.4668512986838493
+    },
+    {
+      "page": 17,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.11728388676881196
+          ],
+          [
+            0.49191912698401263
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2500002483526895
+    },
+    {
+      "page": 18,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.3208503866632152
+          ],
+          [
+            0.8000120559065729
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.517509162425995
+    },
+    {
+      "page": 19,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.8291304641272091
+          ],
+          [
+            0.5564130981313079
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.0
+    },
+    {
+      "page": 20,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.7917330927312699
+          ],
+          [
+            0.9207777077136787
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.7503866404294968
+    },
+    {
+      "page": 21,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.5832910643410374
+          ],
+          [
+            0.17541849614439842
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 22,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.9182839834566562
+          ],
+          [
+            0.46919112363015714
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.4033755660057068
+    },
+    {
+      "page": 23,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.1215621920735368
+          ],
+          [
+            0.8975794671968578
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 3.0
+    },
+    {
+      "page": 24,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.6704771676880964
+          ],
+          [
+            0.4650041789146021
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.7165279494336225
+    },
+    {
+      "page": 25,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.5239292820664309
+          ],
+          [
+            0.15609671823543214
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.6000000238418579
+    },
+    {
+      "page": 26,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.0784051724219389
+          ],
+          [
+            0.0858905291575176
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.5124051732780437
+    },
+    {
+      "page": 27,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.12555061856550753
+          ],
+          [
+            0.5678036548553919
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000001192092896
+    },
+    {
+      "page": 28,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.517716271208074
+          ],
+          [
+            0.08988877766993442
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.5194567722858991
+    },
+    {
+      "page": 29,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.24699024622516141
+          ],
+          [
+            0.5737900057761501
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000005960464478
+    },
+    {
+      "page": 30,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.11375507550040354
+          ],
+          [
+            0.8326908811835636
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.6327826082706522
+    },
+    {
+      "page": 31,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.013029447224732427
+          ],
+          [
+            0.9783136248950691
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.0
+    },
+    {
+      "page": 32,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.5187868403443248
+          ],
+          [
+            0.22188964657309262
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3805459886789322
+    },
+    {
+      "page": 33,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.7624916235031614
+          ],
+          [
+            0.642277935006734
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 34,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.34919846523684595
+          ],
+          [
+            0.28909509522933396
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3690037578344345
+    },
+    {
+      "page": 35,
+      "options": {
+        "space": "/DeviceGray",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.6501626829820373
+          ],
+          [
+            0.712834477736061
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.0
+    },
+    {
+      "page": 36,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.12895888463084515,
+            0.5897523762812302,
+            0.1262510299406231
+          ],
+          [
+            0.5606479489109145,
+            0.5057767742782493,
+            0.8097442355726178
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.5479184899893639
+    },
+    {
+      "page": 37,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.5147064559897419,
+            0.988719544127841,
+            0.5761792149106577
+          ],
+          [
+            0.945763464515862,
+            0.01923312210926953,
+            0.623001561613757
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2000000476837158
+    },
+    {
+      "page": 38,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.014147233568003514,
+            0.8094087146279321,
+            0.32870653349224577
+          ],
+          [
+            0.8252429958770239,
+            0.7399549107581268,
+            0.6819473861368065
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3788646872386678
+    },
+    {
+      "page": 39,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.40479457183695855,
+            0.8691594463024296,
+            0.3296134165255098
+          ],
+          [
+            0.7199272368272708,
+            0.3941396376712306,
+            0.4275010912293904
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.000000238418579
+    },
+    {
+      "page": 40,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.9975475679942003,
+            0.1452756225485694,
+            0.6433248912116896
+          ],
+          [
+            0.2790906722289861,
+            0.8290773965151976,
+            0.9877554890180744
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3788343977464237
+    },
+    {
+      "page": 41,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.43629306822206815,
+            0.0030677701609451713,
+            0.3379044514694496
+          ],
+          [
+            0.552164400845581,
+            0.6330170383411651,
+            0.740070546578748
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000005960464478
+    },
+    {
+      "page": 42,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.8835576298310779,
+            0.08419471840994752,
+            0.7274001573738829
+          ],
+          [
+            0.9023195977416143,
+            0.26895419712829105,
+            0.33396960657720365
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.21100752055645
+    },
+    {
+      "page": 43,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.4592247007519916,
+            0.25141009007480797,
+            0.5731943040361065
+          ],
+          [
+            0.2864954168499717,
+            0.016626938681136738,
+            0.547090073018378
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 44,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.8418475243019546,
+            0.8707944990064005,
+            0.5186236550521608
+          ],
+          [
+            0.9638881254690361,
+            0.06756567620672194,
+            0.49247780969897526
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.6270440220832683
+    },
+    {
+      "page": 45,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.8369068632199402,
+            0.3640914737299983,
+            0.14365833818433316
+          ],
+          [
+            0.48325678194914756,
+            0.3127561717320807,
+            0.6946919417578833
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 46,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.04371484704187678,
+            0.5000519512432253,
+            0.18110746262304311
+          ],
+          [
+            0.533258612692226,
+            0.6484170187943991,
+            0.2680349215261053
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2710800170898295
+    },
+    {
+      "page": 47,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.7813805775627147,
+            0.31786030777235175,
+            0.3776184258304107
+          ],
+          [
+            0.41763619694629117,
+            0.8361680988016298,
+            0.06798690958916409
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 48,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.1197381209074675,
+            0.3362196787712117,
+            0.3895676191041456
+          ],
+          [
+            0.3615267807038912,
+            0.7790066736883795,
+            0.9641356046254109
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.77550599825405
+    },
+    {
+      "page": 49,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.8705606815837569,
+            0.6629991312386166,
+            0.3972210084784751
+          ],
+          [
+            0.7405346439329011,
+            0.7234520438935742,
+            0.19135928645563294
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.20000004768371582
+    },
+    {
+      "page": 50,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.16344368192135916,
+            0.22410876967240667,
+            0.6261247362842421
+          ],
+          [
+            0.8418470469981831,
+            0.8812621024806707,
+            0.3988954609022295
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2495259980172104
+    },
+    {
+      "page": 51,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.7290218992168055,
+            0.5416132117243153,
+            0.3955296625182121
+          ],
+          [
+            0.7821945931239525,
+            0.6334003231717488,
+            0.6415664911853465
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.000000238418579
+    },
+    {
+      "page": 52,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.5267024205657956,
+            0.23442538267361468,
+            0.9391125598103853
+          ],
+          [
+            0.580616245421194,
+            0.9213591476884077,
+            0.3731667702042666
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2894962574837123
+    },
+    {
+      "page": 53,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.023460534361067653,
+            0.5590341099984785,
+            0.3034601752306708
+          ],
+          [
+            0.738924226975384,
+            0.8964417076661381,
+            0.7170511822052632
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000005960464478
+    },
+    {
+      "page": 54,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.36561420644126863,
+            0.3385596491506616,
+            0.3634954553286227
+          ],
+          [
+            0.5628834282453451,
+            0.08674577744824341,
+            0.5221345463484753
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.9830569624900818
+    },
+    {
+      "page": 55,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.986365357442519,
+            0.43405574920164647,
+            0.2845847748944276
+          ],
+          [
+            0.5299465779008872,
+            0.7245926713810403,
+            0.9644792685511658
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.0
+    },
+    {
+      "page": 56,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.5647321523632791,
+            0.8324143157759314,
+            0.6793777405519981
+          ],
+          [
+            0.6475514371229097,
+            0.7849451867841991,
+            0.08271003223697126
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3484472632408142
+    },
+    {
+      "page": 57,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.026846854512539875,
+            0.868288857146414,
+            0.2211765921301434
+          ],
+          [
+            0.31086078655059934,
+            0.12567462044585231,
+            0.9490316210250491
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 58,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.40672077473396406,
+            0.8904171164893133,
+            0.8501240596526829
+          ],
+          [
+            0.7130421281880357,
+            0.15857925547900542,
+            0.8193233186732309
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.324576623737812
+    },
+    {
+      "page": 59,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.6004580883675468,
+            0.04729473281201513,
+            0.24436920687276376
+          ],
+          [
+            0.31369433691655624,
+            0.3267612936563691,
+            0.004356365395356887
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 60,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.8401689532943275,
+            0.16885129238621754,
+            0.49006906391512506
+          ],
+          [
+            0.47504069845526575,
+            0.40879870669857254,
+            0.19926175299059412
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.6033175072398649
+    },
+    {
+      "page": 61,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.9049604793867859,
+            0.5687909840519695,
+            0.3443630873653841
+          ],
+          [
+            0.7549937171486367,
+            0.5016381244643285,
+            0.3567868757387753
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.6000000238418579
+    },
+    {
+      "page": 62,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.9123421864406401,
+            0.9625647912456714,
+            0.4071307946341083
+          ],
+          [
+            0.6661971263260051,
+            0.5092801590078504,
+            0.4452164042429346
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3301264592061202
+    },
+    {
+      "page": 63,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.42532974984990835,
+            0.4136533193921287,
+            0.5408285325684855
+          ],
+          [
+            0.9219482203728092,
+            0.3810768623650608,
+            0.9653942874839703
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000001192092896
+    },
+    {
+      "page": 64,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.012135222900298448,
+            0.8105227291201654,
+            0.18534664147467939
+          ],
+          [
+            0.2038153278676531,
+            0.9994421104438249,
+            0.3924503223840001
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.6825706554479822
+    },
+    {
+      "page": 65,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.38653620058332205,
+            0.7236723838759629,
+            0.10330102663550067
+          ],
+          [
+            0.9160225195337127,
+            0.5674016639221815,
+            0.3186740716134724
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000007152557373
+    },
+    {
+      "page": 66,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.634702495751167,
+            0.5672455688884085,
+            0.36293684824263206
+          ],
+          [
+            0.7249969703043035,
+            0.06086978489539485,
+            0.6344835015984436
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.931338906288147
+    },
+    {
+      "page": 67,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.8107789209669337,
+            0.6873320519789191,
+            0.3966743442773376
+          ],
+          [
+            0.8661342599931551,
+            0.702058323264305,
+            0.7762866273347179
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 68,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.6515810594469267,
+            0.9618526840590249,
+            0.7653390174524026
+          ],
+          [
+            0.20690218908159963,
+            0.21311444588407824,
+            0.7922296693779647
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.003501735627651
+    },
+    {
+      "page": 69,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.10704566500867096,
+            0.6316948392978845,
+            0.5234120981928458
+          ],
+          [
+            0.6550057515051687,
+            0.757884612085608,
+            0.12116461393675126
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 70,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.8301700486173795,
+            0.26810193237226454,
+            0.17170603070213897
+          ],
+          [
+            0.1490948126222098,
+            0.11611922244155948,
+            0.8769714085729122
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3832687065005302
+    },
+    {
+      "page": 71,
+      "options": {
+        "space": "/DeviceRGB",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.3250553042201342,
+            0.1330279642040484,
+            0.16837490695921897
+          ],
+          [
+            0.6030100774893411,
+            0.5511701363299178,
+            0.2788566580927724
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 72,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.007560347409276913,
+            0.39163326267390075,
+            0.48800982152532846,
+            0.0010399833225354094
+          ],
+          [
+            0.486260825086278,
+            0.8406423057551285,
+            0.8280916139313877,
+            0.8482317396084663
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.786157986095854
+    },
+    {
+      "page": 73,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.27031225083184773,
+            0.19681076871837966,
+            0.7899992531849868,
+            0.21635793089245436
+          ],
+          [
+            0.5321059202431023,
+            0.4064428848392755,
+            0.7420342590336076,
+            0.2785652254623351
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.6000000238418579
+    },
+    {
+      "page": 74,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.07109205751674597,
+            0.016709621312776868,
+            0.9415570359953016,
+            0.3396805409146333
+          ],
+          [
+            0.6624298307375607,
+            0.6923799374762037,
+            0.42411207064757306,
+            0.3483141415232094
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3662576856715312
+    },
+    {
+      "page": 75,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.157224846860045,
+            0.8372056453838784,
+            0.48390721522992486,
+            0.4640973333321652
+          ],
+          [
+            0.23632541375493776,
+            0.6985909562390414,
+            0.4167784568235209,
+            0.23333913010178586
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.8000000715255735
+    },
+    {
+      "page": 76,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.4627260699662844,
+            0.22767677596349,
+            0.8280372377720603,
+            0.7552188662058893
+          ],
+          [
+            0.9303519580485345,
+            0.6964921351822077,
+            0.22743634123166945,
+            0.5913372650455779
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.4877052232704404
+    },
+    {
+      "page": 77,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.36343110799590617,
+            0.04333458204137741,
+            0.8854713811794553,
+            0.4397664318879626
+          ],
+          [
+            0.08102083005372329,
+            0.6729389378316019,
+            0.5508516424515655,
+            0.16654683422970873
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000003576278687
+    },
+    {
+      "page": 78,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.27441949219281125,
+            0.8081343721731735,
+            0.8165392381717557,
+            0.3479074633150363
+          ],
+          [
+            0.6490130684911015,
+            0.48390395365510575,
+            0.008118022157651561,
+            0.08116970658818756
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.8093381598591805
+    },
+    {
+      "page": 79,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.11930463709592642,
+            0.784214764370168,
+            0.09012538555639071,
+            0.7495069019064688
+          ],
+          [
+            0.2484286775649096,
+            0.9717911789358554,
+            0.4016966925309964,
+            0.6745279953100287
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.0
+    },
+    {
+      "page": 80,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.1213887396882184,
+            0.8154058547227582,
+            0.5195421718037853,
+            0.10693213663982004
+          ],
+          [
+            0.3671151451914638,
+            0.8425816419941304,
+            0.5647093400991667,
+            0.6064494733013832
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.3153693787753582
+    },
+    {
+      "page": 81,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.9416638225512701,
+            0.3165356757083957,
+            0.7301426604369913,
+            0.4759444630160835
+          ],
+          [
+            0.9084213039312875,
+            0.7140218091549583,
+            0.929289826113153,
+            0.244512772044014
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 82,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.4891121311098917,
+            0.34039919131257257,
+            0.1339645265167536,
+            0.7050417064189533
+          ],
+          [
+            0.1564267888855111,
+            0.6833568733065014,
+            0.7318724533713793,
+            0.9737488542280052
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2859917469322681
+    },
+    {
+      "page": 83,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 1,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.5923626966771781,
+            0.35497914221022175,
+            0.5944923720816091,
+            0.18864322611805173
+          ],
+          [
+            0.7570082968151517,
+            0.7351975612442516,
+            0.37376916284223327,
+            0.10282405638754388
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 84,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.4102470939319649,
+            0.8017361648621327,
+            0.23178107920386315,
+            0.5118342363945181
+          ],
+          [
+            0.13989213279003077,
+            0.7307518483860651,
+            0.6312848159882557,
+            0.886248856422008
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.4636576531293994
+    },
+    {
+      "page": 85,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.4271338228580228,
+            0.7618781816356048,
+            0.49963176213833704,
+            0.6792704526705821
+          ],
+          [
+            0.2526353209491503,
+            0.7832173552232897,
+            0.8811871163693454,
+            0.3644673301116038
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.0
+    },
+    {
+      "page": 86,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.6824029496966061,
+            0.8321463691993134,
+            0.21712192696889088,
+            0.03015719143128759
+          ],
+          [
+            0.6682848245924959,
+            0.8736665652673252,
+            0.6551032116742237,
+            0.3039733635638824
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.239580282105198
+    },
+    {
+      "page": 87,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.9362868444953126,
+            0.5635449983205738,
+            0.3796367594303137,
+            0.03656661135118511
+          ],
+          [
+            0.49971729209868565,
+            0.21396933133299145,
+            0.8212146512016804,
+            0.21060548152391878
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000001192092896
+    },
+    {
+      "page": 88,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.8747795210224768,
+            0.2893830442184243,
+            0.39262886591754376,
+            0.29431905477588594
+          ],
+          [
+            0.5680426396266686,
+            0.32051019177458095,
+            0.9801652680052167,
+            0.12182071146107476
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2008957883077613
+    },
+    {
+      "page": 89,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.15653247155808037,
+            0.4589959920840275,
+            0.9477183104800869,
+            0.8831755326191388
+          ],
+          [
+            0.7898609902561443,
+            0.422712337476562,
+            0.17321504152045697,
+            0.9260304764807743
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.6000000238418579
+    },
+    {
+      "page": 90,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.22230321939082864,
+            0.9124115582067935,
+            0.12487926198237942,
+            0.7892226699770583
+          ],
+          [
+            0.3853318290650777,
+            0.9039947455806528,
+            0.21429306563540795,
+            0.8256924313338487
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.5914398655295372
+    },
+    {
+      "page": 91,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.350483744744705,
+            0.8306823942635929,
+            0.3658661987724954,
+            0.6851462421082646
+          ],
+          [
+            0.5828102292253193,
+            0.7848642801811315,
+            0.6773249080959688,
+            0.7586491771511014
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.0
+    },
+    {
+      "page": 92,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.48510817097647385,
+            0.5415009372405759,
+            0.3814735006481055,
+            0.17978289829215244
+          ],
+          [
+            0.7252469358190058,
+            0.8073021241275791,
+            0.3659145165560763,
+            0.6813241839465856
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.1861868500709534
+    },
+    {
+      "page": 93,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.08713242458598358,
+            0.4190763738596487,
+            0.7522294513890339,
+            0.8443966531337886
+          ],
+          [
+            0.1769173592903468,
+            0.4819282306616489,
+            0.6623324394874904,
+            0.46781358693046027
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 94,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.0711618078535341,
+            0.23930225657012794,
+            0.4166472424368579,
+            0.27011327499663185
+          ],
+          [
+            0.19990742052208132,
+            0.32291307028548555,
+            0.5588470964420392,
+            0.5111114424713766
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.2743229269981384
+    },
+    {
+      "page": 95,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 2,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.4751344140458461,
+            0.8241420294948346,
+            0.4160617105742722,
+            0.5070729238402126
+          ],
+          [
+            0.101122660354794,
+            0.23385334846602335,
+            0.7161997964071789,
+            0.9271316037656542
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 96,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.4911158549367456,
+            0.282571117319379,
+            0.1137142341659183,
+            0.48594919073512033
+          ],
+          [
+            0.4853936992461191,
+            0.7105946844687885,
+            0.8530759051046083,
+            0.7154748227913356
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.764650132344161
+    },
+    {
+      "page": 97,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.9944176927098874,
+            0.8437329448600114,
+            0.3802169277105275,
+            0.5671925706096056
+          ],
+          [
+            0.3619651567670733,
+            0.8818223641996352,
+            0.25307796394505333,
+            0.015376423772806458
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.0
+    },
+    {
+      "page": 98,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.39756380938951164,
+            0.47335434288591993,
+            0.1832010276578533,
+            0.23473124911408305
+          ],
+          [
+            0.7774778935521061,
+            0.4635943755459838,
+            0.3787455219599507,
+            0.15876081506829554
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.214491231222567
+    },
+    {
+      "page": 99,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.22418040186584764,
+            0.47212381558411765,
+            0.27885416374990446,
+            0.8596042350681283
+          ],
+          [
+            0.8473189851644973,
+            0.43514378682345134,
+            0.5555756387166065,
+            0.5061791328055616
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 0.6000000238418579
+    },
+    {
+      "page": 100,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.7001665750410094,
+            0.5617331845408227,
+            0.0165720387562176,
+            0.5023602683556884
+          ],
+          [
+            0.6957653545025205,
+            0.29094797132275296,
+            0.05846877864946021,
+            0.804572541028228
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.5321792545786952
+    },
+    {
+      "page": 101,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 0.6,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.10389449734402778,
+            0.6740691157196037,
+            0.10520379279586389,
+            0.9152896761616914
+          ],
+          [
+            0.07129945095473944,
+            0.9894351727872356,
+            0.20326615548064786,
+            0.09831633688018804
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0000001192092896
+    },
+    {
+      "page": 102,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.8983240501140818,
+            0.1753800511714112,
+            0.22092804612032402,
+            0.3800685186895135
+          ],
+          [
+            0.3890154459168723,
+            0.4954236866771471,
+            0.1071842002946144,
+            0.10893487300373794
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.9231514930725098
+    },
+    {
+      "page": 103,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.25,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.7350753924091389,
+            0.6011807097383663,
+            0.8713999147668199,
+            0.13009930283391913
+          ],
+          [
+            0.0879330405480715,
+            0.11758465248728567,
+            0.857713940588225,
+            0.2671703549642148
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 104,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.41895947609509754,
+            0.005052383983885633,
+            0.16358060633410298,
+            0.5857196487284589
+          ],
+          [
+            0.4193313752096529,
+            0.12315499274803543,
+            0.7628147426227513,
+            0.005549887834172651
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.166729137301445
+    },
+    {
+      "page": 105,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 0.6,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.36652291882025634,
+            0.6739873929024788,
+            0.3895202213933374,
+            0.861636293163919
+          ],
+          [
+            0.2560095643211058,
+            0.6527275774487509,
+            0.6960810942840396,
+            0.5804141905287498
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.0
+    },
+    {
+      "page": 106,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": false,
+        "colors": [
+          [
+            0.5992226584191449,
+            0.5303415012040743,
+            0.795052914983565,
+            0.572257920727888
+          ],
+          [
+            0.5945228119118823,
+            0.6737788057699425,
+            0.5164576372643802,
+            0.7288930331483381
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 1.4007785767316818
+    },
+    {
+      "page": 107,
+      "options": {
+        "space": "/DeviceCMYK",
+        "exponent": 3,
+        "source_alpha": 1,
+        "mask_alpha": 1,
+        "square_transfer": true,
+        "colors": [
+          [
+            0.1850599000751212,
+            0.3444915594419393,
+            0.5147795860598766,
+            0.06956707041116905
+          ],
+          [
+            0.4934643841252263,
+            0.04676663236733569,
+            0.7932578278435382,
+            0.1398163165158567
+          ]
+        ]
+      },
+      "samples": 56,
+      "maximum_alpha_byte_error": 2.0
+    }
+  ]
+}

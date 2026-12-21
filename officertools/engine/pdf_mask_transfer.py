@@ -10,7 +10,7 @@ from pypdf.generic import DictionaryObject, NameObject
 from .pdf_functions import compile_function
 
 
-def transfer_table(source):
+def transfer_table(source, *, allow_background=False):
     """Copy MuPDF's 256 byte outputs, without retaining a native PDF object.
 
     The draw device applies TR after converting the mask to an alpha byte.
@@ -51,7 +51,8 @@ def transfer_table(source):
             fitz.mupdf.delete_floats(pointer)
     # A nonzero background exposes source geometry outside the mask's paint.
     # Large jumps cannot be retained by the supported smooth Office fill.
-    if table[0] != 0 or any(abs(a-b) > 8/255+1e-9 for a, b in zip(table, table[1:])):
+    if (table[0] != 0 and not allow_background
+            or any(abs(a-b) > 8/255+1e-9 for a, b in zip(table, table[1:]))):
         raise ValueError("Soft-mask transfer needs its original appearance")
     return tuple(table)
 

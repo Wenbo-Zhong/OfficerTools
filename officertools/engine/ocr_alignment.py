@@ -242,7 +242,8 @@ def measured_characters(report, hocr, image_path=None, detector=None):
         for number, match in enumerate(report["matches"]):
             children = [char for char in report["characters"] if char["word_index"] == number]
             if number not in rejected_words and not any(cjk(char) for char in match["detected"]) and not any(
-                    char.get("coordinate_source") == "image-ink-confirmed" for char in children):
+                    char.get("coordinate_source") == "image-ink-confirmed" for char in children
+                    ) and not match.get("geometry_rejection"):
                 continue
             positions = {char["text_start"] for char in children}
             match["positioned"] = all(index in positions for index in range(match["text_start"], match["text_end"])

@@ -1,0 +1,45 @@
+[
+  {
+    "name": "8071_093.3B",
+    "total": 3144,
+    "placed": 2753,
+    "missing": 391,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452",
+    "seconds": 477.9322130000219,
+    "comparison": {
+      "baseline": 2752,
+      "added": [
+        2174
+      ],
+      "removed": [],
+      "moved": []
+    }
+  },
+  {
+    "name": "8087_054.3B",
+    "total": 3444,
+    "placed": 3081,
+    "missing": 363,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "dab6db0f4c32296f313c7f1e7e139b13d7c69be65c64d6016f85ea67ebca9102",
+    "seconds": 582.2819158749189,
+    "comparison": {}
+  },
+  {
+    "name": "phototest",
+    "total": 225,
+    "placed": 221,
+    "missing": 4,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d2241a1eb6d6cd2eb6544b8e228c2862c852b7467d16ed636caa32179b780692",
+    "seconds": 6.086384708993137,
+    "comparison": {}
+  }
+]

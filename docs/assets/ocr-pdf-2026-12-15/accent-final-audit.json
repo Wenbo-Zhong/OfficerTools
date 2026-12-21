@@ -1,0 +1,27 @@
+[
+  {
+    "text": "Dabeli~~",
+    "placed": 6,
+    "missing": [
+      {
+        "text": "~",
+        "text_start": 6,
+        "text_end": 7
+      },
+      {
+        "text": "~",
+        "text_start": 7,
+        "text_end": 8
+      }
+    ],
+    "positioned": false,
+    "overlaps": []
+  },
+  {
+    "text": "Dabelié",
+    "placed": 7,
+    "missing": [],
+    "positioned": true,
+    "overlaps": []
+  }
+]

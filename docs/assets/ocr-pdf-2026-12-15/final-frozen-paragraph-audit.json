@@ -1,0 +1,7184 @@
+{
+  "frozen_geometry": true,
+  "real_fixed_tesseract": true,
+  "qwen_inference_reused": true,
+  "image_sha256": "bcf0601fc0071ce2cdef7a726a545ea151a1217d6fc84d00daf4656967455d57",
+  "qwen_visible_characters": 252,
+  "normalized_transcription_differences": [],
+  "placed": 252,
+  "geometry_checked": 252,
+  "geometry_passed": 252,
+  "geometry_failed": 0,
+  "unmapped": [],
+  "unplaced": [],
+  "pdf_pixels_equal_input": true,
+  "pdf_text_equals_placed_characters": true,
+  "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+  "seconds": 239.06722525018267,
+  "audit": [
+    {
+      "text": "万",
+      "offset": 0,
+      "box": [
+        157,
+        50,
+        210,
+        100
+      ],
+      "original_foreground_box": [
+        157,
+        50,
+        210,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "万",
+        "confidence": 94.636551
+      }
+    },
+    {
+      "text": "彩",
+      "offset": 1,
+      "box": [
+        212,
+        47,
+        266,
+        100
+      ],
+      "original_foreground_box": [
+        212,
+        47,
+        266,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "彩",
+        "confidence": 91.862984
+      }
+    },
+    {
+      "text": "办",
+      "offset": 2,
+      "box": [
+        268,
+        47,
+        322,
+        100
+      ],
+      "original_foreground_box": [
+        268,
+        47,
+        322,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "办",
+        "confidence": 95.918274
+      }
+    },
+    {
+      "text": "公",
+      "offset": 3,
+      "box": [
+        324,
+        48,
+        378,
+        100
+      ],
+      "original_foreground_box": [
+        324,
+        48,
+        378,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 91.732368
+      }
+    },
+    {
+      "text": "大",
+      "offset": 4,
+      "box": [
+        379,
+        47,
+        432,
+        100
+      ],
+      "original_foreground_box": [
+        379,
+        47,
+        432,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "大",
+        "confidence": 96.336815
+      }
+    },
+    {
+      "text": "师",
+      "offset": 5,
+      "box": [
+        436,
+        47,
+        487,
+        100
+      ],
+      "original_foreground_box": [
+        436,
+        47,
+        487,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "师",
+        "confidence": 93.166283
+      }
+    },
+    {
+      "text": "O",
+      "offset": 7,
+      "box": [
+        505,
+        50,
+        546,
+        94
+      ],
+      "original_foreground_box": [
+        505,
+        50,
+        546,
+        94
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "f",
+      "offset": 8,
+      "box": [
+        549,
+        48,
+        571,
+        93
+      ],
+      "original_foreground_box": [
+        549,
+        48,
+        571,
+        93
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "f",
+      "offset": 9,
+      "box": [
+        572,
+        48,
+        594,
+        93
+      ],
+      "original_foreground_box": [
+        572,
+        48,
+        594,
+        93
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "i",
+      "offset": 10,
+      "box": [
+        596,
+        49,
+        606,
+        93
+      ],
+      "original_foreground_box": [
+        596,
+        49,
+        606,
+        93
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "c",
+      "offset": 11,
+      "box": [
+        612,
+        62,
+        637,
+        94
+      ],
+      "original_foreground_box": [
+        612,
+        62,
+        637,
+        94
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "e",
+      "offset": 12,
+      "box": [
+        640,
+        62,
+        669,
+        94
+      ],
+      "original_foreground_box": [
+        640,
+        62,
+        669,
+        94
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "B",
+      "offset": 13,
+      "box": [
+        676,
+        51,
+        707,
+        93
+      ],
+      "original_foreground_box": [
+        676,
+        51,
+        707,
+        93
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "o",
+      "offset": 14,
+      "box": [
+        711,
+        62,
+        743,
+        94
+      ],
+      "original_foreground_box": [
+        711,
+        62,
+        743,
+        94
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "x",
+      "offset": 15,
+      "box": [
+        745,
+        63,
+        776,
+        93
+      ],
+      "original_foreground_box": [
+        745,
+        63,
+        776,
+        93
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "（",
+      "offset": 16,
+      "box": [
+        798,
+        51,
+        815,
+        102
+      ],
+      "original_foreground_box": [
+        798,
+        51,
+        815,
+        102
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "(永",
+        "confidence": 82.430573,
+        "context": "(永",
+        "anchor": "永",
+        "mode": 7,
+        "padding": 16
+      }
+    },
+    {
+      "text": "永",
+      "offset": 17,
+      "box": [
+        833,
+        46,
+        888,
+        100
+      ],
+      "original_foreground_box": [
+        833,
+        46,
+        888,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "永",
+        "confidence": 85.65239
+      }
+    },
+    {
+      "text": "久",
+      "offset": 18,
+      "box": [
+        889,
+        47,
+        943,
+        100
+      ],
+      "original_foreground_box": [
+        889,
+        47,
+        943,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "久",
+        "confidence": 84.930794
+      }
+    },
+    {
+      "text": "免",
+      "offset": 19,
+      "box": [
+        944,
+        47,
+        998,
+        100
+      ],
+      "original_foreground_box": [
+        944,
+        47,
+        998,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "免",
+        "confidence": 88.71637
+      }
+    },
+    {
+      "text": "费",
+      "offset": 20,
+      "box": [
+        1000,
+        47,
+        1052,
+        100
+      ],
+      "original_foreground_box": [
+        1000,
+        47,
+        1052,
+        100
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "费",
+        "confidence": 88.369133
+      }
+    },
+    {
+      "text": "）",
+      "offset": 21,
+      "box": [
+        1072,
+        51,
+        1088,
+        102
+      ],
+      "original_foreground_box": [
+        1072,
+        51,
+        1088,
+        102
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": ")",
+        "confidence": 92.972801
+      }
+    },
+    {
+      "text": "万",
+      "offset": 23,
+      "box": [
+        140,
+        167,
+        172,
+        196
+      ],
+      "original_foreground_box": [
+        140,
+        167,
+        172,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "万",
+        "confidence": 95.798195
+      }
+    },
+    {
+      "text": "彩",
+      "offset": 24,
+      "box": [
+        173,
+        166,
+        205,
+        196
+      ],
+      "original_foreground_box": [
+        173,
+        166,
+        205,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "彩",
+        "confidence": 86.239098
+      }
+    },
+    {
+      "text": "办",
+      "offset": 25,
+      "box": [
+        207,
+        164,
+        239,
+        196
+      ],
+      "original_foreground_box": [
+        207,
+        164,
+        239,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "办",
+        "confidence": 96.801231
+      }
+    },
+    {
+      "text": "公",
+      "offset": 26,
+      "box": [
+        240,
+        165,
+        272,
+        196
+      ],
+      "original_foreground_box": [
+        240,
+        166,
+        272,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 92.700073
+      }
+    },
+    {
+      "text": "大",
+      "offset": 27,
+      "box": [
+        273,
+        164,
+        305,
+        196
+      ],
+      "original_foreground_box": [
+        274,
+        165,
+        305,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "大",
+        "confidence": 95.507545
+      }
+    },
+    {
+      "text": "师",
+      "offset": 28,
+      "box": [
+        308,
+        164,
+        339,
+        196
+      ],
+      "original_foreground_box": [
+        308,
+        164,
+        339,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "师",
+        "confidence": 92.230141
+      }
+    },
+    {
+      "text": "O",
+      "offset": 30,
+      "box": [
+        349,
+        166,
+        373,
+        192
+      ],
+      "original_foreground_box": [
+        349,
+        166,
+        373,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "f",
+      "offset": 31,
+      "box": [
+        376,
+        165,
+        387,
+        192
+      ],
+      "original_foreground_box": [
+        376,
+        165,
+        387,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "f",
+      "offset": 32,
+      "box": [
+        387,
+        165,
+        398,
+        192
+      ],
+      "original_foreground_box": [
+        387,
+        165,
+        398,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "i",
+      "offset": 33,
+      "box": [
+        400,
+        166,
+        404,
+        192
+      ],
+      "original_foreground_box": [
+        400,
+        166,
+        404,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "c",
+      "offset": 34,
+      "box": [
+        409,
+        174,
+        422,
+        192
+      ],
+      "original_foreground_box": [
+        409,
+        174,
+        422,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "e",
+      "offset": 35,
+      "box": [
+        426,
+        174,
+        442,
+        192
+      ],
+      "original_foreground_box": [
+        426,
+        174,
+        441,
+        192
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "B",
+      "offset": 36,
+      "box": [
+        446,
+        167,
+        462,
+        192
+      ],
+      "original_foreground_box": [
+        446,
+        167,
+        462,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "o",
+      "offset": 37,
+      "box": [
+        465,
+        174,
+        483,
+        192
+      ],
+      "original_foreground_box": [
+        465,
+        174,
+        483,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "x",
+      "offset": 38,
+      "box": [
+        485,
+        174,
+        501,
+        192
+      ],
+      "original_foreground_box": [
+        485,
+        174,
+        501,
+        192
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "是",
+      "offset": 39,
+      "box": [
+        510,
+        166,
+        542,
+        196
+      ],
+      "original_foreground_box": [
+        510,
+        166,
+        542,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "是",
+        "confidence": 96.840988,
+        "primary_confidence": 96.840988,
+        "confirmation_confidence": 96.914368,
+        "primary_detected": "是",
+        "confirmation_detected": "是",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "一",
+      "offset": 40,
+      "box": [
+        544,
+        178,
+        576,
+        181
+      ],
+      "original_foreground_box": [
+        544,
+        178,
+        576,
+        181
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "是一款",
+        "mode": 7,
+        "confidence": 92.898102,
+        "primary_confidence": 93.049362,
+        "confirmation_confidence": 92.898102,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "是一款",
+        "confirmation_detected": "是一款",
+        "anchors": [
+          39,
+          41
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "款",
+      "offset": 41,
+      "box": [
+        577,
+        164,
+        609,
+        196
+      ],
+      "original_foreground_box": [
+        577,
+        164,
+        609,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "款",
+        "confidence": 89.968468,
+        "primary_confidence": 90.232864,
+        "confirmation_confidence": 89.968468,
+        "primary_detected": "款",
+        "confirmation_detected": "款",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "由",
+      "offset": 42,
+      "box": [
+        613,
+        164,
+        639,
+        196
+      ],
+      "original_foreground_box": [
+        613,
+        164,
+        640,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "由",
+        "confidence": 96.90332,
+        "primary_confidence": 96.90332,
+        "confirmation_confidence": 96.917931,
+        "primary_detected": "由",
+        "confirmation_detected": "由",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "广",
+      "offset": 43,
+      "box": [
+        644,
+        165,
+        675,
+        196
+      ],
+      "original_foreground_box": [
+        644,
+        164,
+        675,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "广",
+        "confidence": 91.858841,
+        "primary_confidence": 91.858841,
+        "confirmation_confidence": 93.027245,
+        "primary_detected": "广",
+        "confirmation_detected": "广",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "州",
+      "offset": 44,
+      "box": [
+        678,
+        165,
+        706,
+        196
+      ],
+      "original_foreground_box": [
+        677,
+        165,
+        707,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "州",
+        "confidence": 92.301285,
+        "primary_confidence": 92.328331,
+        "confirmation_confidence": 92.301285,
+        "primary_detected": "州",
+        "confirmation_detected": "州",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "万",
+      "offset": 45,
+      "box": [
+        711,
+        167,
+        742,
+        196
+      ],
+      "original_foreground_box": [
+        710,
+        167,
+        742,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "万",
+        "confidence": 96.669098,
+        "primary_confidence": 96.759033,
+        "confirmation_confidence": 96.669098,
+        "primary_detected": "万",
+        "confirmation_detected": "万",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "彩",
+      "offset": 46,
+      "box": [
+        743,
+        166,
+        775,
+        196
+      ],
+      "original_foreground_box": [
+        743,
+        166,
+        775,
+        196
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "彩",
+        "confidence": 86.970924,
+        "primary_confidence": 87.600739,
+        "confirmation_confidence": 86.970924,
+        "primary_detected": "彩",
+        "confirmation_detected": "彩",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "科",
+      "offset": 47,
+      "box": [
+        777,
+        165,
+        808,
+        196
+      ],
+      "original_foreground_box": [
+        777,
+        164,
+        809,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "科",
+        "confidence": 92.178932,
+        "primary_confidence": 92.503983,
+        "confirmation_confidence": 92.178932,
+        "primary_detected": "科",
+        "confirmation_detected": "科",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "技",
+      "offset": 48,
+      "box": [
+        810,
+        165,
+        842,
+        196
+      ],
+      "original_foreground_box": [
+        810,
+        164,
+        842,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "技",
+        "confidence": 91.330986,
+        "primary_confidence": 91.875305,
+        "confirmation_confidence": 91.330986,
+        "primary_detected": "技",
+        "confirmation_detected": "技",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "有",
+      "offset": 49,
+      "box": [
+        843,
+        165,
+        875,
+        196
+      ],
+      "original_foreground_box": [
+        843,
+        164,
+        875,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "有",
+        "confidence": 95.685059,
+        "primary_confidence": 95.685059,
+        "confirmation_confidence": 96.138031,
+        "primary_detected": "有",
+        "confirmation_detected": "有",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "限",
+      "offset": 50,
+      "box": [
+        878,
+        166,
+        908,
+        196
+      ],
+      "original_foreground_box": [
+        878,
+        166,
+        908,
+        197
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "限",
+        "confidence": 93.117577,
+        "primary_confidence": 93.117577,
+        "confirmation_confidence": 93.126656,
+        "primary_detected": "限",
+        "confirmation_detected": "限",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "公",
+      "offset": 51,
+      "box": [
+        910,
+        166,
+        942,
+        196
+      ],
+      "original_foreground_box": [
+        910,
+        165,
+        942,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 92.662338,
+        "primary_confidence": 92.662338,
+        "confirmation_confidence": 92.691719,
+        "primary_detected": "公",
+        "confirmation_detected": "公",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "司",
+      "offset": 52,
+      "box": [
+        944,
+        166,
+        973,
+        196
+      ],
+      "original_foreground_box": [
+        943,
+        166,
+        973,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "司",
+        "confidence": 92.154396,
+        "primary_confidence": 92.846382,
+        "confirmation_confidence": 92.154396,
+        "primary_detected": "司",
+        "confirmation_detected": "司",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "研",
+      "offset": 53,
+      "box": [
+        977,
+        167,
+        1009,
+        196
+      ],
+      "original_foreground_box": [
+        977,
+        166,
+        1009,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "研",
+        "confidence": 92.145927,
+        "primary_confidence": 92.187759,
+        "confirmation_confidence": 92.145927,
+        "primary_detected": "研",
+        "confirmation_detected": "研",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 13,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "发",
+      "offset": 54,
+      "box": [
+        1011,
+        165,
+        1042,
+        196
+      ],
+      "original_foreground_box": [
+        1010,
+        164,
+        1042,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "研发的",
+        "mode": 7,
+        "confidence": 95.125237,
+        "primary_confidence": 95.705116,
+        "confirmation_confidence": 95.125237,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "研发的",
+        "confirmation_detected": "研发的",
+        "anchors": [
+          53,
+          55
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "的",
+      "offset": 55,
+      "box": [
+        1045,
+        165,
+        1074,
+        196
+      ],
+      "original_foreground_box": [
+        1044,
+        165,
+        1074,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "的",
+        "confidence": 96.876572,
+        "primary_confidence": 96.876572,
+        "confirmation_confidence": 96.952835,
+        "primary_detected": "的",
+        "confirmation_detected": "的",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          59
+        ]
+      }
+    },
+    {
+      "text": "免",
+      "offset": 56,
+      "box": [
+        1077,
+        165,
+        1108,
+        196
+      ],
+      "original_foreground_box": [
+        1077,
+        164,
+        1109,
+        197
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "groups": [
+          0,
+          1
+        ],
+        "confidence": 82.679146,
+        "primary_confidence": 82.679146,
+        "confirmation_confidence": 87.639801,
+        "primary_detected": "免",
+        "confirmation_detected": "免",
+        "recognition_languages": "chi_sim",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "unique-dual-model-complete-gap-partition",
+        "anchors": [
+          55,
+          59
+        ],
+        "threshold": 64
+      }
+    },
+    {
+      "text": "费",
+      "offset": 57,
+      "box": [
+        1111,
+        165,
+        1141,
+        196
+      ],
+      "original_foreground_box": [
+        1111,
+        165,
+        1141,
+        197
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "groups": [
+          1,
+          2
+        ],
+        "confidence": 84.387863,
+        "primary_confidence": 84.387863,
+        "confirmation_confidence": 84.718231,
+        "primary_detected": "费",
+        "confirmation_detected": "费",
+        "recognition_languages": "chi_sim",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "unique-dual-model-complete-gap-partition",
+        "anchors": [
+          55,
+          59
+        ],
+        "threshold": 64
+      }
+    },
+    {
+      "text": "办",
+      "offset": 58,
+      "box": [
+        1144,
+        165,
+        1175,
+        196
+      ],
+      "original_foreground_box": [
+        1143,
+        164,
+        1175,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "groups": [
+          2,
+          4
+        ],
+        "confidence": 92.061661,
+        "primary_confidence": 92.061661,
+        "confirmation_confidence": 95.678696,
+        "primary_detected": "办",
+        "confirmation_detected": "办",
+        "recognition_languages": "chi_sim",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "unique-dual-model-complete-gap-partition",
+        "anchors": [
+          55,
+          59
+        ],
+        "threshold": 64
+      }
+    },
+    {
+      "text": "公",
+      "offset": 59,
+      "box": [
+        1177,
+        165,
+        1209,
+        196
+      ],
+      "original_foreground_box": [
+        1177,
+        166,
+        1208,
+        196
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 92.587471
+      }
+    },
+    {
+      "text": "工",
+      "offset": 61,
+      "box": [
+        57,
+        254,
+        88,
+        281
+      ],
+      "original_foreground_box": [
+        57,
+        254,
+        88,
+        281
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.485237,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "具",
+      "offset": 62,
+      "box": [
+        90,
+        253,
+        122,
+        283
+      ],
+      "original_foreground_box": [
+        90,
+        253,
+        122,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工具",
+        "confidence": 96.594604,
+        "context": "工具",
+        "anchor": "工",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "软",
+      "offset": 63,
+      "box": [
+        123,
+        251,
+        155,
+        283
+      ],
+      "original_foreground_box": [
+        123,
+        251,
+        155,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "软",
+        "confidence": 93.052818,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "件",
+      "offset": 64,
+      "box": [
+        156,
+        251,
+        189,
+        283
+      ],
+      "original_foreground_box": [
+        157,
+        251,
+        189,
+        283
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "件",
+        "confidence": 91.863007,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "超",
+      "offset": 65,
+      "box": [
+        190,
+        251,
+        222,
+        283
+      ],
+      "original_foreground_box": [
+        190,
+        251,
+        222,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "超",
+        "confidence": 92.828972,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "级",
+      "offset": 66,
+      "box": [
+        223,
+        251,
+        255,
+        283
+      ],
+      "original_foreground_box": [
+        223,
+        251,
+        255,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "级",
+        "confidence": 96.952698,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "套",
+      "offset": 67,
+      "box": [
+        256,
+        251,
+        289,
+        283
+      ],
+      "original_foreground_box": [
+        256,
+        251,
+        289,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "套",
+        "confidence": 86.965843,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "装",
+      "offset": 68,
+      "box": [
+        290,
+        251,
+        322,
+        283
+      ],
+      "original_foreground_box": [
+        290,
+        251,
+        322,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "装",
+        "confidence": 92.318062,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "(",
+      "offset": 69,
+      "box": [
+        325,
+        254,
+        333,
+        285
+      ],
+      "original_foreground_box": [
+        325,
+        254,
+        333,
+        285
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "装(",
+        "confidence": 88.682266,
+        "context": "装(",
+        "anchor": "装",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "桌",
+      "offset": 70,
+      "box": [
+        335,
+        251,
+        366,
+        284
+      ],
+      "original_foreground_box": [
+        335,
+        251,
+        366,
+        284
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "桌",
+        "confidence": 89.898689,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "面",
+      "offset": 71,
+      "box": [
+        368,
+        253,
+        399,
+        283
+      ],
+      "original_foreground_box": [
+        368,
+        253,
+        399,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "面",
+        "confidence": 91.392982,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "软",
+      "offset": 72,
+      "box": [
+        401,
+        251,
+        433,
+        283
+      ],
+      "original_foreground_box": [
+        401,
+        251,
+        433,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "软",
+        "confidence": 93.052818,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "件",
+      "offset": 73,
+      "box": [
+        434,
+        251,
+        467,
+        283
+      ],
+      "original_foreground_box": [
+        435,
+        251,
+        467,
+        283
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "件",
+        "confidence": 91.863007,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": ")",
+      "offset": 74,
+      "box": [
+        468,
+        254,
+        476,
+        285
+      ],
+      "original_foreground_box": [
+        468,
+        254,
+        476,
+        285
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": ")",
+        "confidence": 92.882767,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "，",
+      "offset": 75,
+      "box": [
+        492,
+        275,
+        497,
+        284
+      ],
+      "original_foreground_box": [
+        492,
+        275,
+        497,
+        284
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": ")，",
+        "confidence": 84.49334,
+        "context": "),",
+        "anchor": ")",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "几",
+      "offset": 76,
+      "box": [
+        511,
+        253,
+        543,
+        282
+      ],
+      "original_foreground_box": [
+        511,
+        253,
+        543,
+        282
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "几",
+        "confidence": 84.530396,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "乎",
+      "offset": 77,
+      "box": [
+        544,
+        253,
+        576,
+        283
+      ],
+      "original_foreground_box": [
+        544,
+        253,
+        576,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "几乎",
+        "confidence": 95.758987,
+        "context": "几乎",
+        "anchor": "几",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "可",
+      "offset": 78,
+      "box": [
+        578,
+        254,
+        610,
+        283
+      ],
+      "original_foreground_box": [
+        578,
+        254,
+        610,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "可",
+        "confidence": 96.60714,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "以",
+      "offset": 79,
+      "box": [
+        612,
+        252,
+        643,
+        283
+      ],
+      "original_foreground_box": [
+        612,
+        252,
+        643,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "以",
+        "confidence": 96.737411,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "满",
+      "offset": 80,
+      "box": [
+        644,
+        251,
+        676,
+        283
+      ],
+      "original_foreground_box": [
+        644,
+        251,
+        676,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "满",
+        "confidence": 91.833855,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "足",
+      "offset": 81,
+      "box": [
+        677,
+        253,
+        710,
+        283
+      ],
+      "original_foreground_box": [
+        677,
+        253,
+        710,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "足",
+        "confidence": 90.226181,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "日",
+      "offset": 82,
+      "box": [
+        716,
+        253,
+        739,
+        283
+      ],
+      "original_foreground_box": [
+        716,
+        253,
+        739,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "日",
+        "confidence": 95.900658,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "常",
+      "offset": 83,
+      "box": [
+        745,
+        251,
+        775,
+        283
+      ],
+      "original_foreground_box": [
+        745,
+        251,
+        775,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "常",
+        "confidence": 84.430428,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "各",
+      "offset": 84,
+      "box": [
+        777,
+        251,
+        810,
+        283
+      ],
+      "original_foreground_box": [
+        777,
+        251,
+        810,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "各",
+        "confidence": 96.514656,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "种",
+      "offset": 85,
+      "box": [
+        811,
+        251,
+        842,
+        283
+      ],
+      "original_foreground_box": [
+        811,
+        251,
+        842,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "种",
+        "confidence": 96.14032,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "办",
+      "offset": 86,
+      "box": [
+        844,
+        251,
+        876,
+        283
+      ],
+      "original_foreground_box": [
+        844,
+        251,
+        876,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "办",
+        "confidence": 94.694206,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "公",
+      "offset": 87,
+      "box": [
+        878,
+        252,
+        910,
+        283
+      ],
+      "original_foreground_box": [
+        878,
+        253,
+        909,
+        283
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 92.410759,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "工",
+      "offset": 88,
+      "box": [
+        911,
+        254,
+        943,
+        281
+      ],
+      "original_foreground_box": [
+        911,
+        254,
+        943,
+        281
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 90.631279,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "具",
+      "offset": 89,
+      "box": [
+        944,
+        253,
+        976,
+        283
+      ],
+      "original_foreground_box": [
+        944,
+        253,
+        976,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工具",
+        "confidence": 96.671249,
+        "context": "工具",
+        "anchor": "工",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "需",
+      "offset": 90,
+      "box": [
+        978,
+        253,
+        1010,
+        283
+      ],
+      "original_foreground_box": [
+        978,
+        253,
+        1010,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "需",
+        "confidence": 93.081619,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "求",
+      "offset": 91,
+      "box": [
+        1011,
+        251,
+        1043,
+        283
+      ],
+      "original_foreground_box": [
+        1011,
+        251,
+        1043,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "求",
+        "confidence": 92.809395,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "。",
+      "offset": 92,
+      "box": [
+        1046,
+        275,
+        1054,
+        283
+      ],
+      "original_foreground_box": [
+        1046,
+        275,
+        1054,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "求。",
+        "confidence": 93.033752,
+        "context": "求。",
+        "anchor": "求",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "它",
+      "offset": 93,
+      "box": [
+        1078,
+        251,
+        1108,
+        282
+      ],
+      "original_foreground_box": [
+        1078,
+        251,
+        1108,
+        282
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "它",
+        "confidence": 92.895569,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "内",
+      "offset": 94,
+      "box": [
+        1113,
+        252,
+        1139,
+        283
+      ],
+      "original_foreground_box": [
+        1113,
+        252,
+        1139,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "内",
+        "confidence": 96.390884,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "置",
+      "offset": 95,
+      "box": [
+        1143,
+        253,
+        1175,
+        282
+      ],
+      "original_foreground_box": [
+        1143,
+        253,
+        1175,
+        282
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "置",
+        "confidence": 92.179527,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "了",
+      "offset": 96,
+      "box": [
+        1178,
+        254,
+        1207,
+        283
+      ],
+      "original_foreground_box": [
+        1178,
+        254,
+        1207,
+        283
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "了",
+        "confidence": 96.469849,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "6",
+      "offset": 98,
+      "box": [
+        58,
+        340,
+        74,
+        366
+      ],
+      "original_foreground_box": [
+        58,
+        340,
+        74,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "0",
+      "offset": 99,
+      "box": [
+        77,
+        340,
+        94,
+        366
+      ],
+      "original_foreground_box": [
+        77,
+        340,
+        94,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "多",
+      "offset": 100,
+      "box": [
+        105,
+        339,
+        135,
+        370
+      ],
+      "original_foreground_box": [
+        105,
+        338,
+        135,
+        371
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "多",
+        "confidence": 96.308685,
+        "primary_confidence": 96.308685,
+        "confirmation_confidence": 96.465149,
+        "primary_detected": "多",
+        "confirmation_detected": "多",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "款",
+      "offset": 101,
+      "box": [
+        138,
+        338,
+        169,
+        370
+      ],
+      "original_foreground_box": [
+        138,
+        338,
+        170,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "款",
+        "confidence": 92.25705,
+        "primary_confidence": 92.25705,
+        "confirmation_confidence": 92.458984,
+        "primary_detected": "款",
+        "confirmation_detected": "款",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "强",
+      "offset": 102,
+      "box": [
+        171,
+        340,
+        202,
+        370
+      ],
+      "original_foreground_box": [
+        171,
+        340,
+        203,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "强",
+        "confidence": 91.721024,
+        "primary_confidence": 91.721024,
+        "confirmation_confidence": 91.881157,
+        "primary_detected": "强",
+        "confirmation_detected": "强",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "大",
+      "offset": 103,
+      "box": [
+        205,
+        339,
+        236,
+        370
+      ],
+      "original_foreground_box": [
+        205,
+        338,
+        236,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "大",
+        "confidence": 95.685738,
+        "primary_confidence": 95.685738,
+        "confirmation_confidence": 95.771149,
+        "primary_detected": "大",
+        "confirmation_detected": "大",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "的",
+      "offset": 104,
+      "box": [
+        239,
+        339,
+        268,
+        370
+      ],
+      "original_foreground_box": [
+        239,
+        338,
+        269,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "的",
+        "confidence": 96.985985,
+        "primary_confidence": 96.985985,
+        "confirmation_confidence": 96.991806,
+        "primary_detected": "的",
+        "confirmation_detected": "的",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "，",
+      "offset": 105,
+      "box": [
+        284,
+        362,
+        288,
+        370
+      ],
+      "original_foreground_box": [
+        284,
+        362,
+        288,
+        371
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "的，无",
+        "mode": 7,
+        "confidence": 84.639137,
+        "primary_confidence": 84.639137,
+        "confirmation_confidence": 90.66349,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "的,无",
+        "confirmation_detected": "的,无",
+        "anchors": [
+          104,
+          106
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "无",
+      "offset": 106,
+      "box": [
+        301,
+        341,
+        332,
+        370
+      ],
+      "original_foreground_box": [
+        300,
+        341,
+        332,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "无",
+        "confidence": 96.270454,
+        "primary_confidence": 96.48912,
+        "confirmation_confidence": 96.270454,
+        "primary_detected": "无",
+        "confirmation_detected": "无",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "任",
+      "offset": 107,
+      "box": [
+        334,
+        339,
+        366,
+        370
+      ],
+      "original_foreground_box": [
+        334,
+        339,
+        366,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "任",
+        "confidence": 92.191467,
+        "primary_confidence": 92.191467,
+        "confirmation_confidence": 92.384964,
+        "primary_detected": "任",
+        "confirmation_detected": "任",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "何",
+      "offset": 108,
+      "box": [
+        367,
+        339,
+        399,
+        370
+      ],
+      "original_foreground_box": [
+        366,
+        339,
+        399,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "何",
+        "confidence": 92.971069,
+        "primary_confidence": 92.971069,
+        "confirmation_confidence": 93.074806,
+        "primary_detected": "何",
+        "confirmation_detected": "何",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "广",
+      "offset": 109,
+      "box": [
+        400,
+        338,
+        431,
+        370
+      ],
+      "original_foreground_box": [
+        400,
+        338,
+        431,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "广",
+        "confidence": 92.051514,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "告",
+      "offset": 110,
+      "box": [
+        433,
+        338,
+        465,
+        370
+      ],
+      "original_foreground_box": [
+        433,
+        338,
+        465,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "告",
+        "confidence": 92.112457,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "及",
+      "offset": 111,
+      "box": [
+        467,
+        341,
+        498,
+        370
+      ],
+      "original_foreground_box": [
+        467,
+        341,
+        499,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "及",
+        "confidence": 96.302292,
+        "primary_confidence": 96.302292,
+        "confirmation_confidence": 96.486008,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "method": "complete-independent-line-ink-groups",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "插",
+      "offset": 112,
+      "box": [
+        500,
+        339,
+        532,
+        370
+      ],
+      "original_foreground_box": [
+        500,
+        338,
+        532,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "及插件",
+        "mode": 7,
+        "confidence": 92.538025,
+        "primary_confidence": 92.538025,
+        "confirmation_confidence": 93.036407,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "及插件",
+        "confirmation_detected": "及插件",
+        "anchors": [
+          111,
+          113
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "件",
+      "offset": 113,
+      "box": [
+        533,
+        339,
+        565,
+        370
+      ],
+      "original_foreground_box": [
+        533,
+        338,
+        565,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "件",
+        "confidence": 91.788673,
+        "primary_confidence": 91.788673,
+        "confirmation_confidence": 91.974709,
+        "primary_detected": "件",
+        "confirmation_detected": "件",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "的",
+      "offset": 114,
+      "box": [
+        568,
+        339,
+        597,
+        370
+      ],
+      "original_foreground_box": [
+        568,
+        338,
+        598,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "的",
+        "confidence": 96.985985,
+        "primary_confidence": 96.985985,
+        "confirmation_confidence": 96.991806,
+        "primary_detected": "的",
+        "confirmation_detected": "的",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "绿",
+      "offset": 115,
+      "box": [
+        600,
+        339,
+        632,
+        370
+      ],
+      "original_foreground_box": [
+        600,
+        338,
+        632,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "绿",
+        "confidence": 92.726105,
+        "primary_confidence": 92.804688,
+        "confirmation_confidence": 92.726105,
+        "primary_detected": "绿",
+        "confirmation_detected": "绿",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "色",
+      "offset": 116,
+      "box": [
+        634,
+        338,
+        665,
+        369
+      ],
+      "original_foreground_box": [
+        633,
+        338,
+        665,
+        369
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "色",
+        "confidence": 92.462692,
+        "primary_confidence": 92.462692,
+        "confirmation_confidence": 92.589233,
+        "primary_detected": "色",
+        "confirmation_detected": "色",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "办",
+      "offset": 117,
+      "box": [
+        667,
+        339,
+        698,
+        370
+      ],
+      "original_foreground_box": [
+        667,
+        338,
+        699,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "办",
+        "confidence": 96.376144,
+        "primary_confidence": 96.376144,
+        "confirmation_confidence": 96.661652,
+        "primary_detected": "办",
+        "confirmation_detected": "办",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "公",
+      "offset": 118,
+      "box": [
+        700,
+        340,
+        731,
+        370
+      ],
+      "original_foreground_box": [
+        700,
+        340,
+        731,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 92.7901,
+        "primary_confidence": 92.7901,
+        "confirmation_confidence": 92.851456,
+        "primary_detected": "公",
+        "confirmation_detected": "公",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "组",
+      "offset": 119,
+      "box": [
+        734,
+        339,
+        765,
+        368
+      ],
+      "original_foreground_box": [
+        733,
+        339,
+        765,
+        369
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "组",
+        "confidence": 96.93779,
+        "primary_confidence": 96.951256,
+        "confirmation_confidence": 96.93779,
+        "primary_detected": "组",
+        "confirmation_detected": "组",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "件",
+      "offset": 120,
+      "box": [
+        767,
+        339,
+        799,
+        370
+      ],
+      "original_foreground_box": [
+        767,
+        338,
+        799,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "件",
+        "confidence": 91.912918,
+        "primary_confidence": 92.240479,
+        "confirmation_confidence": 91.912918,
+        "primary_detected": "件",
+        "confirmation_detected": "件",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "，",
+      "offset": 121,
+      "box": [
+        813,
+        362,
+        817,
+        370
+      ],
+      "original_foreground_box": [
+        813,
+        362,
+        817,
+        371
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "件，如",
+        "mode": 13,
+        "confidence": 88.563271,
+        "primary_confidence": 88.563271,
+        "confirmation_confidence": 88.787186,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "件,如",
+        "confirmation_detected": "件,如",
+        "anchors": [
+          120,
+          122
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "如",
+      "offset": 122,
+      "box": [
+        829,
+        339,
+        859,
+        370
+      ],
+      "original_foreground_box": [
+        829,
+        338,
+        859,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "如",
+        "confidence": 96.977684,
+        "primary_confidence": 96.977684,
+        "confirmation_confidence": 96.98317,
+        "primary_detected": "如",
+        "confirmation_detected": "如",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          109,
+          110,
+          111,
+          126,
+          127,
+          128,
+          129,
+          133,
+          134
+        ]
+      }
+    },
+    {
+      "text": "P",
+      "offset": 123,
+      "box": [
+        873,
+        341,
+        889,
+        366
+      ],
+      "original_foreground_box": [
+        873,
+        341,
+        889,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "D",
+      "offset": 124,
+      "box": [
+        894,
+        341,
+        914,
+        366
+      ],
+      "original_foreground_box": [
+        894,
+        341,
+        914,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "F",
+      "offset": 125,
+      "box": [
+        919,
+        341,
+        932,
+        366
+      ],
+      "original_foreground_box": [
+        919,
+        341,
+        932,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "工",
+      "offset": 126,
+      "box": [
+        943,
+        341,
+        974,
+        368
+      ],
+      "original_foreground_box": [
+        943,
+        341,
+        974,
+        368
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.538719
+      }
+    },
+    {
+      "text": "具",
+      "offset": 127,
+      "box": [
+        976,
+        340,
+        1008,
+        370
+      ],
+      "original_foreground_box": [
+        976,
+        340,
+        1008,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工具",
+        "confidence": 96.34507,
+        "context": "工具",
+        "anchor": "工",
+        "mode": 7
+      }
+    },
+    {
+      "text": "集",
+      "offset": 128,
+      "box": [
+        1009,
+        338,
+        1041,
+        370
+      ],
+      "original_foreground_box": [
+        1009,
+        338,
+        1041,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "集",
+        "confidence": 93.1259
+      }
+    },
+    {
+      "text": "（",
+      "offset": 129,
+      "box": [
+        1051,
+        341,
+        1060,
+        372
+      ],
+      "original_foreground_box": [
+        1051,
+        341,
+        1059,
+        372
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "(",
+        "confidence": 86.295563
+      }
+    },
+    {
+      "text": "P",
+      "offset": 130,
+      "box": [
+        1075,
+        341,
+        1091,
+        366
+      ],
+      "original_foreground_box": [
+        1075,
+        341,
+        1090,
+        366
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "D",
+      "offset": 131,
+      "box": [
+        1095,
+        341,
+        1116,
+        366
+      ],
+      "original_foreground_box": [
+        1095,
+        341,
+        1116,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "F",
+      "offset": 132,
+      "box": [
+        1120,
+        341,
+        1133,
+        366
+      ],
+      "original_foreground_box": [
+        1120,
+        341,
+        1133,
+        366
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "转",
+      "offset": 133,
+      "box": [
+        1143,
+        338,
+        1176,
+        370
+      ],
+      "original_foreground_box": [
+        1144,
+        338,
+        1176,
+        370
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "转",
+        "confidence": 92.8125
+      }
+    },
+    {
+      "text": "换",
+      "offset": 134,
+      "box": [
+        1177,
+        338,
+        1209,
+        370
+      ],
+      "original_foreground_box": [
+        1177,
+        338,
+        1209,
+        370
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "换",
+        "confidence": 92.900658
+      }
+    },
+    {
+      "text": "(",
+      "offset": 136,
+      "box": [
+        69,
+        427,
+        78,
+        458
+      ],
+      "original_foreground_box": [
+        69,
+        427,
+        77,
+        458
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "P",
+      "offset": 138,
+      "box": [
+        93,
+        427,
+        109,
+        452
+      ],
+      "original_foreground_box": [
+        93,
+        427,
+        108,
+        452
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "D",
+      "offset": 139,
+      "box": [
+        113,
+        427,
+        133,
+        452
+      ],
+      "original_foreground_box": [
+        113,
+        427,
+        133,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "F",
+      "offset": 140,
+      "box": [
+        138,
+        427,
+        151,
+        452
+      ],
+      "original_foreground_box": [
+        138,
+        427,
+        151,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "t",
+      "offset": 142,
+      "box": [
+        163,
+        429,
+        174,
+        452
+      ],
+      "original_foreground_box": [
+        163,
+        429,
+        174,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "o",
+      "offset": 143,
+      "box": [
+        176,
+        434,
+        194,
+        452
+      ],
+      "original_foreground_box": [
+        176,
+        434,
+        194,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "W",
+      "offset": 145,
+      "box": [
+        206,
+        427,
+        239,
+        452
+      ],
+      "original_foreground_box": [
+        206,
+        427,
+        239,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "O",
+      "offset": 146,
+      "box": [
+        242,
+        426,
+        266,
+        452
+      ],
+      "original_foreground_box": [
+        242,
+        426,
+        266,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "R",
+      "offset": 147,
+      "box": [
+        271,
+        427,
+        289,
+        452
+      ],
+      "original_foreground_box": [
+        271,
+        427,
+        289,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "D",
+      "offset": 148,
+      "box": [
+        292,
+        427,
+        312,
+        452
+      ],
+      "original_foreground_box": [
+        292,
+        427,
+        312,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": ")",
+      "offset": 150,
+      "box": [
+        326,
+        427,
+        334,
+        458
+      ],
+      "original_foreground_box": [
+        326,
+        427,
+        334,
+        458
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "P",
+      "offset": 151,
+      "box": [
+        351,
+        427,
+        367,
+        452
+      ],
+      "original_foreground_box": [
+        351,
+        427,
+        366,
+        452
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "D",
+      "offset": 152,
+      "box": [
+        371,
+        427,
+        391,
+        452
+      ],
+      "original_foreground_box": [
+        371,
+        427,
+        391,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "F",
+      "offset": 153,
+      "box": [
+        396,
+        427,
+        409,
+        452
+      ],
+      "original_foreground_box": [
+        396,
+        427,
+        409,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "合",
+      "offset": 154,
+      "box": [
+        428,
+        425,
+        460,
+        457
+      ],
+      "original_foreground_box": [
+        428,
+        425,
+        460,
+        457
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "合",
+        "confidence": 92.241051,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "并",
+      "offset": 155,
+      "box": [
+        462,
+        424,
+        494,
+        456
+      ],
+      "original_foreground_box": [
+        462,
+        424,
+        494,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "并",
+        "confidence": 96.686516,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "分",
+      "offset": 156,
+      "box": [
+        495,
+        424,
+        527,
+        456
+      ],
+      "original_foreground_box": [
+        495,
+        424,
+        527,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "分",
+        "confidence": 96.98761,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "割",
+      "offset": 157,
+      "box": [
+        529,
+        424,
+        559,
+        456
+      ],
+      "original_foreground_box": [
+        529,
+        424,
+        559,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "割",
+        "confidence": 76.230209,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "水",
+      "offset": 158,
+      "box": [
+        562,
+        424,
+        593,
+        456
+      ],
+      "original_foreground_box": [
+        562,
+        424,
+        593,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "水",
+        "confidence": 96.533173,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "印",
+      "offset": 159,
+      "box": [
+        596,
+        424,
+        625,
+        456
+      ],
+      "original_foreground_box": [
+        596,
+        424,
+        625,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "印",
+        "confidence": 93.103592,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": ")",
+      "offset": 160,
+      "box": [
+        640,
+        427,
+        647,
+        457
+      ],
+      "original_foreground_box": [
+        639,
+        427,
+        647,
+        458
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": ")",
+        "confidence": 86.491455,
+        "primary_confidence": 92.158562,
+        "confirmation_confidence": 86.491455,
+        "primary_detected": ")",
+        "confirmation_detected": ")",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176
+        ]
+      }
+    },
+    {
+      "text": ";",
+      "offset": 161,
+      "box": [
+        658,
+        434,
+        662,
+        456
+      ],
+      "original_foreground_box": [
+        658,
+        434,
+        663,
+        457
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "印);文",
+        "mode": 13,
+        "confidence": 84.266808,
+        "primary_confidence": 84.266808,
+        "confirmation_confidence": 84.338242,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "印);文",
+        "confirmation_detected": "印);文",
+        "anchors": [
+          159,
+          162
+        ],
+        "recognition_threshold": 224,
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "文",
+      "offset": 162,
+      "box": [
+        679,
+        425,
+        710,
+        456
+      ],
+      "original_foreground_box": [
+        679,
+        424,
+        710,
+        456
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "文",
+        "confidence": 92.279396,
+        "primary_confidence": 92.279396,
+        "confirmation_confidence": 92.324089,
+        "primary_detected": "文",
+        "confirmation_detected": "文",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 13,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176
+        ]
+      }
+    },
+    {
+      "text": "档",
+      "offset": 163,
+      "box": [
+        712,
+        425,
+        743,
+        456
+      ],
+      "original_foreground_box": [
+        711,
+        425,
+        743,
+        456
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "档",
+        "confidence": 92.527092,
+        "primary_confidence": 92.527092,
+        "confirmation_confidence": 92.728943,
+        "primary_detected": "档",
+        "confirmation_detected": "档",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          164,
+          165,
+          166,
+          167,
+          168,
+          169,
+          170,
+          171,
+          172,
+          173,
+          174,
+          175,
+          176
+        ]
+      }
+    },
+    {
+      "text": "\\",
+      "offset": 164,
+      "box": [
+        744,
+        427,
+        758,
+        456
+      ],
+      "original_foreground_box": [
+        744,
+        427,
+        758,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "\\",
+        "confidence": 93.273804,
+        "method": "complete-independent-symbol-ink"
+      }
+    },
+    {
+      "text": "音",
+      "offset": 165,
+      "box": [
+        759,
+        424,
+        791,
+        456
+      ],
+      "original_foreground_box": [
+        759,
+        424,
+        791,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "音",
+        "confidence": 92.791718
+      }
+    },
+    {
+      "text": "视",
+      "offset": 166,
+      "box": [
+        792,
+        425,
+        824,
+        456
+      ],
+      "original_foreground_box": [
+        792,
+        425,
+        825,
+        456
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "视",
+        "confidence": 92.683441,
+        "primary_confidence": 92.819214,
+        "confirmation_confidence": 92.683441,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "method": "independent-dark-cjk-ink",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "频",
+      "offset": 167,
+      "box": [
+        825,
+        425,
+        857,
+        456
+      ],
+      "original_foreground_box": [
+        825,
+        425,
+        857,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "频",
+        "confidence": 91.732948,
+        "primary_confidence": 91.732948,
+        "confirmation_confidence": 91.848038,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "method": "independent-dark-cjk-ink",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "\\",
+      "offset": 168,
+      "box": [
+        858,
+        427,
+        872,
+        456
+      ],
+      "original_foreground_box": [
+        858,
+        427,
+        872,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "\\",
+        "confidence": 93.273804,
+        "method": "complete-independent-symbol-ink"
+      }
+    },
+    {
+      "text": "图",
+      "offset": 169,
+      "box": [
+        874,
+        426,
+        903,
+        456
+      ],
+      "original_foreground_box": [
+        874,
+        426,
+        903,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "图",
+        "confidence": 96.307922
+      }
+    },
+    {
+      "text": "片",
+      "offset": 170,
+      "box": [
+        907,
+        424,
+        938,
+        456
+      ],
+      "original_foreground_box": [
+        907,
+        424,
+        938,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "片",
+        "confidence": 92.843063
+      }
+    },
+    {
+      "text": "转",
+      "offset": 171,
+      "box": [
+        939,
+        424,
+        971,
+        456
+      ],
+      "original_foreground_box": [
+        939,
+        424,
+        971,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "转",
+        "confidence": 92.72271
+      }
+    },
+    {
+      "text": "换",
+      "offset": 172,
+      "box": [
+        973,
+        424,
+        1005,
+        456
+      ],
+      "original_foreground_box": [
+        973,
+        424,
+        1005,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "换",
+        "confidence": 92.659241
+      }
+    },
+    {
+      "text": "工",
+      "offset": 173,
+      "box": [
+        1006,
+        427,
+        1037,
+        454
+      ],
+      "original_foreground_box": [
+        1006,
+        427,
+        1037,
+        454
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.538719
+      }
+    },
+    {
+      "text": "具",
+      "offset": 174,
+      "box": [
+        1038,
+        426,
+        1071,
+        456
+      ],
+      "original_foreground_box": [
+        1038,
+        426,
+        1071,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "具",
+        "confidence": 65.095589
+      }
+    },
+    {
+      "text": "集",
+      "offset": 175,
+      "box": [
+        1072,
+        424,
+        1104,
+        456
+      ],
+      "original_foreground_box": [
+        1072,
+        424,
+        1104,
+        456
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "集",
+        "confidence": 93.1259
+      }
+    },
+    {
+      "text": ";",
+      "offset": 176,
+      "box": [
+        1119,
+        434,
+        1124,
+        457
+      ],
+      "original_foreground_box": [
+        1119,
+        434,
+        1124,
+        457
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "集;",
+        "confidence": 83.923813,
+        "context": "集;",
+        "anchor": "集",
+        "mode": 13,
+        "padding": 16
+      }
+    },
+    {
+      "text": "O",
+      "offset": 177,
+      "box": [
+        1140,
+        426,
+        1164,
+        452
+      ],
+      "original_foreground_box": [
+        1140,
+        426,
+        1164,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "C",
+      "offset": 178,
+      "box": [
+        1167,
+        426,
+        1186,
+        452
+      ],
+      "original_foreground_box": [
+        1167,
+        426,
+        1186,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "R",
+      "offset": 179,
+      "box": [
+        1191,
+        427,
+        1209,
+        452
+      ],
+      "original_foreground_box": [
+        1191,
+        427,
+        1209,
+        452
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": null
+    },
+    {
+      "text": "工",
+      "offset": 181,
+      "box": [
+        57,
+        514,
+        88,
+        541
+      ],
+      "original_foreground_box": [
+        57,
+        514,
+        88,
+        541
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.485237,
+        "primary_confidence": 92.538719,
+        "confirmation_confidence": 92.485237,
+        "primary_detected": "工",
+        "confirmation_detected": "工",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "具",
+      "offset": 182,
+      "box": [
+        90,
+        513,
+        122,
+        543
+      ],
+      "original_foreground_box": [
+        90,
+        513,
+        122,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "工具集",
+        "mode": 7,
+        "confidence": 91.299263,
+        "primary_confidence": 91.299263,
+        "confirmation_confidence": 92.179764,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "工具集",
+        "confirmation_detected": "工具集",
+        "anchors": [
+          181,
+          183
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "集",
+      "offset": 183,
+      "box": [
+        123,
+        512,
+        155,
+        543
+      ],
+      "original_foreground_box": [
+        123,
+        511,
+        155,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "集",
+        "confidence": 92.156059,
+        "primary_confidence": 93.028999,
+        "confirmation_confidence": 92.156059,
+        "primary_detected": "集",
+        "confirmation_detected": "集",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "；",
+      "offset": 184,
+      "box": [
+        170,
+        521,
+        174,
+        543
+      ],
+      "original_foreground_box": [
+        170,
+        521,
+        175,
+        544
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "集；屏",
+        "mode": 13,
+        "confidence": 88.984306,
+        "primary_confidence": 89.707588,
+        "confirmation_confidence": 88.984306,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "集;屏",
+        "confirmation_detected": "集;屏",
+        "anchors": [
+          183,
+          185
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "屏",
+      "offset": 185,
+      "box": [
+        187,
+        513,
+        219,
+        543
+      ],
+      "original_foreground_box": [
+        186,
+        513,
+        219,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "屏",
+        "confidence": 89.424377,
+        "primary_confidence": 89.424377,
+        "confirmation_confidence": 92.566963,
+        "primary_detected": "屏",
+        "confirmation_detected": "屏",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "幕",
+      "offset": 186,
+      "box": [
+        220,
+        512,
+        252,
+        543
+      ],
+      "original_foreground_box": [
+        220,
+        511,
+        252,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "屏幕录",
+        "mode": 7,
+        "confidence": 89.534866,
+        "primary_confidence": 90.817734,
+        "confirmation_confidence": 89.534866,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "屏幕录",
+        "confirmation_detected": "屏幕录",
+        "anchors": [
+          185,
+          187
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "录",
+      "offset": 187,
+      "box": [
+        254,
+        513,
+        285,
+        543
+      ],
+      "original_foreground_box": [
+        253,
+        513,
+        285,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "录",
+        "confidence": 91.560127,
+        "primary_confidence": 91.560127,
+        "confirmation_confidence": 92.095879,
+        "primary_detected": "录",
+        "confirmation_detected": "录",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "制",
+      "offset": 188,
+      "box": [
+        287,
+        512,
+        317,
+        543
+      ],
+      "original_foreground_box": [
+        287,
+        512,
+        317,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "制",
+        "confidence": 92.451607,
+        "primary_confidence": 92.451607,
+        "confirmation_confidence": 92.577194,
+        "primary_detected": "制",
+        "confirmation_detected": "制",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "工",
+      "offset": 189,
+      "box": [
+        321,
+        514,
+        352,
+        541
+      ],
+      "original_foreground_box": [
+        320,
+        514,
+        352,
+        541
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 91.701797,
+        "primary_confidence": 92.821045,
+        "confirmation_confidence": 91.701797,
+        "primary_detected": "工",
+        "confirmation_detected": "工",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "具",
+      "offset": 190,
+      "box": [
+        353,
+        513,
+        385,
+        543
+      ],
+      "original_foreground_box": [
+        353,
+        513,
+        385,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "工具集",
+        "mode": 7,
+        "confidence": 92.364357,
+        "primary_confidence": 92.364357,
+        "confirmation_confidence": 92.514999,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "工具集",
+        "confirmation_detected": "工具集",
+        "anchors": [
+          189,
+          191
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "集",
+      "offset": 191,
+      "box": [
+        387,
+        512,
+        418,
+        543
+      ],
+      "original_foreground_box": [
+        387,
+        511,
+        418,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "集",
+        "confidence": 91.614136,
+        "primary_confidence": 93.091255,
+        "confirmation_confidence": 91.614136,
+        "primary_detected": "集",
+        "confirmation_detected": "集",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "；",
+      "offset": 192,
+      "box": [
+        433,
+        521,
+        438,
+        543
+      ],
+      "original_foreground_box": [
+        433,
+        521,
+        438,
+        544
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "集；图",
+        "mode": 13,
+        "confidence": 84.959511,
+        "primary_confidence": 84.959511,
+        "confirmation_confidence": 85.596169,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "集;图",
+        "confirmation_detected": "集;图",
+        "anchors": [
+          191,
+          193
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "图",
+      "offset": 193,
+      "box": [
+        452,
+        513,
+        480,
+        543
+      ],
+      "original_foreground_box": [
+        452,
+        513,
+        480,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "图",
+        "confidence": 96.482613,
+        "primary_confidence": 96.482613,
+        "confirmation_confidence": 96.567665,
+        "primary_detected": "图",
+        "confirmation_detected": "图",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "片",
+      "offset": 194,
+      "box": [
+        485,
+        512,
+        515,
+        543
+      ],
+      "original_foreground_box": [
+        484,
+        511,
+        515,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "图片处理",
+        "mode": 7,
+        "confidence": 90.747238,
+        "primary_confidence": 92.075157,
+        "confirmation_confidence": 90.747238,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "图片处理",
+        "confirmation_detected": "图片处理",
+        "anchors": [
+          193,
+          196
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "处",
+      "offset": 195,
+      "box": [
+        517,
+        512,
+        548,
+        543
+      ],
+      "original_foreground_box": [
+        516,
+        512,
+        549,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "图片处理",
+        "mode": 7,
+        "confidence": 90.747238,
+        "primary_confidence": 92.075157,
+        "confirmation_confidence": 90.747238,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "图片处理",
+        "confirmation_detected": "图片处理",
+        "anchors": [
+          193,
+          196
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "理",
+      "offset": 196,
+      "box": [
+        550,
+        513,
+        582,
+        542
+      ],
+      "original_foreground_box": [
+        550,
+        513,
+        582,
+        542
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "理",
+        "confidence": 92.13298,
+        "primary_confidence": 92.13298,
+        "confirmation_confidence": 92.68277,
+        "primary_detected": "理",
+        "confirmation_detected": "理",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "工",
+      "offset": 197,
+      "box": [
+        584,
+        514,
+        615,
+        541
+      ],
+      "original_foreground_box": [
+        583,
+        514,
+        615,
+        541
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 91.701797,
+        "primary_confidence": 92.821045,
+        "confirmation_confidence": 91.701797,
+        "primary_detected": "工",
+        "confirmation_detected": "工",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "具",
+      "offset": 198,
+      "box": [
+        617,
+        513,
+        649,
+        543
+      ],
+      "original_foreground_box": [
+        616,
+        513,
+        649,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "工具集",
+        "mode": 7,
+        "confidence": 91.356178,
+        "primary_confidence": 91.356178,
+        "confirmation_confidence": 91.971542,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "工具集",
+        "confirmation_detected": "工具集",
+        "anchors": [
+          197,
+          199
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "集",
+      "offset": 199,
+      "box": [
+        650,
+        512,
+        682,
+        543
+      ],
+      "original_foreground_box": [
+        650,
+        511,
+        682,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "集",
+        "confidence": 92.156059,
+        "primary_confidence": 93.028999,
+        "confirmation_confidence": 92.156059,
+        "primary_detected": "集",
+        "confirmation_detected": "集",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "；",
+      "offset": 200,
+      "box": [
+        696,
+        521,
+        701,
+        543
+      ],
+      "original_foreground_box": [
+        696,
+        521,
+        701,
+        544
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "context": "集；文",
+        "mode": 13,
+        "confidence": 87.267174,
+        "primary_confidence": 87.267174,
+        "confirmation_confidence": 89.140884,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "集;文",
+        "confirmation_detected": "集;文",
+        "anchors": [
+          199,
+          201
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "文",
+      "offset": 201,
+      "box": [
+        714,
+        512,
+        745,
+        543
+      ],
+      "original_foreground_box": [
+        714,
+        511,
+        745,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "文",
+        "confidence": 92.279396,
+        "primary_confidence": 92.279396,
+        "confirmation_confidence": 92.324089,
+        "primary_detected": "文",
+        "confirmation_detected": "文",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 13,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "件",
+      "offset": 202,
+      "box": [
+        747,
+        512,
+        779,
+        543
+      ],
+      "original_foreground_box": [
+        747,
+        511,
+        779,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "件",
+        "confidence": 91.912918,
+        "primary_confidence": 92.240479,
+        "confirmation_confidence": 91.912918,
+        "primary_detected": "件",
+        "confirmation_detected": "件",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "处",
+      "offset": 203,
+      "box": [
+        780,
+        512,
+        812,
+        543
+      ],
+      "original_foreground_box": [
+        780,
+        512,
+        812,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "件处理",
+        "mode": 7,
+        "confidence": 92.518257,
+        "primary_confidence": 92.518257,
+        "confirmation_confidence": 92.643608,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "件处理",
+        "confirmation_detected": "件处理",
+        "anchors": [
+          202,
+          204
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "理",
+      "offset": 204,
+      "box": [
+        813,
+        513,
+        845,
+        542
+      ],
+      "original_foreground_box": [
+        813,
+        513,
+        845,
+        542
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "理",
+        "confidence": 92.13298,
+        "primary_confidence": 92.13298,
+        "confirmation_confidence": 92.68277,
+        "primary_detected": "理",
+        "confirmation_detected": "理",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "工",
+      "offset": 205,
+      "box": [
+        847,
+        514,
+        878,
+        541
+      ],
+      "original_foreground_box": [
+        847,
+        514,
+        878,
+        541
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.485237,
+        "primary_confidence": 92.538719,
+        "confirmation_confidence": 92.485237,
+        "primary_detected": "工",
+        "confirmation_detected": "工",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "具",
+      "offset": 206,
+      "box": [
+        880,
+        513,
+        912,
+        543
+      ],
+      "original_foreground_box": [
+        880,
+        513,
+        912,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "工具集",
+        "mode": 7,
+        "confidence": 91.299263,
+        "primary_confidence": 91.299263,
+        "confirmation_confidence": 92.179764,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "工具集",
+        "confirmation_detected": "工具集",
+        "anchors": [
+          205,
+          207
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "集",
+      "offset": 207,
+      "box": [
+        913,
+        512,
+        945,
+        543
+      ],
+      "original_foreground_box": [
+        913,
+        511,
+        945,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "集",
+        "confidence": 92.156059,
+        "primary_confidence": 93.028999,
+        "confirmation_confidence": 92.156059,
+        "primary_detected": "集",
+        "confirmation_detected": "集",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "等",
+      "offset": 208,
+      "box": [
+        947,
+        511,
+        979,
+        543
+      ],
+      "original_foreground_box": [
+        947,
+        511,
+        979,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "集等。所",
+        "mode": 7,
+        "confidence": 92.633041,
+        "primary_confidence": 92.728485,
+        "confirmation_confidence": 92.633041,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "集等。所",
+        "confirmation_detected": "集等。所",
+        "anchors": [
+          207,
+          210
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "。",
+      "offset": 209,
+      "box": [
+        982,
+        535,
+        990,
+        543
+      ],
+      "original_foreground_box": [
+        982,
+        535,
+        990,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "集等。所",
+        "mode": 7,
+        "confidence": 92.633041,
+        "primary_confidence": 92.728485,
+        "confirmation_confidence": 92.633041,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "集等。所",
+        "confirmation_detected": "集等。所",
+        "anchors": [
+          207,
+          210
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "所",
+      "offset": 210,
+      "box": [
+        1010,
+        513,
+        1042,
+        543
+      ],
+      "original_foreground_box": [
+        1010,
+        513,
+        1042,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "所",
+        "confidence": 96.46817,
+        "primary_confidence": 96.46817,
+        "confirmation_confidence": 96.661186,
+        "primary_detected": "所",
+        "confirmation_detected": "所",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "有",
+      "offset": 211,
+      "box": [
+        1043,
+        512,
+        1075,
+        543
+      ],
+      "original_foreground_box": [
+        1043,
+        511,
+        1075,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "有",
+        "confidence": 95.685059,
+        "primary_confidence": 95.685059,
+        "confirmation_confidence": 96.138031,
+        "primary_detected": "有",
+        "confirmation_detected": "有",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          212,
+          213,
+          214,
+          215
+        ]
+      }
+    },
+    {
+      "text": "的",
+      "offset": 212,
+      "box": [
+        1078,
+        512,
+        1107,
+        543
+      ],
+      "original_foreground_box": [
+        1078,
+        511,
+        1108,
+        543
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "的",
+        "confidence": 96.985985,
+        "primary_confidence": 96.985985,
+        "confirmation_confidence": 96.991806,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "method": "complete-independent-line-ink-groups",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "套",
+      "offset": 213,
+      "box": [
+        1110,
+        511,
+        1142,
+        543
+      ],
+      "original_foreground_box": [
+        1110,
+        511,
+        1142,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "套",
+        "confidence": 91.460602,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "装",
+      "offset": 214,
+      "box": [
+        1143,
+        511,
+        1175,
+        543
+      ],
+      "original_foreground_box": [
+        1143,
+        511,
+        1175,
+        543
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "装",
+        "confidence": 91.920967,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "工",
+      "offset": 215,
+      "box": [
+        1177,
+        514,
+        1208,
+        541
+      ],
+      "original_foreground_box": [
+        1177,
+        514,
+        1208,
+        541
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.538719,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "具",
+      "offset": 217,
+      "box": [
+        56,
+        600,
+        89,
+        630
+      ],
+      "original_foreground_box": [
+        56,
+        600,
+        89,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "具",
+        "confidence": 64.075005,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "不",
+      "offset": 218,
+      "box": [
+        90,
+        601,
+        122,
+        631
+      ],
+      "original_foreground_box": [
+        90,
+        601,
+        122,
+        630
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "不",
+        "confidence": 96.66732,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "需",
+      "offset": 219,
+      "box": [
+        123,
+        600,
+        155,
+        630
+      ],
+      "original_foreground_box": [
+        123,
+        600,
+        155,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "需",
+        "confidence": 93.060516,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "要",
+      "offset": 220,
+      "box": [
+        156,
+        599,
+        189,
+        630
+      ],
+      "original_foreground_box": [
+        156,
+        600,
+        189,
+        630
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "要",
+        "confidence": 96.129845,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "安",
+      "offset": 221,
+      "box": [
+        190,
+        598,
+        222,
+        630
+      ],
+      "original_foreground_box": [
+        190,
+        598,
+        222,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "安",
+        "confidence": 93.137833,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "装",
+      "offset": 222,
+      "box": [
+        223,
+        598,
+        255,
+        630
+      ],
+      "original_foreground_box": [
+        223,
+        598,
+        255,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "装",
+        "confidence": 92.318062,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "，",
+      "offset": 223,
+      "box": [
+        270,
+        622,
+        274,
+        631
+      ],
+      "original_foreground_box": [
+        270,
+        622,
+        274,
+        631
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "装，",
+        "confidence": 80.31427,
+        "context": "装,",
+        "anchor": "装",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "直",
+      "offset": 224,
+      "box": [
+        283,
+        598,
+        315,
+        629
+      ],
+      "original_foreground_box": [
+        283,
+        598,
+        315,
+        629
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "直",
+        "confidence": 92.953865,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "接",
+      "offset": 225,
+      "box": [
+        317,
+        598,
+        349,
+        630
+      ],
+      "original_foreground_box": [
+        317,
+        598,
+        349,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "接",
+        "confidence": 92.585022,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "可",
+      "offset": 226,
+      "box": [
+        350,
+        601,
+        382,
+        630
+      ],
+      "original_foreground_box": [
+        350,
+        601,
+        382,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "可",
+        "confidence": 96.723824,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "以",
+      "offset": 227,
+      "box": [
+        384,
+        599,
+        415,
+        630
+      ],
+      "original_foreground_box": [
+        384,
+        599,
+        415,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "以",
+        "confidence": 96.737411,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "绿",
+      "offset": 228,
+      "box": [
+        417,
+        598,
+        449,
+        630
+      ],
+      "original_foreground_box": [
+        417,
+        598,
+        449,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "绿",
+        "confidence": 92.724434,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "色",
+      "offset": 229,
+      "box": [
+        450,
+        598,
+        482,
+        629
+      ],
+      "original_foreground_box": [
+        450,
+        598,
+        482,
+        629
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "色",
+        "confidence": 92.27536,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "加",
+      "offset": 230,
+      "box": [
+        483,
+        598,
+        514,
+        630
+      ],
+      "original_foreground_box": [
+        483,
+        598,
+        514,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "加",
+        "confidence": 95.286316,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "载",
+      "offset": 231,
+      "box": [
+        517,
+        598,
+        549,
+        630
+      ],
+      "original_foreground_box": [
+        517,
+        598,
+        549,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "载",
+        "confidence": 91.14537,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "启",
+      "offset": 232,
+      "box": [
+        550,
+        598,
+        580,
+        630
+      ],
+      "original_foreground_box": [
+        550,
+        598,
+        580,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "启",
+        "confidence": 91.965149,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "动",
+      "offset": 233,
+      "box": [
+        583,
+        598,
+        614,
+        630
+      ],
+      "original_foreground_box": [
+        583,
+        598,
+        614,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "动",
+        "confidence": 92.855553,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "，",
+      "offset": 234,
+      "box": [
+        630,
+        622,
+        634,
+        631
+      ],
+      "original_foreground_box": [
+        630,
+        622,
+        634,
+        631
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "动，",
+        "confidence": 86.784195,
+        "context": "动,",
+        "anchor": "动",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "省",
+      "offset": 235,
+      "box": [
+        643,
+        598,
+        675,
+        630
+      ],
+      "original_foreground_box": [
+        643,
+        598,
+        675,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "省",
+        "confidence": 96.837456,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "去",
+      "offset": 236,
+      "box": [
+        677,
+        598,
+        709,
+        630
+      ],
+      "original_foreground_box": [
+        677,
+        598,
+        709,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "去",
+        "confidence": 96.974251,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "了",
+      "offset": 237,
+      "box": [
+        711,
+        601,
+        740,
+        630
+      ],
+      "original_foreground_box": [
+        711,
+        601,
+        740,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "了",
+        "confidence": 96.595917,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "用",
+      "offset": 238,
+      "box": [
+        743,
+        600,
+        773,
+        630
+      ],
+      "original_foreground_box": [
+        743,
+        600,
+        773,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "用",
+        "confidence": 96.626709,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "户",
+      "offset": 239,
+      "box": [
+        776,
+        598,
+        806,
+        630
+      ],
+      "original_foreground_box": [
+        776,
+        598,
+        806,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "户",
+        "confidence": 91.671204,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "为",
+      "offset": 240,
+      "box": [
+        811,
+        598,
+        840,
+        630
+      ],
+      "original_foreground_box": [
+        811,
+        598,
+        840,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "为",
+        "confidence": 95.448364,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "安",
+      "offset": 241,
+      "box": [
+        843,
+        598,
+        875,
+        630
+      ],
+      "original_foreground_box": [
+        843,
+        598,
+        875,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "安",
+        "confidence": 93.137833,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "装",
+      "offset": 242,
+      "box": [
+        877,
+        598,
+        909,
+        630
+      ],
+      "original_foreground_box": [
+        877,
+        598,
+        909,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "装",
+        "confidence": 91.083649,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "各",
+      "offset": 243,
+      "box": [
+        910,
+        598,
+        942,
+        630
+      ],
+      "original_foreground_box": [
+        910,
+        598,
+        942,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "各",
+        "confidence": 96.464378,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "种",
+      "offset": 244,
+      "box": [
+        943,
+        598,
+        974,
+        630
+      ],
+      "original_foreground_box": [
+        943,
+        598,
+        974,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "种",
+        "confidence": 96.14032,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "办",
+      "offset": 245,
+      "box": [
+        977,
+        598,
+        1009,
+        630
+      ],
+      "original_foreground_box": [
+        977,
+        598,
+        1009,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "办",
+        "confidence": 96.79174,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "公",
+      "offset": 246,
+      "box": [
+        1010,
+        599,
+        1042,
+        630
+      ],
+      "original_foreground_box": [
+        1010,
+        599,
+        1042,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "公",
+        "confidence": 92.818474,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "软",
+      "offset": 247,
+      "box": [
+        1043,
+        598,
+        1075,
+        630
+      ],
+      "original_foreground_box": [
+        1043,
+        598,
+        1075,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "软",
+        "confidence": 93.052818,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "件",
+      "offset": 248,
+      "box": [
+        1076,
+        598,
+        1109,
+        630
+      ],
+      "original_foreground_box": [
+        1077,
+        598,
+        1109,
+        630
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "件",
+        "confidence": 91.863007,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "而",
+      "offset": 249,
+      "box": [
+        1110,
+        600,
+        1142,
+        630
+      ],
+      "original_foreground_box": [
+        1110,
+        600,
+        1142,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "而",
+        "confidence": 96.076508,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "寻",
+      "offset": 250,
+      "box": [
+        1143,
+        600,
+        1175,
+        630
+      ],
+      "original_foreground_box": [
+        1143,
+        600,
+        1175,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "寻",
+        "confidence": 85.900414,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "找",
+      "offset": 251,
+      "box": [
+        1177,
+        598,
+        1209,
+        630
+      ],
+      "original_foreground_box": [
+        1177,
+        598,
+        1209,
+        630
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "找",
+        "confidence": 91.189362,
+        "fragment_scope": "measured-word"
+      }
+    },
+    {
+      "text": "工",
+      "offset": 253,
+      "box": [
+        57,
+        687,
+        88,
+        714
+      ],
+      "original_foreground_box": [
+        57,
+        687,
+        88,
+        714
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "工",
+        "confidence": 92.485237,
+        "primary_confidence": 92.538719,
+        "confirmation_confidence": 92.485237,
+        "primary_detected": "工",
+        "confirmation_detected": "工",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          260,
+          261,
+          262,
+          263,
+          264
+        ]
+      }
+    },
+    {
+      "text": "具",
+      "offset": 254,
+      "box": [
+        90,
+        686,
+        122,
+        716
+      ],
+      "original_foreground_box": [
+        90,
+        686,
+        122,
+        716
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "工具、安",
+        "mode": 7,
+        "confidence": 92.457458,
+        "primary_confidence": 92.457458,
+        "confirmation_confidence": 92.657608,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "工具、安",
+        "confirmation_detected": "工具、安",
+        "anchors": [
+          253,
+          256
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "、",
+      "offset": 255,
+      "box": [
+        125,
+        709,
+        132,
+        716
+      ],
+      "original_foreground_box": [
+        125,
+        709,
+        132,
+        716
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "context": "工具、安",
+        "mode": 7,
+        "confidence": 92.457458,
+        "primary_confidence": 92.457458,
+        "confirmation_confidence": 92.657608,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "primary_detected": "工具、安",
+        "confirmation_detected": "工具、安",
+        "anchors": [
+          253,
+          256
+        ],
+        "method": "complete-two-sided-cjk-context",
+        "threshold": 64
+      }
+    },
+    {
+      "text": "安",
+      "offset": 256,
+      "box": [
+        157,
+        685,
+        189,
+        716
+      ],
+      "original_foreground_box": [
+        157,
+        684,
+        189,
+        716
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "安",
+        "confidence": 93.165848,
+        "primary_confidence": 93.165848,
+        "confirmation_confidence": 93.207817,
+        "primary_detected": "安",
+        "confirmation_detected": "安",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          260,
+          261,
+          262,
+          263,
+          264
+        ]
+      }
+    },
+    {
+      "text": "装",
+      "offset": 257,
+      "box": [
+        191,
+        684,
+        222,
+        716
+      ],
+      "original_foreground_box": [
+        190,
+        684,
+        222,
+        716
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "装",
+        "confidence": 90.103607,
+        "primary_confidence": 90.103607,
+        "confirmation_confidence": 90.893898,
+        "primary_detected": "装",
+        "confirmation_detected": "装",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "complete-independent-measured-line-gap",
+        "threshold": 64,
+        "anchors": [
+          260,
+          261,
+          262,
+          263,
+          264
+        ]
+      }
+    },
+    {
+      "text": "及",
+      "offset": 258,
+      "box": [
+        224,
+        687,
+        255,
+        716
+      ],
+      "original_foreground_box": [
+        223,
+        687,
+        255,
+        716
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "groups": [
+          0,
+          1
+        ],
+        "confidence": 96.456818,
+        "primary_confidence": 96.51329,
+        "confirmation_confidence": 96.456818,
+        "primary_detected": "及",
+        "confirmation_detected": "及",
+        "recognition_languages": "chi_tra",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "unique-dual-model-complete-gap-partition",
+        "primary_model": "tessdata_fast 4.1.0",
+        "anchors": [
+          257,
+          260
+        ],
+        "threshold": 64
+      }
+    },
+    {
+      "text": "卸",
+      "offset": 259,
+      "box": [
+        257,
+        684,
+        287,
+        716
+      ],
+      "original_foreground_box": [
+        257,
+        684,
+        287,
+        716
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "groups": [
+          1,
+          3
+        ],
+        "confidence": 91.646103,
+        "primary_confidence": 91.782196,
+        "confirmation_confidence": 91.646103,
+        "primary_detected": "卸",
+        "confirmation_detected": "卸",
+        "recognition_languages": "chi_tra",
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "mode": 10,
+        "method": "unique-dual-model-complete-gap-partition",
+        "primary_model": "tessdata_fast 4.1.0",
+        "anchors": [
+          257,
+          260
+        ],
+        "threshold": 64
+      }
+    },
+    {
+      "text": "载",
+      "offset": 260,
+      "box": [
+        290,
+        684,
+        322,
+        716
+      ],
+      "original_foreground_box": [
+        290,
+        684,
+        322,
+        716
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "载",
+        "confidence": 89.898499,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "的",
+      "offset": 261,
+      "box": [
+        324,
+        684,
+        354,
+        716
+      ],
+      "original_foreground_box": [
+        324,
+        685,
+        354,
+        716
+      ],
+      "max_edge_error": 1,
+      "passed": true,
+      "proof": {
+        "detected": "的",
+        "confidence": 96.99144,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "麻",
+      "offset": 262,
+      "box": [
+        357,
+        684,
+        389,
+        716
+      ],
+      "original_foreground_box": [
+        357,
+        684,
+        389,
+        716
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "麻",
+        "confidence": 64.743347,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "烦",
+      "offset": 263,
+      "box": [
+        390,
+        685,
+        422,
+        717
+      ],
+      "original_foreground_box": [
+        390,
+        685,
+        422,
+        717
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "烦",
+        "confidence": 70.983589,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    },
+    {
+      "text": "。",
+      "offset": 264,
+      "box": [
+        425,
+        708,
+        433,
+        716
+      ],
+      "original_foreground_box": [
+        425,
+        708,
+        433,
+        716
+      ],
+      "max_edge_error": 0,
+      "passed": true,
+      "proof": {
+        "detected": "烦。",
+        "confidence": 89.522163,
+        "context": "烦。",
+        "anchor": "烦",
+        "mode": 7,
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      }
+    }
+  ],
+  "module_paths": [
+    {
+      "module": "officertools.engine.slideshow_rules",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_rules.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_effects",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_effects.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_timing",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_timing.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_random",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_random.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_uneven",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_uneven.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_stretch",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_stretch.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_polygon",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_polygon.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_rounded",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_rounded.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_region",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_region.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_rotation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_rotation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_pivot",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_pivot.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_curl",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_curl.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.slideshow_pixelate",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/slideshow_pixelate.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_alignment",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_alignment.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_orientation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_orientation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_layout",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_layout.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.image_frames",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/image_frames.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.photo_match",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/photo_match.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.crops",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/crops.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.ink",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/ink.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.confirmation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/confirmation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.symbols",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/symbols.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.latin",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/latin.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.latin_words",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/latin_words.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_path_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_path_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_refine",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/cjk_refine.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_edges",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/cjk_edges.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.measured",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/measured.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_anchored",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/ocr_geometry/cjk_anchored.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_shading",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_shading.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_fonts",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_fonts.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_font_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_font_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_text_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_text_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_vertical",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_vertical.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_layout",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_layout.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_office",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_office.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_layers",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_layers.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_mesh",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_mesh.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_mesh_decode",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_mesh_decode.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_radial",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_radial.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_groups",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_groups.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_masks",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_masks.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_mask_transfer",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_mask_transfer.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_group_composite",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_group_composite.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_blend",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_blend.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf_backdrop",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf_backdrop.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_enhanced",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_enhanced.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_enhanced_frames",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_enhanced_frames.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_supplemental",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_supplemental.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_display",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_display.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.dicom_pixels",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/dicom_pixels.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_rotation",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_rotation.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_bilevel",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_bilevel.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_shear",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_shear.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_preprocess",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_preprocess.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_geometry",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_geometry.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_pdf_images",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_pdf_images.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.scan_encoding",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/scan_encoding.py",
+      "loader": "PyiFrozenLoader"
+    },
+    {
+      "module": "officertools.engine.pdf.scan",
+      "file": "/Users/bytedance/Library/Caches/officertools-alignment-20261215/frozen-output/OfficeBoxComponentCheck/_internal/officertools/engine/pdf/scan.py",
+      "loader": "PyiFrozenLoader"
+    }
+  ],
+  "frozen": true,
+  "original_250_boxes_unchanged": true,
+  "baseline_placed": 250
+}

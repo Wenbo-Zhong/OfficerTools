@@ -1,0 +1,19 @@
+{
+  "tests": 592,
+  "verified": 592,
+  "unresolved_tests": 0,
+  "single_full_run": true,
+  "full_run_comparison_environment": true,
+  "full_report": "source-xml-new-counts.json",
+  "full_seconds": 1429.3936813748442,
+  "adopted_configuration_rechecks": 11,
+  "adoption_report": "adopted-build-checks.json",
+  "source_snapshot": "validation-inputs.json",
+  "previous_source_snapshot": "validation-inputs-pre-adoption.json",
+  "initial_report": "full-regression-counts.json",
+  "repair_report": "source-component-recheck.json",
+  "scope": "592 passed in one full source run using the isolated verified 6.2.1 wheel. After adopting that same wheel, the 11 existing build checks passed; only the dependency source pin and source lock changed, plus requirements. This is not a second 592-item full source run on the adopted configuration.",
+  "errors": 0,
+  "failures": 0,
+  "skipped": []
+}

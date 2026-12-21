@@ -1,0 +1,22 @@
+{
+  "comparison_files": 1069,
+  "adopted_files": 1069,
+  "same": 1068,
+  "added": [],
+  "removed": [],
+  "changed": [
+    "_internal/base_library.zip"
+  ],
+  "scope": "Static byte comparison of both complete verification-component directories; does not replace runtime tests.",
+  "archives": [
+    {
+      "file": "_internal/base_library.zip",
+      "old_members": 154,
+      "new_members": 154,
+      "added": [],
+      "removed": [],
+      "changed_bytes": [],
+      "changed_timestamps": 0
+    }
+  ]
+}

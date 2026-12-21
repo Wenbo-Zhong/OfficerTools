@@ -22,6 +22,18 @@
     "8071_093.3B.txt": {
       "path": "testing/8071_093.3B.txt",
       "sha256": "29f290e47012a809f5139c796493b3c693e44e009dd8fb3dafe15420e8b4c7d5"
+    },
+    "8087_054.3B.tif": {
+      "path": "testing/8087_054.3B.tif",
+      "sha256": "dab6db0f4c32296f313c7f1e7e139b13d7c69be65c64d6016f85ea67ebca9102"
+    },
+    "8087_054.3B.txt": {
+      "path": "testing/8087_054.3B.txt",
+      "sha256": "9965c66f974f85c25e51041b47aceed287dd2302abd64d7e969af674dca83edb"
+    },
+    "eurotext.tif": {
+      "path": "testing/eurotext.tif",
+      "sha256": "7b9bd14aba7d5e30df686fbb6f71782a97f48f81b32dc201a1b75afe6de747d6"
     }
   },
   "scope": "Official transcript is controlled input for measured positioning, not Qwen inference accuracy. Joined fo ink remains without independent character boxes."

@@ -1,0 +1,429 @@
+{
+  "executable_sha256": "4684daf7cc55e74101986f87cc588d757d8f37b8f938576708c1371a669ea970",
+  "modules": 60,
+  "matched": 60,
+  "mismatches": [],
+  "scope": "All code fields/constants including nested functions; relocation filename alone excluded.",
+  "results": [
+    {
+      "module": "officertools.engine.slideshow_rules",
+      "source_sha256": "212cb28b919cc7a90bd27c04a032ec674870bc362b680819718b0fe55014e286",
+      "compiled_source_sha256": "c84d760bed0821cd0d0815c8720e66ee883fd57e37d3ffd164b4852e54927e0e",
+      "packaged_code_sha256": "c84d760bed0821cd0d0815c8720e66ee883fd57e37d3ffd164b4852e54927e0e",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_effects",
+      "source_sha256": "de88f5f815ed743e5a1438aa1b1aaa7ba2dcbd9f3b506aa42e8c9a0470fa4e2f",
+      "compiled_source_sha256": "4936dcb724fefc037a4815e6514a95218e4bc9d7ba3751ab3a78e4a21a7d2f58",
+      "packaged_code_sha256": "4936dcb724fefc037a4815e6514a95218e4bc9d7ba3751ab3a78e4a21a7d2f58",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_timing",
+      "source_sha256": "f6aaf25b27446f4a94c49b8450b1cb1e8db6f604b4acff2f59f3de484d496d0e",
+      "compiled_source_sha256": "edb98192301df55ae69bc3066091b457df3b8b719d8d0363707bce93cff59200",
+      "packaged_code_sha256": "edb98192301df55ae69bc3066091b457df3b8b719d8d0363707bce93cff59200",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_random",
+      "source_sha256": "cdc9efa9733e668326bcf74a63dfa2e666417aa0baf3bcec35a8bfe34c84b51e",
+      "compiled_source_sha256": "adc893e4fcba6190777b9ae9bbac4edd8ae7218196c74b12d4755620e1f81c94",
+      "packaged_code_sha256": "adc893e4fcba6190777b9ae9bbac4edd8ae7218196c74b12d4755620e1f81c94",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_uneven",
+      "source_sha256": "3da23fdc95a759084f6be57b48ceb7e1607e0a1d60034abd5a2c14b77975ceb2",
+      "compiled_source_sha256": "b576211f0c2295e97fe49fe195241b093fb75160413790f7867223dfa888da2d",
+      "packaged_code_sha256": "b576211f0c2295e97fe49fe195241b093fb75160413790f7867223dfa888da2d",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_stretch",
+      "source_sha256": "f81e102b040414e0a4c678f736d172fbb3cf7462f4c898ef84e439d9da0a2922",
+      "compiled_source_sha256": "83f0de7a62bdff92c819cdc371c540d5b8809f1ef7bb86e16cb0eb23eea195d3",
+      "packaged_code_sha256": "83f0de7a62bdff92c819cdc371c540d5b8809f1ef7bb86e16cb0eb23eea195d3",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_polygon",
+      "source_sha256": "3b1981f0f65e95dfff550af9a5499bf1506d866ce74a9d018c49d29d73c8aac3",
+      "compiled_source_sha256": "06fb4db34613597fd370636974b36bf49b82bd8d4148687d84896b3aa4784944",
+      "packaged_code_sha256": "06fb4db34613597fd370636974b36bf49b82bd8d4148687d84896b3aa4784944",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_rounded",
+      "source_sha256": "f8ac5061ae179cd88b39672a3928b2ab78a2eb72294c8bd75026748221426cc9",
+      "compiled_source_sha256": "0976994b013fc01df32bc3aa9e439f026b52113a1ec8f9253fd390d37a622651",
+      "packaged_code_sha256": "0976994b013fc01df32bc3aa9e439f026b52113a1ec8f9253fd390d37a622651",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_region",
+      "source_sha256": "ec961e4067acd5bccc33731c94527d20ca669155eda9df5c8af35f366f077fff",
+      "compiled_source_sha256": "4032a070ff17780d46087b68daffa461adaa0e18de0bddcac6e3e1511a61326f",
+      "packaged_code_sha256": "4032a070ff17780d46087b68daffa461adaa0e18de0bddcac6e3e1511a61326f",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_rotation",
+      "source_sha256": "841e35ef0e3864a0f2b8669bef235e3fa80e0887229e2498b12321afa2d11c0b",
+      "compiled_source_sha256": "32e0ed5bb82986c17266cba4031ca2a05aecbb60d9986f419481da2cd56630b6",
+      "packaged_code_sha256": "32e0ed5bb82986c17266cba4031ca2a05aecbb60d9986f419481da2cd56630b6",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_pivot",
+      "source_sha256": "62f466aad3beb46183cd982d4b0d76d56671c19a66cb9c251d10dfb2c716a45b",
+      "compiled_source_sha256": "679438235a2fa2888705096fd8362f1ad38dcbf4dabb0c9e23470f1de95ae91d",
+      "packaged_code_sha256": "679438235a2fa2888705096fd8362f1ad38dcbf4dabb0c9e23470f1de95ae91d",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_curl",
+      "source_sha256": "80ae4f3312abed239c6534d77d3c0df517093c7a2f8accd38d4bb3b205a7736f",
+      "compiled_source_sha256": "4755c19e99a9bd07e287412acba19042e90b0b9fa5fa9dee45499053605adaa2",
+      "packaged_code_sha256": "4755c19e99a9bd07e287412acba19042e90b0b9fa5fa9dee45499053605adaa2",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.slideshow_pixelate",
+      "source_sha256": "18f6ef2887f3bc6db33169fd6e91c06afaaf9df8a32755aace2440dffcf55528",
+      "compiled_source_sha256": "480fe11dce795bd6a922608c61c1bc51d401e3ff2fc5cfcf94d61cef85d24810",
+      "packaged_code_sha256": "480fe11dce795bd6a922608c61c1bc51d401e3ff2fc5cfcf94d61cef85d24810",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_alignment",
+      "source_sha256": "6e3d04a25a3314234f528dc45f46f03a9abad5be309a83cbf535132a614c767c",
+      "compiled_source_sha256": "ea649d2837ad0d4a240fe40ed13f4fe0a07fd1404f87762d85c47017edad1a9c",
+      "packaged_code_sha256": "ea649d2837ad0d4a240fe40ed13f4fe0a07fd1404f87762d85c47017edad1a9c",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_orientation",
+      "source_sha256": "1bc36d814196ab9b5e88578818a949ccbf95e0e4618640f58669f0bdd6000171",
+      "compiled_source_sha256": "15e92ea6fa7d0347fad106ad6d4739d2fd88405138be9e10d481f2a9ebc500bf",
+      "packaged_code_sha256": "15e92ea6fa7d0347fad106ad6d4739d2fd88405138be9e10d481f2a9ebc500bf",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_layout",
+      "source_sha256": "bd15a2b33f097150ce4ec2445a40bdb8d27bbb7194dcb8ded4f7c6187418bf5a",
+      "compiled_source_sha256": "0d70f9479982fdc471cf4e037aeafa78aacb78d4ad6d65bfc6d41da00e6d444a",
+      "packaged_code_sha256": "0d70f9479982fdc471cf4e037aeafa78aacb78d4ad6d65bfc6d41da00e6d444a",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.image_frames",
+      "source_sha256": "2ea7bc8508596ce5bfbef17dce5d59e78d89135d126078eeec58dc93bfc0025a",
+      "compiled_source_sha256": "29a9fe089a1a6668308b8c79d8a907a3a4db6890a90993fdd5cbd7244206dc00",
+      "packaged_code_sha256": "29a9fe089a1a6668308b8c79d8a907a3a4db6890a90993fdd5cbd7244206dc00",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.photo_match",
+      "source_sha256": "39587930963706a041fb19ad2a67154c499ba8431cca44d4a48a5ebeb212b38c",
+      "compiled_source_sha256": "c643798815f26eabf8ffef9af76237ef0d907cc9f5d2910257c9a131ef08eea7",
+      "packaged_code_sha256": "c643798815f26eabf8ffef9af76237ef0d907cc9f5d2910257c9a131ef08eea7",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.crops",
+      "source_sha256": "aa6573e610a6385152a1e827b195d3310147d3be4c02fb1d72df38685f22fbf7",
+      "compiled_source_sha256": "f849169aeba4ac45dc0fa66e0ba2f25fc8cbb107141adc393edefbbeda7624f2",
+      "packaged_code_sha256": "f849169aeba4ac45dc0fa66e0ba2f25fc8cbb107141adc393edefbbeda7624f2",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.ink",
+      "source_sha256": "dbc158b8f3b4fa62f7c3a537ad23ab88ddf22b8104d9a89b5c33c46ec3a72ddb",
+      "compiled_source_sha256": "59c95c5e225b9f55a3b3548849c3aaca71d8b3d71197126660c23448b742e361",
+      "packaged_code_sha256": "59c95c5e225b9f55a3b3548849c3aaca71d8b3d71197126660c23448b742e361",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.confirmation",
+      "source_sha256": "e1bcfbbf00f7dfb1a4f6144f914b81d576a9a9fda6eec7ff4058cd9ede751cb3",
+      "compiled_source_sha256": "98d5f403ae32de53b11a592e10b913a9e4da1d35d7702eace3f4e598d5e10944",
+      "packaged_code_sha256": "98d5f403ae32de53b11a592e10b913a9e4da1d35d7702eace3f4e598d5e10944",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.symbols",
+      "source_sha256": "4e1ac170dc321cad854826a24a976e7417102c64682401c28cda597e362f732b",
+      "compiled_source_sha256": "9fa37cd4ed6deb8b31238d500be3c5cb423d4ad790670d5f4c40ddf0170f92ab",
+      "packaged_code_sha256": "9fa37cd4ed6deb8b31238d500be3c5cb423d4ad790670d5f4c40ddf0170f92ab",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.latin",
+      "source_sha256": "198cfe8f4f0382e6035268cb121cfca99b64763a3e0e31fd74690636d1ead9f5",
+      "compiled_source_sha256": "eb63a72c8dfd273e5540acef7844666a8167d530b9f9aa691dcb53d845bebe6f",
+      "packaged_code_sha256": "eb63a72c8dfd273e5540acef7844666a8167d530b9f9aa691dcb53d845bebe6f",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.latin_words",
+      "source_sha256": "2dc6cd9203efb5ee19781b1cd3a027e2a76f3857a54105f33df36b22b7516a8e",
+      "compiled_source_sha256": "14a209ca6824fd829cbb57805d7562242d767c87810acd3bb9c73601e03845c1",
+      "packaged_code_sha256": "14a209ca6824fd829cbb57805d7562242d767c87810acd3bb9c73601e03845c1",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_path_geometry",
+      "source_sha256": "2fcdc5793411473d7b8b8bea33cf01beda97a511e2dda2d15695e45d33662496",
+      "compiled_source_sha256": "bef6d7a7342001b01e25160a4961e237887974d01d89033ca63c46177d39f7f5",
+      "packaged_code_sha256": "bef6d7a7342001b01e25160a4961e237887974d01d89033ca63c46177d39f7f5",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_refine",
+      "source_sha256": "530045fef46a07bfabd283eae6d1cabdd6e39a79bbfabb5bfb55e859e340fd18",
+      "compiled_source_sha256": "4a14bc96ac9f5792d218a1abf4877a84aecbab98b8bc1fd3e168e8e82f32ecda",
+      "packaged_code_sha256": "4a14bc96ac9f5792d218a1abf4877a84aecbab98b8bc1fd3e168e8e82f32ecda",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_edges",
+      "source_sha256": "84c2e64a43f8ce875d2e33a9d4a7bf45c266e4bab94daf9e40b9846c472cc8a7",
+      "compiled_source_sha256": "fe85679913bfcf490e6c9e162076a225f05e7b67550ef40b96bf9f61a4f365be",
+      "packaged_code_sha256": "fe85679913bfcf490e6c9e162076a225f05e7b67550ef40b96bf9f61a4f365be",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.measured",
+      "source_sha256": "096f1ebb4f0f7db67e706c39aa26fbc88d78bf929f5ae7bf87d25a5727a64692",
+      "compiled_source_sha256": "e93e28d51ce40b2da6e731040109e64bdfaeca59153e0ddda15b713695377b48",
+      "packaged_code_sha256": "e93e28d51ce40b2da6e731040109e64bdfaeca59153e0ddda15b713695377b48",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.ocr_geometry.cjk_anchored",
+      "source_sha256": "355b92e7a525b4acdf181ce46e9f9022a507efa3b58842ccd3ed3975e3e7201a",
+      "compiled_source_sha256": "a99c61e389e32186b5aaad8fb36ce973eee8d787699a97179325ecfac24720a4",
+      "packaged_code_sha256": "a99c61e389e32186b5aaad8fb36ce973eee8d787699a97179325ecfac24720a4",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_shading",
+      "source_sha256": "04cb7b6333e380e02f0b540d154bab03309921ffb1be793ec10f89a6d8b9d738",
+      "compiled_source_sha256": "d41044758c64f8fed15f8568155ec89680f07e40f1c0e3744dd1d0629f707957",
+      "packaged_code_sha256": "d41044758c64f8fed15f8568155ec89680f07e40f1c0e3744dd1d0629f707957",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_fonts",
+      "source_sha256": "21611bbf18a56c971a860d9685d1fef49ccc956d8c4259162c82e987924f1ed3",
+      "compiled_source_sha256": "28dcc1004d3f36fd9f8600c28023ffb8f803c147a91b75398bf3f94c90eb8b80",
+      "packaged_code_sha256": "28dcc1004d3f36fd9f8600c28023ffb8f803c147a91b75398bf3f94c90eb8b80",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_font_geometry",
+      "source_sha256": "74a9f103fc9a2c09612034ad30d28a45192d883c8988d3e7c6fe89b334825582",
+      "compiled_source_sha256": "05ab7724a74ddd8311a57fa4b7bd9a8d399c217ae5809175267d27284fb6fde5",
+      "packaged_code_sha256": "05ab7724a74ddd8311a57fa4b7bd9a8d399c217ae5809175267d27284fb6fde5",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_text_geometry",
+      "source_sha256": "b60690e3d5f9e3b61c81b6e6d15f4b56e12681ee928713e626973b188e327dec",
+      "compiled_source_sha256": "1588eaf178671006594c17b955faef7a39f3663827d4fd2fc0c570ba3580b601",
+      "packaged_code_sha256": "1588eaf178671006594c17b955faef7a39f3663827d4fd2fc0c570ba3580b601",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_vertical",
+      "source_sha256": "c33ffd713ef305d27b2091216b99857e56efb968169e6e9dc06ddfb5dfe4d4b7",
+      "compiled_source_sha256": "587303b9d28eadbef75da4fa2a43d95993a86f3497d5665a1012425bb4731c48",
+      "packaged_code_sha256": "587303b9d28eadbef75da4fa2a43d95993a86f3497d5665a1012425bb4731c48",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_layout",
+      "source_sha256": "4b0506f2c6dd0b582e172a09888fe46ad799eff40ca6dad7a53866074e0b2f1d",
+      "compiled_source_sha256": "72c21c2af030d90a6095770debb2642cfad6ec2ebf4c4088399f346f1f582c29",
+      "packaged_code_sha256": "72c21c2af030d90a6095770debb2642cfad6ec2ebf4c4088399f346f1f582c29",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_office",
+      "source_sha256": "9854380ff3e08949a3cb0b3aa0a2bc48369351da9568d4757dd6d6551a2a6c45",
+      "compiled_source_sha256": "1dbb7dd70ade67b20870ab1be316acddac6ba3d534d532332fcd25d02f929106",
+      "packaged_code_sha256": "1dbb7dd70ade67b20870ab1be316acddac6ba3d534d532332fcd25d02f929106",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_layers",
+      "source_sha256": "48b5dc6816794084fa45e33c79d77ed5f8699f8d33e935d02ba2c4ba6b3b4f00",
+      "compiled_source_sha256": "b2dc42b33941ffa7f8ca42ede4907e52078fe6e84e43815bac2c8f5d32680473",
+      "packaged_code_sha256": "b2dc42b33941ffa7f8ca42ede4907e52078fe6e84e43815bac2c8f5d32680473",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_mesh",
+      "source_sha256": "3fd28fca9e5a72ee0e0c75d87caead4e7f97fd1d4d10685ff4741558d9d1f458",
+      "compiled_source_sha256": "2d0e918a51c7898a7fff1210aec6b5813a06298f73434d44eece33050e725e47",
+      "packaged_code_sha256": "2d0e918a51c7898a7fff1210aec6b5813a06298f73434d44eece33050e725e47",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_mesh_decode",
+      "source_sha256": "4701e71698373d33520b174af78f4155d644c1b3f9d83b230239eb10b8c1de67",
+      "compiled_source_sha256": "f9d07fd83d1a74c6470b71d21c964b6b652dc263c997dd40efd927bbdcdb3aa7",
+      "packaged_code_sha256": "f9d07fd83d1a74c6470b71d21c964b6b652dc263c997dd40efd927bbdcdb3aa7",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_radial",
+      "source_sha256": "983045d2cfc783eea7020f56dec763d58c20667b1969c2a79c59cce0a0505e84",
+      "compiled_source_sha256": "33357c027b04d0825020c359ff8756e8c5b86b177da5709205ca27be54190eeb",
+      "packaged_code_sha256": "33357c027b04d0825020c359ff8756e8c5b86b177da5709205ca27be54190eeb",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_groups",
+      "source_sha256": "c76b5dc674681a2bc2ddfba393bb0c1a460c9a5a0b05cb20655a0fb0d3fdb2bb",
+      "compiled_source_sha256": "c5ea08a0730f40768d6a03e7120955e363bbc36876f63576dd5c232b1aac98e0",
+      "packaged_code_sha256": "c5ea08a0730f40768d6a03e7120955e363bbc36876f63576dd5c232b1aac98e0",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_masks",
+      "source_sha256": "6ed6d4baa65bb3f0ee291d35c784d246d1165791cf5a2d033eacedacd5e6a764",
+      "compiled_source_sha256": "b4ca03e679ff303b197d1ebc00cd4317ea84a7b5d4ff5ea34550ee536d0e84b6",
+      "packaged_code_sha256": "b4ca03e679ff303b197d1ebc00cd4317ea84a7b5d4ff5ea34550ee536d0e84b6",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_mask_transfer",
+      "source_sha256": "bc39b97028ea6c08e94fc9c24736ad270bbdaae2c711c5dc5ceea0fa93d47c6b",
+      "compiled_source_sha256": "c29b2ed1bd4fb4663317c01c4dd7efb810bf5aa2296652fde5a098ce0c81ad56",
+      "packaged_code_sha256": "c29b2ed1bd4fb4663317c01c4dd7efb810bf5aa2296652fde5a098ce0c81ad56",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_group_composite",
+      "source_sha256": "997488fddb41500ee753bd12726705fab57964b8dd5971aa67d3dd0febbcb720",
+      "compiled_source_sha256": "110feb6a097fe3740620410597940d40a0dc124af68774dcba8e6f3f7dc75781",
+      "packaged_code_sha256": "110feb6a097fe3740620410597940d40a0dc124af68774dcba8e6f3f7dc75781",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_blend",
+      "source_sha256": "f6d7ca7e4492d77f840d01718f0fde161c7c3937eedaa59c8ae0e36a121892f9",
+      "compiled_source_sha256": "ea148c04716ee9e78730bf2f606f199076cd78b611bbf1d60c602f34ea1323bd",
+      "packaged_code_sha256": "ea148c04716ee9e78730bf2f606f199076cd78b611bbf1d60c602f34ea1323bd",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf_backdrop",
+      "source_sha256": "41547ce7c56e90d2f5e752f318fae92a28e4284848ed1d65df17407b933613c4",
+      "compiled_source_sha256": "ac067165fbe86a409da8bc12897ff597112b30442494396f6c2e6be789f9845e",
+      "packaged_code_sha256": "ac067165fbe86a409da8bc12897ff597112b30442494396f6c2e6be789f9845e",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.dicom",
+      "source_sha256": "5e091cb1d921b8b6d8efe562ec552355ecaa43d3b5522e409003859de9174d27",
+      "compiled_source_sha256": "7a6579366a57eb22a463240b8fa28457e4bfd7031fe7b0ffc5ba76a070b7eee2",
+      "packaged_code_sha256": "7a6579366a57eb22a463240b8fa28457e4bfd7031fe7b0ffc5ba76a070b7eee2",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.dicom_enhanced",
+      "source_sha256": "93d3e949376cac253d0e063612869d6095e7103d0d8ac7d8bac9d5dc37bfb26e",
+      "compiled_source_sha256": "654f13b0d2a9e6e6156a100f94ec364bc2c0425af97d1f1e6bcac60826e698cc",
+      "packaged_code_sha256": "654f13b0d2a9e6e6156a100f94ec364bc2c0425af97d1f1e6bcac60826e698cc",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.dicom_enhanced_frames",
+      "source_sha256": "c9bfe5f68b20fb91f4b314839475187e96b986d78785212d1c385ca51082dfd2",
+      "compiled_source_sha256": "89fdbd6904ddf2bee1e03d7a263bf4a3aa639b2a5d6897f6b187f2df19f2f7bf",
+      "packaged_code_sha256": "89fdbd6904ddf2bee1e03d7a263bf4a3aa639b2a5d6897f6b187f2df19f2f7bf",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.dicom_supplemental",
+      "source_sha256": "e08cf7a762026237db44bc754f98f52bce272d485f544ef14454fffe59e20744",
+      "compiled_source_sha256": "c134595d29dc662acf3a2f21d8293de8d92344477c3685ac43269d3f867a9aab",
+      "packaged_code_sha256": "c134595d29dc662acf3a2f21d8293de8d92344477c3685ac43269d3f867a9aab",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.dicom_display",
+      "source_sha256": "b95eb2b300a5262404eb448878f211abd55dfdd3da922b4ba85c4e547309f3df",
+      "compiled_source_sha256": "fe270f323c82710405476d1a36eab646039e3874baf0ced9e055c82157032d91",
+      "packaged_code_sha256": "fe270f323c82710405476d1a36eab646039e3874baf0ced9e055c82157032d91",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.dicom_pixels",
+      "source_sha256": "03969526d3f513cc56935b926cb06d535f30654f59a23541c62cb5b0290cdbae",
+      "compiled_source_sha256": "206bc230669f59f246cbd0d740609965de361aab87087c293e5a0bebf7b37c32",
+      "packaged_code_sha256": "206bc230669f59f246cbd0d740609965de361aab87087c293e5a0bebf7b37c32",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_rotation",
+      "source_sha256": "008d23b156085f3214702c28522473f40e4da585f04b1964687c948d98feff88",
+      "compiled_source_sha256": "47c3c690ce1ab4cc9930328e722ce96d14296b6806bc63faf176b603c79be6b4",
+      "packaged_code_sha256": "47c3c690ce1ab4cc9930328e722ce96d14296b6806bc63faf176b603c79be6b4",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_bilevel",
+      "source_sha256": "85b4f99e684505cb5f5293ee58f77b2b82dfdda5e9e3b145eca0b42ca457b3a0",
+      "compiled_source_sha256": "447942b85711586aab6955ff9143c15e370018abb78d1f936f832a4f3aaf21d2",
+      "packaged_code_sha256": "447942b85711586aab6955ff9143c15e370018abb78d1f936f832a4f3aaf21d2",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_shear",
+      "source_sha256": "990f5a0081286cda582b1f097c7411d4fb26326ce5ec6d42de4d219a8a502d03",
+      "compiled_source_sha256": "f1f61979061a49b80c57bf00dbd91278dbb455b3c3eb9bb703da886c26e485d2",
+      "packaged_code_sha256": "f1f61979061a49b80c57bf00dbd91278dbb455b3c3eb9bb703da886c26e485d2",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_preprocess",
+      "source_sha256": "2ec9af2e8262776741627bc48ac149ad521b0d856f83143dc0083163b9ffab3f",
+      "compiled_source_sha256": "95e8c422e906d107e07070ae5397a4c572164b963f8aeaf7072ce17828125374",
+      "packaged_code_sha256": "95e8c422e906d107e07070ae5397a4c572164b963f8aeaf7072ce17828125374",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_geometry",
+      "source_sha256": "d48f43c9ac3c8ff9f19a8cc5f65c38bacfa8539fb43e4315e281bb3bce278ce2",
+      "compiled_source_sha256": "d2f00ecad6d49680609563d3da9e6cd134bc038bb13cae7c64ca2e5de4a93362",
+      "packaged_code_sha256": "d2f00ecad6d49680609563d3da9e6cd134bc038bb13cae7c64ca2e5de4a93362",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_pdf_images",
+      "source_sha256": "de713b30125d7c388e02a16fc3b210e2e082043dc090939e0e60ec8c7ee1ecc5",
+      "compiled_source_sha256": "04b50085ee91f2ff66332a1c69ab231847d097e87a0b26dd5fdb78dc85694f7c",
+      "packaged_code_sha256": "04b50085ee91f2ff66332a1c69ab231847d097e87a0b26dd5fdb78dc85694f7c",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.scan_encoding",
+      "source_sha256": "7c1407a65656ab24f4489467216cff3a954da76758bb80c98563e2fc6186aba4",
+      "compiled_source_sha256": "f27cd8f4eac461c8d663559624ad76f380c74c916cde641bd10830820856c9ed",
+      "packaged_code_sha256": "f27cd8f4eac461c8d663559624ad76f380c74c916cde641bd10830820856c9ed",
+      "same": true
+    },
+    {
+      "module": "officertools.engine.pdf.scan",
+      "source_sha256": "7c3e8de508cfb6519209cea1f685f40bdff7a0849edde176a53452f4dfa2f351",
+      "compiled_source_sha256": "b08dd48724e1e052037f60a92566ebf4d5aba9381d28fd30d0bb83f3311ff185",
+      "packaged_code_sha256": "b08dd48724e1e052037f60a92566ebf4d5aba9381d28fd30d0bb83f3311ff185",
+      "same": true
+    }
+  ]
+}
