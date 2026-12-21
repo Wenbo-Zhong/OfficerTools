@@ -5,22 +5,22 @@ from officertools.platform_support import platform_profile
 
 
 LIGHT = {
-    "PAGE": "#f5f7fc", "SIDE": "#edf1f9", "SIDE_MUTED": "#65748f",
-    "SIDE_ACTIVE": "#dce3fa", "SIDE_INK": "#465572", "SIDE_TITLE": "#243553",
-    "SIDE_SELECTED": "#4352bb", "CARD": "#ffffff", "INK": "#202c46",
-    "MUTED": "#748099", "LINE": "#e4e9f2", "ACCENT": "#5865df",
-    "ACCENT_ACTIVE": "#4652c6", "BUTTON_HOVER": "#edf0ff", "ON_ACCENT": "#fafaf9",
-    "SCROLL": "#c8d0e2", "SCROLL_HOVER": "#9ba8ca",
-    "SIDE_SCROLL": "#bec9df", "SIDE_SCROLL_HOVER": "#8d9fbe",
+    "PAGE": "#f5f5f7", "SIDE": "#ececef", "SIDE_MUTED": "#626268",
+    "SIDE_ACTIVE": "#dce9f8", "SIDE_INK": "#45454b", "SIDE_TITLE": "#1d1d1f",
+    "SIDE_SELECTED": "#005bb5", "CARD": "#ffffff", "INK": "#1d1d1f",
+    "MUTED": "#626268", "LINE": "#dcdce1", "ACCENT": "#0066cc",
+    "ACCENT_ACTIVE": "#004e9c", "BUTTON_HOVER": "#e8f0fa", "ON_ACCENT": "#fefeff",
+    "SCROLL": "#c3c3c9", "SCROLL_HOVER": "#96969e",
+    "SIDE_SCROLL": "#bbbbc2", "SIDE_SCROLL_HOVER": "#92929b",
 }
 DARK = {
-    "PAGE": "#111722", "SIDE": "#0c121d", "SIDE_MUTED": "#8999b3",
-    "SIDE_ACTIVE": "#293655", "SIDE_INK": "#b6c3d8", "SIDE_TITLE": "#f0f4fc",
-    "SIDE_SELECTED": "#c2caff", "CARD": "#1b2433", "INK": "#e8edf7",
-    "MUTED": "#9aa9c1", "LINE": "#303d52", "ACCENT": "#929cff",
-    "ACCENT_ACTIVE": "#7784ef", "BUTTON_HOVER": "#2b3650", "ON_ACCENT": "#10162b",
-    "SCROLL": "#40506b", "SCROLL_HOVER": "#63779c",
-    "SIDE_SCROLL": "#33415b", "SIDE_SCROLL_HOVER": "#566b90",
+    "PAGE": "#1c1c1e", "SIDE": "#242426", "SIDE_MUTED": "#aaaab2",
+    "SIDE_ACTIVE": "#243b55", "SIDE_INK": "#d2d2d7", "SIDE_TITLE": "#f5f5f7",
+    "SIDE_SELECTED": "#91c4ff", "CARD": "#2c2c2e", "INK": "#f5f5f7",
+    "MUTED": "#aaaab2", "LINE": "#444448", "ACCENT": "#91c4ff",
+    "ACCENT_ACTIVE": "#b7d8ff", "BUTTON_HOVER": "#35465b", "ON_ACCENT": "#102640",
+    "SCROLL": "#505055", "SCROLL_HOVER": "#73737b",
+    "SIDE_SCROLL": "#54545b", "SIDE_SCROLL_HOVER": "#76767f",
 }
 
 

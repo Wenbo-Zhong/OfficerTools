@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "defaultActionId": "desktop",
+  "actions": [
+    {
+      "id": "desktop",
+      "name": "OfficerTools 桌面窗口",
+      "command": "PYTHONDONTWRITEBYTECODE=1 \"$HOME/Library/Caches/officertools-apple-ui-venv/bin/python\" -m officertools",
+      "cwd": ".",
+      "background": true,
+      "source": "agent",
+      "open": {
+        "type": "terminal"
+      }
+    }
+  ]
+}

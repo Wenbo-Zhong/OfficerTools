@@ -1,0 +1,35 @@
+{
+  "tests": 10,
+  "passed": 10,
+  "failures": 0,
+  "errors": 0,
+  "skipped": [],
+  "seconds": 122.98503149999306,
+  "contrast": {
+    "light": {
+      "INK/CARD": 16.83,
+      "MUTED/CARD": 6.06,
+      "MUTED/PAGE": 5.56,
+      "SIDE_INK/SIDE": 8.07,
+      "SIDE_SELECTED/SIDE_ACTIVE": 5.39,
+      "ACCENT/CARD": 5.57,
+      "ON_ACCENT/ACCENT": 5.52
+    },
+    "dark": {
+      "INK/CARD": 12.8,
+      "MUTED/CARD": 6.04,
+      "MUTED/PAGE": 7.37,
+      "SIDE_INK/SIDE": 10.29,
+      "SIDE_SELECTED/SIDE_ACTIVE": 6.3,
+      "ACCENT/CARD": 7.66,
+      "ON_ACCENT/ACCENT": 8.41
+    }
+  },
+  "skill": {
+    "repository": "https://github.com/dickwu/apple-design-skill",
+    "revision": "eb3fb3a0dccdd957c53a48a28c258cd9163d942b",
+    "files": 133,
+    "original_bytes_verified": true
+  },
+  "scope": "Catalog keyboard/search/resizing/themes, existing scroll suite, existing form-theme preservation and native PDF preview/search/navigation."
+}

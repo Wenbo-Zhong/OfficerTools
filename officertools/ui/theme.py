@@ -66,6 +66,8 @@ class ThemeSupport:
                     changes["image"] = photo
             if changes:
                 widget.configure(**changes)
+            if hasattr(widget, "recolor_surface"):
+                widget.recolor_surface(replacements)
             if isinstance(widget, ttk.Scrollbar):
                 prefix = "Side" if str(widget.cget("style")).startswith("Side") else "Page"
                 widget.configure(style="{}.{}.Vertical.TScrollbar".format(prefix, self.theme))
@@ -85,10 +87,10 @@ class ThemeSupport:
         if family not in available:
             family = "TkDefaultFont"
         self.family = family
-        self.font = tkfont.Font(family=family, size=11)
-        self.font_small = tkfont.Font(family=family, size=10)
-        self.font_title = tkfont.Font(family=family, size=20, weight="bold")
-        self.font_card = tkfont.Font(family=family, size=12, weight="bold")
+        self.font = tkfont.Font(family=family, size=12)
+        self.font_small = tkfont.Font(family=family, size=11)
+        self.font_title = tkfont.Font(family=family, size=24, weight="bold")
+        self.font_card = tkfont.Font(family=family, size=13, weight="bold")
 
     def _style_ttk(self):
         style = ttk.Style(self.root)

@@ -14,6 +14,7 @@ from . import theme
 from .theme import ThemeSupport
 from .tool_window import ToolWindow
 from .widgets import ScrollArea, install_wheel, pill
+from .surfaces import RoundedSurface
 
 class App(ThemeSupport):
     def __init__(self, root, initial=None):
@@ -51,15 +52,18 @@ class App(ThemeSupport):
         return "{}x{}".format(self.px(w), self.px(h))
 
     def _build(self):
-        side = tk.Frame(self.root, bg=theme.SIDE, width=self.px(216))
+        side = tk.Frame(self.root, bg=theme.SIDE, width=self.px(224))
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
-        tk.Label(side, text="OfficerTools", font=self.font_card, bg=theme.SIDE, fg=theme.SIDE_TITLE).pack(anchor="w", padx=self.px(22), pady=(self.px(30), 0))
-        tk.Label(side, text="让办公更轻松", font=self.font_small, bg=theme.SIDE, fg=theme.SIDE_MUTED).pack(anchor="w", padx=self.px(22), pady=(self.px(6), self.px(26)))
-        tk.Label(side, text="工作空间", font=self.font_small, bg=theme.SIDE, fg=theme.SIDE_MUTED).pack(anchor="w", padx=self.px(24), pady=(0, self.px(8)))
+        tk.Label(side, text="OfficerTools", font=self.font_card, bg=theme.SIDE, fg=theme.SIDE_TITLE).pack(anchor="w", padx=self.px(24), pady=(self.px(28), 0))
+        tk.Label(side, text="你的文件工作台", font=self.font_small, bg=theme.SIDE, fg=theme.SIDE_MUTED).pack(anchor="w", padx=self.px(24), pady=(self.px(6), self.px(28)))
         about = tk.Label(side, text="关于与开源许可", font=self.font_small, bg=theme.SIDE, fg=theme.SIDE_MUTED,
-                         cursor="hand2", padx=8, pady=5)
+                         cursor="hand2", padx=8, pady=8, takefocus=True)
         about.bind("<Button-1>", lambda _event: self.show_about())
+        about.bind("<Return>", lambda _event: self.show_about())
+        about.bind("<space>", lambda _event: self.show_about())
+        about.bind("<FocusIn>", lambda _event: about.configure(fg=theme.ACCENT))
+        about.bind("<FocusOut>", lambda _event: about.configure(fg=theme.SIDE_MUTED))
         about.bind("<Enter>", lambda _event: about.configure(fg=theme.SIDE_SELECTED))
         about.bind("<Leave>", lambda _event: about.configure(fg=theme.SIDE_MUTED))
         about.pack(side="bottom", pady=self.px(20))
@@ -68,56 +72,63 @@ class App(ThemeSupport):
         self.nav_area = ScrollArea(nav_host, theme.SIDE)
         self.nav_buttons = {}
         for name in ["全部", "收藏", "最近"] + CATEGORIES:
-            btn = tk.Frame(self.nav_area.inner, bg=theme.SIDE, cursor="hand2")
-            btn.pack(fill="x", padx=self.px(12), pady=1)
+            if name in ("全部", CATEGORIES[0]):
+                tk.Label(self.nav_area.inner, text="工作空间" if name == "全部" else "工具分类",
+                         font=self.font_small, bg=theme.SIDE, fg=theme.SIDE_MUTED,
+                         anchor="w").pack(fill="x", padx=self.px(24),
+                                          pady=(self.px(12) if name != "全部" else 0, self.px(8)))
+            btn = tk.Frame(self.nav_area.inner, bg=theme.SIDE, cursor="hand2", takefocus=True,
+                           highlightthickness=1, highlightbackground=theme.SIDE,
+                           highlightcolor=theme.ACCENT)
+            btn.pack(fill="x", padx=self.px(12), pady=self.px(2))
             icon = tk.Label(btn, image=navigation_icon(self, name, theme.SIDE_INK), bg=theme.SIDE)
-            icon.pack(side="left", padx=(self.px(14), self.px(12)), pady=self.px(11))
+            icon.pack(side="left", padx=(self.px(12), self.px(10)), pady=self.px(8))
             label = tk.Label(btn, text=name, font=self.font, bg=theme.SIDE, fg=theme.SIDE_INK, anchor="w")
             label.pack(side="left", fill="x", expand=True, padx=(0, self.px(14)))
             for widget in (btn, icon, label):
                 widget.bind("<Button-1>", lambda e, n=name: self.pick_bucket(n))
+                widget.bind("<Enter>", lambda e, n=name: self._hover_nav(n, True))
+                widget.bind("<Leave>", lambda e, n=name: self._hover_nav(n, False))
+            btn.bind("<Return>", lambda e, n=name: self.pick_bucket(n))
+            btn.bind("<space>", lambda e, n=name: self.pick_bucket(n))
             self.nav_buttons[name] = btn
         self._paint_nav()
 
         main = tk.Frame(self.root, bg=theme.PAGE)
         main.pack(side="left", fill="both", expand=True)
         top = tk.Frame(main, bg=theme.PAGE)
-        top.pack(fill="x", padx=self.px(28), pady=(self.px(26), self.px(10)))
+        top.pack(fill="x", padx=self.px(32), pady=(self.px(28), self.px(10)))
         tk.Label(top, text="全部工具", font=self.font_title, bg=theme.PAGE, fg=theme.INK).pack(side="left")
         self.heading = top.winfo_children()[0]
-        search_wrap = tk.Frame(top, bg=theme.CARD, highlightbackground=theme.LINE, highlightthickness=1)
-        search_wrap.pack(side="right")
+        search_surface = RoundedSurface(top, background=theme.PAGE, fill=theme.CARD,
+                                        border=theme.LINE, radius=self.px(10), inset=self.px(6),
+                                        width=self.px(280))
+        search_surface.pack(side="right")
+        search_wrap = search_surface.inner
         icon_slot = tk.Frame(search_wrap, bg=theme.CARD, width=self.px(36), height=self.px(38))
         icon_slot.pack(side="left", fill="y")
         icon_slot.pack_propagate(False)
         search_icon = tk.Label(icon_slot, text="⌕", font=(self.family, 18), bg=theme.CARD, fg=theme.MUTED)
         search_icon.place(relx=0.5, rely=0.5, anchor="center", y=-self.px(3))
-        placeholder = "搜索工具"
-        search_text = tk.StringVar(value=placeholder)
-        entry = tk.Entry(search_wrap, textvariable=search_text, font=self.font, bg=theme.CARD, fg=theme.MUTED,
-                         relief="flat", width=22, insertbackground=theme.INK, highlightthickness=0,
+        search_text = self.query
+        entry = tk.Entry(search_wrap, textvariable=search_text, font=self.font, bg=theme.CARD, fg=theme.INK,
+                         relief="flat", width=14, insertbackground=theme.INK, highlightthickness=0,
                          borderwidth=0)
-        entry.pack(side="left", padx=(0, self.px(5)), pady=self.px(8))
-
-        def sync_search(*_):
-            value = search_text.get()
-            is_placeholder = value == placeholder
-            entry.configure(fg=theme.MUTED if is_placeholder else theme.INK)
-            self.query.set("" if is_placeholder else value)
-
-        def focus_search(_event=None):
-            if search_text.get() == placeholder:
-                search_text.set("")
-                entry.configure(fg=theme.INK)
-
-        def blur_search(_event=None):
-            if not search_text.get():
-                search_text.set(placeholder)
-
-        search_text.trace_add("write", sync_search)
+        entry.pack(side="left", fill="both", expand=True, padx=(0, self.px(4)), pady=self.px(4))
+        self.search_entry = entry
+        hint = tk.Label(entry, text="搜索工具", font=self.font, bg=theme.CARD, fg=theme.MUTED,
+                        cursor="xterm")
+        hint.bind("<Button-1>", lambda _event: entry.focus_set())
+        def update_search_hint(*_):
+            if not search_text.get() and self.root.focus_get() is not entry:
+                hint.place(x=0, rely=0.5, anchor="w")
+            else:
+                hint.place_forget()
+        search_text.trace_add("write", update_search_hint)
         self.query.trace_add("write", lambda *_: self.refresh())
-        entry.bind("<FocusIn>", focus_search)
-        entry.bind("<FocusOut>", blur_search)
+        entry.bind("<FocusIn>", lambda _event: (search_surface.set_border(theme.ACCENT), update_search_hint()))
+        entry.bind("<FocusOut>", lambda _event: (search_surface.set_border(theme.LINE), update_search_hint()))
+        update_search_hint()
         for binding in platform_profile().shortcuts("f"):
             self.root.bind(binding, lambda e: (entry.focus_set(), "break"))
         entry.bind("<Escape>", lambda e: (search_text.set(""), "break"))
@@ -125,21 +136,25 @@ class App(ThemeSupport):
         clear_slot.pack(side="left", fill="y", padx=(0, self.px(3)))
         clear_slot.pack_propagate(False)
         clear = tk.Label(clear_slot, text="×", font=(self.family, 18), bg=theme.CARD, fg=theme.MUTED,
-                         cursor="hand2")
+                         cursor="hand2", takefocus=True)
         clear.place(relx=0.5, rely=0.5, anchor="center", y=-self.px(3))
         clear.bind("<Button-1>", lambda _event: (search_text.set(""), entry.focus_set()))
+        clear.bind("<Return>", lambda _event: (search_text.set(""), entry.focus_set()))
+        clear.bind("<space>", lambda _event: (search_text.set(""), entry.focus_set()))
+        clear.bind("<FocusIn>", lambda _event: clear.configure(fg=theme.ACCENT))
+        clear.bind("<FocusOut>", lambda _event: clear.configure(fg=theme.MUTED))
         clear.bind("<Enter>", lambda _event: clear.configure(fg=theme.INK))
         clear.bind("<Leave>", lambda _event: clear.configure(fg=theme.MUTED))
 
         info = tk.Frame(main, bg=theme.PAGE)
-        info.pack(fill="x", padx=self.px(28), pady=(0, self.px(16)))
+        info.pack(fill="x", padx=self.px(32), pady=(0, self.px(20)))
         self.result_label = tk.Label(info, font=self.font_small, bg=theme.PAGE, fg=theme.MUTED)
         self.result_label.pack(side="left")
         shortcut = platform_profile().shortcut_label("f") + " 搜索"
         tk.Label(info, text=shortcut + "  ·  ☆ 收藏常用工具", font=self.font_small, bg=theme.PAGE, fg=theme.MUTED).pack(side="right")
 
         list_host = tk.Frame(main, bg=theme.PAGE)
-        list_host.pack(fill="both", expand=True, padx=self.px(16), pady=(0, self.px(12)))
+        list_host.pack(fill="both", expand=True, padx=self.px(24), pady=(0, self.px(20)))
         self.area = ScrollArea(list_host, theme.PAGE)
         self.canvas = self.area.canvas
         self.cards = self.area.inner
@@ -173,9 +188,17 @@ class App(ThemeSupport):
             bg = theme.SIDE_ACTIVE if active else theme.SIDE
             fg = theme.SIDE_SELECTED if active else theme.SIDE_INK
             btn.configure(bg=bg)
+            btn.configure(highlightbackground=bg)
             icon, label = btn.winfo_children()
             icon.configure(bg=bg, image=navigation_icon(self, name, fg))
             label.configure(bg=bg, fg=fg)
+
+    def _hover_nav(self, name, active):
+        btn = self.nav_buttons[name]
+        bg = theme.SIDE_ACTIVE if name == self.bucket else (theme.BUTTON_HOVER if active else theme.SIDE)
+        btn.configure(bg=bg, highlightbackground=bg)
+        for child in btn.winfo_children():
+            child.configure(bg=bg)
 
     def pick_bucket(self, name):
         self.bucket = name
@@ -228,27 +251,33 @@ class App(ThemeSupport):
     def _card(self, tool: Tool, row, col):
         shell = tk.Frame(self.cards, bg=theme.PAGE)
         shell.grid(row=row, column=col, sticky="nsew", padx=self.px(8), pady=self.px(8))
-        frame = tk.Frame(shell, bg=theme.CARD, highlightbackground=theme.LINE, highlightthickness=1, cursor="hand2", takefocus=True)
-        frame.pack(fill="both", expand=True)
+        surface = RoundedSurface(shell, background=theme.PAGE, fill=theme.CARD, border=theme.LINE,
+                                 radius=self.px(16), inset=self.px(12), cursor="hand2",
+                                 takefocus=True, width=self.px(240))
+        surface.pack(fill="both", expand=True)
+        frame = surface.inner
         head = tk.Frame(frame, bg=theme.CARD)
-        head.pack(fill="x", padx=self.px(16), pady=(self.px(14), 0))
+        head.pack(fill="x", padx=self.px(8), pady=(self.px(8), 0))
         icon = tk.Label(head, image=tool_icon(self, tool), bg=theme.CARD)
         icon.pack(side="left")
         star = "★" if tool.id in self.state["favorites"] else "☆"
         mark = tk.Label(head, text=star, font=self.font_card, bg=theme.CARD, fg=theme.ACCENT if star == "★" else theme.MUTED,
-                        cursor="hand2", padx=5, pady=2)
+                        cursor="hand2", padx=self.px(8), pady=self.px(6), takefocus=True)
         mark.bind("<Button-1>", lambda _event, t=tool: self.toggle_fav(t))
+        mark.bind("<Return>", lambda _event, t=tool: self.toggle_fav(t))
+        mark.bind("<space>", lambda _event, t=tool: self.toggle_fav(t))
+        mark.bind("<FocusIn>", lambda _event: surface.set_border(theme.ACCENT))
+        mark.bind("<FocusOut>", lambda _event: surface.set_border(theme.LINE))
         mark.pack(side="right", anchor="n")
         name = tk.Label(frame, text=tool.name, font=self.font_card, bg=theme.CARD, fg=theme.INK, anchor="w")
-        name.pack(fill="x", padx=self.px(16), pady=(self.px(12), 0))
+        name.pack(fill="x", padx=self.px(8), pady=(self.px(16), 0))
         summary = tk.Label(frame, text=tool.summary, font=self.font_small, bg=theme.CARD, fg=theme.MUTED, anchor="w", justify="left", wraplength=self.px(280))
-        summary.pack(fill="x", padx=self.px(16), pady=(self.px(6), self.px(16)))
+        summary.pack(fill="x", padx=self.px(8), pady=(self.px(8), self.px(20)))
         footer = tk.Frame(frame, bg=theme.CARD)
-        footer.pack(side="bottom", fill="x", padx=self.px(16), pady=(0, self.px(14)))
-        color, tint = category_colors(self.theme == "dark")[tool.category]
-        category = tk.Label(footer, text=tool.category, font=self.font_small, bg=tint, fg=color, padx=self.px(7), pady=self.px(2))
+        footer.pack(side="bottom", fill="x", padx=self.px(8), pady=(0, self.px(6)))
+        category = tk.Label(footer, text=tool.category, font=self.font_small, bg=theme.CARD, fg=theme.MUTED)
         category.pack(side="left")
-        arrow = tk.Label(footer, text="打开 →", font=self.font_small, bg=theme.CARD, fg=theme.MUTED)
+        arrow = tk.Label(footer, text="打开  →", font=self.font_small, bg=theme.CARD, fg=theme.ACCENT)
         arrow.pack(side="right")
         summary.bind("<Configure>", lambda e: summary.configure(wraplength=max(self.px(80), e.width)))
 
@@ -256,13 +285,14 @@ class App(ThemeSupport):
             self.open_tool(t)
 
         def hover(_event=None, on=True):
-            frame.configure(highlightbackground=theme.ACCENT if on else theme.LINE)
+            focused = self.root.focus_get() in (surface, mark)
+            surface.set_border(theme.ACCENT if on or focused else theme.LINE)
 
-        frame.bind("<Return>", open_tool)
-        frame.bind("<space>", open_tool)
-        frame.bind("<FocusIn>", lambda e: hover(on=True))
-        frame.bind("<FocusOut>", lambda e: hover(on=False))
-        for widget in (frame, head, icon, name, summary, footer, category, arrow):
+        surface.bind("<Return>", open_tool)
+        surface.bind("<space>", open_tool)
+        surface.bind("<FocusIn>", lambda e: hover(on=True))
+        surface.bind("<FocusOut>", lambda e: hover(on=False))
+        for widget in (surface, frame, head, icon, name, summary, footer, category, arrow):
             widget.bind("<Button-1>", open_tool)
             widget.bind("<Enter>", lambda e: hover(on=True))
             widget.bind("<Leave>", lambda e: hover(on=False))
