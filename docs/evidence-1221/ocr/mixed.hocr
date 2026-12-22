@@ -1,0 +1,8 @@
+  <div class='ocr_page' id='page_1' title='image ""; bbox 0 0 1200 550; ppageno 0'>
+   <div class='ocr_carea' id='block_1_1' title="bbox 35 64 1081 123">
+    <p class='ocr_par' id='par_1_1' lang='chi_sim' title="bbox 35 64 1081 123">
+     <span class='ocr_line' id='line_1_1' title="bbox 35 64 1081 123; baseline -0.002 -7; x_size 61.833332; x_descenders 15.458333; x_ascenders 15.458333"><span class='ocrx_word' id='word_1_1' title='bbox 35 64 148 122; x_wconf 95'>中</span> <span class='ocrx_word' id='word_1_2' title='bbox 159 107 168 123; x_wconf 95'>文</span> <span class='ocrx_word' id='word_1_3' title='bbox 219 69 261 114; x_wconf 91'>,A</span> <span class='ocrx_word' id='word_1_4' title='bbox 286 69 316 114; x_wconf 95'>B</span> <span class='ocrx_word' id='word_1_5' title='bbox 342 68 378 115; x_wconf 95'>C</span> <span class='ocrx_word' id='word_1_6' title='bbox 407 68 435 114; x_wconf 94'>1</span> <span class='ocrx_word' id='word_1_7' title='bbox 465 68 494 114; x_wconf 94'>2</span> <span class='ocrx_word' id='word_1_8' title='bbox 526 68 554 115; x_wconf 65'>3</span> <span class='ocrx_word' id='word_1_9' title='bbox 581 69 589 115; x_wconf 56'>1</span> <span class='ocrx_word' id='word_1_10' title='bbox 649 68 901 122; x_wconf 84' lang='eng'>ABC,123!</span> <span class='ocrx_word' id='word_1_11' title='bbox 927 65 1081 115; x_wconf 96' lang='eng'>office</span> 
+     </span>
+    </p>
+   </div>
+  </div>

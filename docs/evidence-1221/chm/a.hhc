@@ -1,0 +1,10 @@
+<HTML><BODY><UL>
+<LI> <OBJECT type="text/sitemap">
+<param name="Name" value="Chaptera">
+<param name="Local" value="a.htm">
+</OBJECT>
+<LI> <OBJECT type="text/sitemap">
+<param name="Name" value="Chapterb">
+<param name="Local" value="b.htm">
+</OBJECT>
+</UL></BODY></HTML>

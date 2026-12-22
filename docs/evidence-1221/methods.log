@@ -1,0 +1,21 @@
+PDFToDoc Convert
+16-0A-02-73-32-00-00-0A-03-17-6F-34-00-00-0A-DE-0E-6F-2A-00-00-0A-28-2B-00-00-0A-15-0A-DE-00-06-2A
+3 Void .ctor(System.String)
+10 Void Save(System.String, Aspose.Pdf.SaveFormat)
+17 System.String get_Message()
+22 Void WriteLine(System.String)
+PDFToDoc ConvertToDOCX
+16-0A-02-73-32-00-00-0A-73-35-00-00-0A-0B-07-17-6F-36-00-00-0A-03-07-6F-37-00-00-0A-DE-0E-6F-2A-00-00-0A-28-2B-00-00-0A-15-0A-DE-00-06-2A
+3 Void .ctor(System.String)
+8 Void .ctor()
+16 Void set_Format(DocFormat)
+23 Void Save(System.String, Aspose.Pdf.SaveOptions)
+30 System.String get_Message()
+35 Void WriteLine(System.String)
+PdfToPPT Convert
+16-0A-02-73-32-00-00-0A-73-3D-00-00-0A-0B-03-07-6F-37-00-00-0A-DE-0E-15-0A-6F-2A-00-00-0A-28-2B-00-00-0A-DE-00-06-2A
+3 Void .ctor(System.String)
+8 Void .ctor()
+16 Void Save(System.String, Aspose.Pdf.SaveOptions)
+25 System.String get_Message()
+30 Void WriteLine(System.String)

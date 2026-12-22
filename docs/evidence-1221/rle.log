@@ -1,0 +1,6 @@
+['dcm.dll', 'oleaccrc.dll', 'oleacc.dll', 'WinTypes.dll', 'CoreUIComponents.dll', 'CoreMessaging.dll', 'TextInputFramework.dll', 'TextShaping.dll', 'comctl32.dll', 'propsys.dll', 'cfgmgr32.dll', 'uxtheme.dll', 'apphelp.dll', 'windows.storage.dll', 'cryptbase.dll', 'version.dll', 'comctl32.dll', 'kernel.appcore.dll', 'KernelBase.dll', 'combase.dll', 'gdi32.dll', 'advapi32.dll', 'msvcrt.dll', 'rpcrt4.dll', 'win32u.dll', 'imm32.dll', 'user32.dll', 'gdi32full.dll', 'sechost.dll', 'clbcatq.dll', 'SHCore.dll', 'msctf.dll', 'ole32.dll', 'ucrtbase.dll', 'oleaut32.dll', 'bcryptprimitives.dll', 'shell32.dll', 'shlwapi.dll', 'kernel32.dll', 'msvcp_win.dll', 'wow64cpu.dll', 'ntdll.dll', 'wow64win.dll', 'wow64con.dll', 'wow64.dll', 'wow64base.dll', 'ntdll.dll']
+TMessageForm dcm
+TButton OK
+MSCTFIME UI MSCTFIME UI
+IME Default IME
+b''

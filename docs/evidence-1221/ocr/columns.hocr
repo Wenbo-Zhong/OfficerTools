@@ -1,0 +1,10 @@
+  <div class='ocr_page' id='page_1' title='image ""; bbox 0 0 1200 550; ppageno 0'>
+   <div class='ocr_carea' id='block_1_1' title="bbox 33 49 910 172">
+    <p class='ocr_par' id='par_1_1' lang='eng' title="bbox 33 49 910 172">
+     <span class='ocr_line' id='line_1_1' title="bbox 33 49 910 91; baseline 0 -9; x_size 39.5; x_descenders 5.5; x_ascenders 9.5"><span class='ocrx_word' id='word_1_1' title='bbox 33 49 106 82; x_wconf 95'>Left</span> <span class='ocrx_word' id='word_1_2' title='bbox 122 49 238 89; x_wconf 95'>office,</span> <span class='ocrx_word' id='word_1_3' title='bbox 259 49 340 82; x_wconf 95'>123!</span> <span class='ocrx_word' id='word_1_4' title='bbox 704 49 807 91; x_wconf 95'>Right</span> <span class='ocrx_word' id='word_1_5' title='bbox 818 49 910 82; x_wconf 96'>ABC</span> 
+     </span>
+     <span class='ocr_line' id='line_1_2' title="bbox 33 139 882 172; baseline 0 0; x_size 38.387756; x_descenders 5.3877549; x_ascenders 9"><span class='ocrx_word' id='word_1_6' title='bbox 33 139 115 172; x_wconf 95'>Line</span> <span class='ocrx_word' id='word_1_7' title='bbox 131 140 210 172; x_wconf 95'>two.</span> <span class='ocrx_word' id='word_1_8' title='bbox 703 139 794 172; x_wconf 95'>Next</span> <span class='ocrx_word' id='word_1_9' title='bbox 808 139 882 172; x_wconf 95'>456</span> 
+     </span>
+    </p>
+   </div>
+  </div>

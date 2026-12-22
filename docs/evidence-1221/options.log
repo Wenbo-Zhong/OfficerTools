@@ -1,0 +1,20 @@
+Doc
+DocX
+
+
+Mode                        : Textbox
+Format                      : Doc
+RecognizeBullets            : False
+RelativeHorizontalProximity : 1.5
+ImageResolutionX            : 300
+ImageResolutionY            : 300
+SaveFormat                  : Doc
+
+
+
+
+
+SaveFormat : Pptx
+
+
+

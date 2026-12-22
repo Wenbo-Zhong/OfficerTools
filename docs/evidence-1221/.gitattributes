@@ -1,0 +1,7 @@
+# Keep exact engine output, including CRLF and significant spaces.
+* -text whitespace=cr-at-eol
+*.log -whitespace
+*.txt -whitespace
+*.hocr -whitespace
+*.utf8 -whitespace
+*.pdf binary

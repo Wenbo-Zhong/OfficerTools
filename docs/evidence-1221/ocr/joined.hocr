@@ -1,0 +1,12 @@
+  <div class='ocr_page' id='page_1' title='image ""; bbox 0 0 1420 540; ppageno 0'>
+   <div class='ocr_carea' id='block_1_1' title="bbox 51 50 837 385">
+    <p class='ocr_par' id='par_1_1' lang='eng' title="bbox 51 50 837 385">
+     <span class='ocr_line' id='line_1_1' title="bbox 52 50 837 101; baseline -0.001 0; x_size 58.391304; x_descenders 7.391304; x_ascenders 17"><span class='ocrx_word' id='word_1_1' title='bbox 52 50 215 101; x_wconf 89'>office</span> <span class='ocrx_word' id='word_1_2' title='bbox 309 50 469 101; x_wconf 87'>office</span> <span class='ocrx_word' id='word_1_3' title='bbox 562 50 651 101; x_wconf 87'>file</span> <span class='ocrx_word' id='word_1_4' title='bbox 746 50 837 101; x_wconf 92'>file</span> 
+     </span>
+     <span class='ocr_line' id='line_1_2' title="bbox 51 186 791 236; baseline 0 -1; x_size 59.5; x_descenders 7.5; x_ascenders 17.5"><span class='ocrx_word' id='word_1_5' title='bbox 51 186 247 236; x_wconf 91'>ABCD</span> <span class='ocrx_word' id='word_1_6' title='bbox 337 186 503 235; x_wconf 83'>ABD</span> <span class='ocrx_word' id='word_1_7' title='bbox 611 186 791 236; x_wconf 87'>AB?D</span> 
+     </span>
+     <span class='ocr_line' id='line_1_3' title="bbox 51 320 771 385; baseline 0.001 -15; x_size 59.5; x_descenders 7.5; x_ascenders 17.5"><span class='ocrx_word' id='word_1_8' title='bbox 51 320 224 382; x_wconf 95'>Hello,</span> <span class='ocrx_word' id='word_1_9' title='bbox 282 320 466 371; x_wconf 95'>world!</span> <span class='ocrx_word' id='word_1_10' title='bbox 531 320 771 385; x_wconf 95'>(123.45)</span> 
+     </span>
+    </p>
+   </div>
+  </div>

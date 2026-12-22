@@ -1,0 +1,14 @@
+  <div class='ocr_page' id='page_1' title='image ""; bbox 0 0 1200 550; ppageno 0'>
+   <div class='ocr_carea' id='block_1_1' title="bbox 761 53 958 432">
+    <p class='ocr_par' id='par_1_1' lang='chi_sim' title="bbox 761 53 958 432">
+     <span class='ocr_line' id='line_1_1' title="bbox 761 53 958 147; baseline 0 -35; x_size 124.75; x_descenders 35.5; x_ascenders 29.75"><span class='ocrx_word' id='word_1_1' title='bbox 761 53 818 147; x_wconf 86'>第</span> <span class='ocrx_word' id='word_1_2' title='bbox 901 53 958 112; x_wconf 86'>第</span> 
+     </span>
+     <span class='ocr_line' id='line_1_2' title="bbox 761 180 956 273; baseline -0.005 0; x_size 124.75; x_descenders 35.5; x_ascenders 29.75"><span class='ocrx_word' id='word_1_3' title='bbox 761 180 818 273; x_wconf 90'>列</span> <span class='ocrx_word' id='word_1_4' title='bbox 901 215 956 273; x_wconf 63'>列</span> 
+     </span>
+     <span class='ocr_line' id='line_1_3' title="bbox 761 294 955 353; baseline 0 -1; x_size 124.75; x_descenders 35.5; x_ascenders 29.75"><span class='ocrx_word' id='word_1_5' title='bbox 761 295 817 353; x_wconf 81'>测</span> <span class='ocrx_word' id='word_1_6' title='bbox 0 0 1200 550; x_wconf 60'>“</span> <span class='ocrx_word' id='word_1_7' title='bbox 905 294 955 352; x_wconf 95'>中</span> 
+     </span>
+     <span class='ocr_line' id='line_1_4' title="bbox 761 374 958 432; baseline 0.005 -2; x_size 124.75; x_descenders 35.5; x_ascenders 29.75"><span class='ocrx_word' id='word_1_8' title='bbox 761 374 819 432; x_wconf 74'>试</span> <span class='ocrx_word' id='word_1_9' title='bbox 902 374 958 431; x_wconf 74'>文</span> 
+     </span>
+    </p>
+   </div>
+  </div>

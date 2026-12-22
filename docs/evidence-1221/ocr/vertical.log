@@ -1,0 +1,19 @@
+The target architecture is set to "i386".
+Breakpoint 1 at 0x4eb0c9
+Breakpoint 2 at 0x4eb123
+[New Thread 27440.0x5e54 (id 2)]
+[New Thread 27440.0x66a8 (id 3)]
+[New Thread 27440.0x2590 (id 4)]
+Warning. Invalid resolution 0 dpi. Using 70 instead.
+
+Thread 1 hit Breakpoint 1, 0x004eb0c9 in ?? ()
+0x5c3610c
+1 pattern found.
+
+Thread 1 hit Breakpoint 2, 0x004eb123 in ?? ()
+0x5c76a2f
+1 pattern found.
+[Thread 27440.0x2590 (id 4) exited with code 0]
+[Thread 27440.0x66a8 (id 3) exited with code 0]
+[Thread 27440.0x5e54 (id 2) exited with code 0]
+[Inferior 1 (process 27440) exited normally]

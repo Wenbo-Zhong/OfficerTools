@@ -1,0 +1,14 @@
+16.0
+doc pages=1 tables=0 shapes=1 inline=0
+ Evaluation Only. Created with Aspose.Pdf. Copyright 2002-2017 Aspose Pty Ltd.Left FirstThreeRight SecondFour
+shape 13 
+docx pages=1 tables=0 shapes=1 inline=0
+ Evaluation Only. Created with Aspose.Pdf. Copyright 2002-2017 Aspose Pty Ltd.Left FirstThreeRight SecondFour
+shape 13 
+16.0
+slide 1
+1 object 1 
+17 object 3 Evaluation Only. Created with Aspose.Pdf. Copyright 2002-2017 Aspose Pty Ltd.
+17 object 4 Left FirstThree
+17 object 5 Right Second
+17 object 6 Four

@@ -1,0 +1,18 @@
+The target architecture is set to "i386".
+Breakpoint 1 at 0x4eb0c9
+Breakpoint 2 at 0x4eb123
+[New Thread 2200.0x6060 (id 2)]
+[New Thread 2200.0x2708 (id 3)]
+[New Thread 2200.0x238 (id 4)]
+
+Thread 1 hit Breakpoint 1, 0x004eb0c9 in ?? ()
+0x5535325
+1 pattern found.
+
+Thread 1 hit Breakpoint 2, 0x004eb123 in ?? ()
+0x2ead1b7
+1 pattern found.
+[Thread 2200.0x238 (id 4) exited with code 0]
+[Thread 2200.0x2708 (id 3) exited with code 0]
+[Thread 2200.0x6060 (id 2) exited with code 0]
+[Inferior 1 (process 2200) exited normally]
