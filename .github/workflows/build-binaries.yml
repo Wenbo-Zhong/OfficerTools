@@ -1,0 +1,131 @@
+name: Build desktop binaries
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-binaries-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            runner: windows-2022
+            filename: OfficerTools-Windows-x64.zip
+          - platform: macOS-arm64
+            runner: macos-15
+            filename: OfficerTools-macOS-arm64.zip
+          - platform: Ubuntu-x64
+            runner: ubuntu-22.04
+            filename: OfficerTools-Ubuntu-x64.tar.gz
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        if: runner.os != 'Linux'
+        with:
+          python-version: '3.12'
+
+      - name: Install MinGW-w64
+        if: runner.os == 'Windows'
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: mingw-w64-ucrt-x86_64-gcc
+
+      - name: Build Windows ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $mingwBin = Join-Path $env:MSYS2_ROOT 'ucrt64/bin'
+          if (-not (Test-Path (Join-Path $mingwBin 'gcc.exe'))) { throw 'Missing UCRT64 GCC' }
+          $env:Path = "$mingwBin;$env:Path"
+          ./build_windows.ps1
+          python -m officertools_build.verify_binary 'dist/OfficerTools-release/OfficerTools/办公工具箱.exe'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path artifacts | Out-Null
+          Move-Item "dist/OfficerTools-release/$env:PACKAGE" artifacts/
+        env:
+          PACKAGE: ${{ matrix.filename }}
+          MSYS2_ROOT: ${{ steps.msys2.outputs.msys2-location }}
+
+      - name: Build macOS app ZIP
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          brew install opencl-headers tesseract mingw-w64 ffmpeg jpeg-turbo
+          ffmpeg_prefix=$(brew --prefix ffmpeg)
+          jpeg_prefix=$(brew --prefix jpeg-turbo)
+          export PATH="$ffmpeg_prefix/bin:$jpeg_prefix/bin:$PATH"
+          xcrun --show-sdk-version
+          sh build_macos.sh
+          codesign --verify --strict dist/OfficerTools.app
+          python -m officertools_build.verify_binary dist/OfficerTools.app/Contents/MacOS/OfficerTools
+          mkdir artifacts
+          ditto -c -k --keepParent dist/OfficerTools.app "artifacts/$PACKAGE"
+        env:
+          PACKAGE: ${{ matrix.filename }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+
+      - name: Install Miniforge
+        if: runner.os == 'Linux'
+        uses: conda-incubator/setup-miniconda@v4
+        with:
+          miniforge-version: latest
+          activate-environment: ''
+          auto-activate: 'false'
+
+      - name: Build Ubuntu executable archive
+        if: runner.os == 'Linux'
+        shell: bash -el {0}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config \
+            g++-mingw-w64-x86-64-posix fonts-noto-cjk
+          sh build_linux.sh
+          python3 -m officertools_build.verify_binary dist/OfficerTools
+          mkdir artifacts
+          # The PyInstaller onefile payload is already compressed.
+          tar -cf - -C dist OfficerTools | gzip -1 > "artifacts/$PACKAGE"
+        env:
+          PACKAGE: ${{ matrix.filename }}
+
+      - name: Checksum release archive
+        shell: bash
+        run: |
+          cd artifacts
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            shasum -a 256 "$PACKAGE" > "$PACKAGE.sha256"
+          else
+            sha256sum "$PACKAGE" > "$PACKAGE.sha256"
+          fi
+        env:
+          PACKAGE: ${{ matrix.filename }}
+
+      - name: Upload release archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: OfficerTools-${{ matrix.platform }}
+          path: |
+            artifacts/${{ matrix.filename }}
+            artifacts/${{ matrix.filename }}.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

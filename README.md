@@ -19,6 +19,16 @@ python -m officertools pdf-merge --run files=a.pdf|b.pdf
 
 ## 打包
 
+推送到 `main` 后，[GitHub Actions](https://github.com/Wenbo-Zhong/OfficerTools/actions/workflows/build-binaries.yml) 会并行打包 Windows x64、macOS Apple Silicon 和 Ubuntu x86_64。也可以在该页面点击 **Run workflow** 手动构建。进入某次运行的 **Artifacts**，选择对应平台；下载后解开 GitHub 的外层 ZIP，里面是正式构建包和对应的 `.sha256` 校验文件。产物保留 14 天。
+
+| 平台 | 解包后如何启动 |
+| --- | --- |
+| Windows x64 | 解压 `OfficerTools-Windows-x64.zip`，打开 `OfficerTools/办公工具箱.exe`；保留完整目录。 |
+| macOS Apple Silicon | 解压 `OfficerTools-macOS-arm64.zip`，打开 `OfficerTools.app`。应用使用临时签名，未经 Apple 公证。 |
+| Ubuntu x86_64 | 执行 `tar -xzf OfficerTools-Ubuntu-x64.tar.gz`，再运行 `./OfficerTools`。 |
+
+流水线用各平台构建出的程序实际完成一次 ZIP 转换，再上传产物。该检查不包含图形界面、录屏权限或 Windows 屏保的实机验收。
+
 Windows：最低支持 64 位 Windows 10。执行 `powershell -ExecutionPolicy Bypass -File build_windows.ps1`，需要 64 位 Python 3.12 和 MinGW-w64 GCC/G++。每次构建先清理旧输出，最终只保留 `dist/OfficerTools-release/`，内含 `OfficerTools/` 和完整发布包 `OfficerTools-Windows-x64.zip`；`build/` 只保留当前构建目录。重新构建前请关闭正在运行的旧版程序。`办公工具箱.exe` 保存共用运行环境，各工具 EXE 是仅依赖 Windows 系统 DLL 的原生启动器，不再重复打包 Python 或转换依赖。请保留完整目录结构，各工具启动器需要根目录的主程序；使用内置组件时还需要 `vendor` 文件夹。对外分发时请保留完整的 `sources` 和 `licenses`。发布包内置 Ghostscript、Poppler、FFmpeg、Tesseract 和 llama.cpp，优先使用内置组件，无需配置 PATH。应用和扩展组件均以现代 64 位 Windows 为目标，不支持 Windows 7/8/8.1。
 
 构建脚本会按 `officertools_build/locks/windows/vendor-lock.json` 下载并校验组件及对应源码，收集许可证、补丁和构建材料。首次构建需要网络和足够的磁盘空间；组件缓存位于 `.toolchain/`。Python 构建工具统一位于 `officertools_build`，平台脚本使用 `python -m` 启动；`packaging` 保留原生源码、manifest、spec、许可证和 Linux 环境配置。
