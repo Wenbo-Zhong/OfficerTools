@@ -26,7 +26,7 @@ def verify(executable: Path) -> None:
         with ZipFile(archives[0]) as archive:
             if archive.namelist() != [sample.name] or archive.read(sample.name) != content:
                 raise RuntimeError("Packaged program did not preserve the sample name and content")
-        print(f"Packaged ZIP conversion passed: {executable}")
+        print("Packaged ZIP conversion passed.")
 
 
 if __name__ == "__main__":
