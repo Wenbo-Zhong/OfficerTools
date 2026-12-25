@@ -89,7 +89,12 @@ def prepare():
             executable.write_bytes(stream.extractfile("Library/bin/micromamba.exe").read())
         explicit = CACHE / "vendor-explicit.txt"
         explicit.write_text("@EXPLICIT\n" + "\n".join(p["url"] + "#" + p["md5"] for p in lock["conda"]) + "\n", encoding="utf-8")
-        subprocess.run([str(executable), "create", "--prefix", str(PREFIX), "--root-prefix", str(ROOT / ".toolchain/mamba"), "--file", str(explicit), "--yes"], check=True)
+        # This prefix stages PE binaries, imported DLLs, and source metadata.
+        # Conda post-link hooks configure an activated desktop environment;
+        # gdk-pixbuf's loader cache hook stalls on Windows hosted runners.
+        subprocess.run([str(executable), "create", "--prefix", str(PREFIX),
+                        "--root-prefix", str(ROOT / ".toolchain/mamba"),
+                        "--file", str(explicit), "--skip-run-link-scripts", "--yes"], check=True)
     installed = [json.loads(p.read_text(encoding="utf-8")) for p in (PREFIX / "conda-meta").glob("*.json")]
     actual = {p["name"]: p["sha256"] for p in installed}
     for package in lock["conda"]:

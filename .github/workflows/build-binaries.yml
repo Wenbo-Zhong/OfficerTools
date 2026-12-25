@@ -57,7 +57,12 @@ jobs:
           if (-not (Test-Path (Join-Path $mingwBin 'gcc.exe'))) { throw 'Missing UCRT64 GCC' }
           $env:Path = "$mingwBin;$env:Path"
           ./build_windows.ps1
-          python -m officertools_build.verify_binary 'dist/OfficerTools-release/OfficerTools/办公工具箱.exe'
+          $packageRoot = 'dist/OfficerTools-release/OfficerTools'
+          & "$packageRoot/vendor/Library/bin/ffmpeg.exe" -version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$packageRoot/vendor/Library/bin/pdftoppm.exe" -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m officertools_build.verify_binary "$packageRoot/办公工具箱.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path artifacts | Out-Null
           Move-Item "dist/OfficerTools-release/$env:PACKAGE" artifacts/

@@ -20,7 +20,9 @@ def build(target):
         raise RuntimeError("需要 x86_64 MinGW-w64 交叉编译器，当前编译器：" + machine)
     target = Path(target)
     target.parent.mkdir(parents=True, exist_ok=True)
-    flags = ["-std=c++17", "-mwindows", "-municode", "-Os", "-s", "-static",
+    # The supported Windows baseline is 10. Older MinGW headers default to
+    # Windows Server 2003 and hide GetTickCount64 and SetProcessDPIAware.
+    flags = ["-std=c++17", "-D_WIN32_WINNT=0x0A00", "-mwindows", "-municode", "-Os", "-s", "-static",
              "-Wall", "-Wextra", "-Werror", "-finput-charset=UTF-8"]
     libraries = ["-lgdiplus", "-lole32", "-lwinmm", "-lshell32"]
     header = target.parent / "slideshow_rules.h"
