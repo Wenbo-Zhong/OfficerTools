@@ -1,0 +1,172 @@
+[
+  {
+    "name": "8071_093.3B",
+    "total": 3144,
+    "placed": 2766,
+    "missing": 378,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452",
+    "seconds": 629.6659226670163,
+    "previous": 2753,
+    "added": [
+      {
+        "offset": 184,
+        "text": "\"",
+        "box": [
+          179,
+          436,
+          194,
+          448
+        ]
+      },
+      {
+        "offset": 185,
+        "text": "I",
+        "box": [
+          197,
+          437,
+          210,
+          469
+        ]
+      },
+      {
+        "offset": 186,
+        "text": "t",
+        "box": [
+          213,
+          445,
+          225,
+          468
+        ]
+      },
+      {
+        "offset": 187,
+        "text": "'",
+        "box": [
+          228,
+          435,
+          234,
+          447
+        ]
+      },
+      {
+        "offset": 188,
+        "text": "s",
+        "box": [
+          234,
+          448,
+          247,
+          469
+        ]
+      },
+      {
+        "offset": 2028,
+        "text": "\"",
+        "box": [
+          2148,
+          1082,
+          2163,
+          1094
+        ]
+      },
+      {
+        "offset": 2029,
+        "text": "I",
+        "box": [
+          2166,
+          1083,
+          2179,
+          1115
+        ]
+      },
+      {
+        "offset": 2263,
+        "text": "\"",
+        "box": [
+          1989,
+          1401,
+          2004,
+          1412
+        ]
+      },
+      {
+        "offset": 2264,
+        "text": "I",
+        "box": [
+          2006,
+          1401,
+          2019,
+          1433
+        ]
+      },
+      {
+        "offset": 2833,
+        "text": "\"",
+        "box": [
+          2877,
+          541,
+          2893,
+          553
+        ]
+      },
+      {
+        "offset": 2834,
+        "text": "I",
+        "box": [
+          2896,
+          542,
+          2909,
+          574
+        ]
+      },
+      {
+        "offset": 3574,
+        "text": "\"",
+        "box": [
+          2913,
+          1591,
+          2920,
+          1603
+        ]
+      },
+      {
+        "offset": 3575,
+        "text": "I",
+        "box": [
+          2922,
+          1591,
+          2944,
+          1623
+        ]
+      }
+    ]
+  },
+  {
+    "name": "8087_054.3B",
+    "total": 3444,
+    "placed": 3143,
+    "missing": 301,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "dab6db0f4c32296f313c7f1e7e139b13d7c69be65c64d6016f85ea67ebca9102",
+    "seconds": 706.1332818749943,
+    "previous": 3143,
+    "added": []
+  },
+  {
+    "name": "phototest",
+    "total": 225,
+    "placed": 221,
+    "missing": 4,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d2241a1eb6d6cd2eb6544b8e228c2862c852b7467d16ed636caa32179b780692",
+    "seconds": 9.10388945802697,
+    "previous": 221,
+    "added": []
+  }
+]

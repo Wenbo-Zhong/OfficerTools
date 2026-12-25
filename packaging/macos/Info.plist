@@ -24,5 +24,7 @@
   <true/>
   <key>NSPrincipalClass</key>
   <string>NSApplication</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>录制您选择的麦克风，并与屏幕或系统声音一起保存。</string>
 </dict>
 </plist>

@@ -57,12 +57,16 @@ def convert(job):
     compressed = ds.file_meta.TransferSyntaxUID.is_compressed
     from .dicom_supplemental import ENHANCED_KEYS
     enhanced = None
-    if any(key in ds for key in ENHANCED_KEYS):
+    if any(key in ds for key in ENHANCED_KEYS) and profile == "standard":
         from .dicom_enhanced import Plan
         enhanced = Plan(ds, count, job)
     if profile == "original-gray":
         from . import dicom_original
         original_intercept = dicom_original.validate(ds, job)
+        if any(key in ds for key in ENHANCED_KEYS):
+            dicom_original.unsupported("增强调色板的原版处理尚未核实")
+        if not isinstance(original_intercept, int) and scale != 100:
+            dicom_original.unsupported("全 16 位无符号路径的缩放尚未核实，请使用 100%")
         size = dicom_original.dimensions(cols, rows, scale)
     if size[0] * size[1] > 100_000_000:
         raise ValueError("DICOM 缩放后的图片超过一亿像素，请降低缩放比例。")
@@ -98,6 +102,15 @@ def convert(job):
         if enhanced and overlays:
             raise ValueError("DICOM 增强调色板的数据帧覆盖层尚未核实合成语义，请关闭覆盖层后导出。")
     outputs, supplemental_frames = [], 0
+    color_transform = None
+    if profile == "standard" and not enhanced and ds.get("ICCProfile") and (
+            samples == 3 or ds.PhotometricInterpretation == "PALETTE COLOR"):
+        from PIL import ImageCms
+        from .color_profiles import srgb_transform
+        try:
+            color_transform = srgb_transform(ds.ICCProfile, "RGB")
+        except (TypeError, ValueError, OSError, ImageCms.PyCMSError) as error:
+            raise ValueError("DICOM 彩色影像的 ICC 色彩配置无效或与 RGB 像素不符。") from error
     rendered = ((image, None) for image, _ in enhanced.images(frames, job)) if enhanced else (
         (None, packet) for packet in frames)
     output_count = len(enhanced.groups) if enhanced else count
@@ -106,7 +119,7 @@ def convert(job):
         if packet is not None:
             data, planar, photometric = packet
             from .dicom_supplemental import pixel_presentation, render as supplemental
-            presentation = pixel_presentation(ds, n)
+            presentation = pixel_presentation(ds, n) if profile == "standard" else ""
             values = stored_values(ds, data, compressed)
             if len(values) != rows * cols * samples:
                 raise ValueError("DICOM 解码后的像素数量与行列、通道数不符。")
@@ -121,6 +134,8 @@ def convert(job):
                 image = palette(ds, values, (cols, rows))
             else:
                 image = grayscale(ds, values, photometric, (cols, rows), job, n, warnings)
+        if color_transform is not None and image.mode == "RGB":
+            image = ImageCms.applyTransform(image, color_transform)
         if overlays:
             from .dicom_overlay import apply
             image = apply(image, overlays, n, color)
@@ -150,12 +165,20 @@ def convert(job):
                    + ("主路径使用显示查找表输出灰度。" if enhanced.gray else
                       "增强调色板使用主/次路径、最高位拼接、混合权重与 ICC 到 sRGB 色彩转换。"))
     if profile == "original-gray":
-        message = ("已导出 {} 帧 8 位 {}，使用原版灰度兼容的整数窗口与 10 位定点截断；"
-                   "范围统计包含填充值，缩放采用原版 15 位定点取样及边界规则。").format(count, label)
+        if isinstance(original_intercept, int):
+            message = ("已导出 {} 帧 8 位 {}，使用原版灰度兼容的整数窗口与 10 位定点截断；"
+                       "范围统计包含填充值，缩放采用原版 15 位定点取样及边界规则。").format(count, label)
+        else:
+            message = ("已导出 {} 帧 8 位 {}，使用原版全 16 位无符号灰度的双次中点取整、"
+                       "单精度增益和向零截断；按存储顺序导出，使用顶层窗口，"
+                       "不应用 MONOCHROME1/Presentation 反转、查找表、填充值排除或覆盖层。"
+                       "逐帧窗口不参与此兼容显示；完整增强 IOD 尚未核实。").format(count, label)
         if output_format == "jpeg":
             message += " JPEG 使用已核实的原版灰度编码与量化取整。"
     if supplemental_frames:
         message += " {} 帧按补充调色板分流：灰度值应用显示设置，彩色索引直接查表。".format(supplemental_frames)
+    if color_transform is not None:
+        message += " 彩色像素已按 ICC 转换为 sRGB。"
     if job.flag("show-overlays"):
         separate = sum(plane["storage"] == "separate" for plane in overlays)
         embedded = len(overlays) - separate

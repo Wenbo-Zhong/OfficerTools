@@ -5,6 +5,7 @@ import math
 from PIL import Image, ImageStat
 
 from .image_frames import displayed_frame
+from .color_profiles import srgb_image
 
 
 @dataclass(frozen=True)
@@ -23,16 +24,82 @@ class PhotoSignature:
     frames: tuple
     durations: tuple
     loop: object
+    has_poster: bool = False
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """One policy for scanning, review scores and pre-cleanup revalidation."""
+    mode: str = "safe"
+    threshold: float = 6
+
+    @classmethod
+    def from_job(cls, job):
+        mode = job.opt("comparison", "safe")
+        if mode not in ("safe", "original-pixels"):
+            raise ValueError("图片比较方式请选择 safe 或 original-pixels。")
+        key, default, lower, upper = (
+            ("similarity", 95, 1, 100) if mode == "original-pixels" else
+            ("threshold", 6, 0, 256))
+        message = ("原版评分阈值必须是 1～100 的整数。" if mode == "original-pixels"
+                   else "相似图片距离阈值必须是 0～256 的整数。")
+        try:
+            value = job.number(key, default)
+            if not math.isfinite(value) or not lower <= value <= upper or not value.is_integer():
+                raise ValueError(message)
+        except (TypeError, ValueError):
+            raise ValueError(message) from None
+        return cls(mode, int(value))
+
+    def signature(self, path, checkpoint=lambda: None):
+        if self.mode == "original-pixels":
+            from .photo_original import signature as original_signature
+            return original_signature(path, checkpoint)
+        return signature(path, checkpoint)
+
+    def score(self, first, second):
+        if self.mode == "original-pixels":
+            from .photo_original import similarity
+            return similarity(first, second)
+        return structure_similarity(first, second)
+
+    def matches(self, first, second, checkpoint=lambda: None):
+        if self.mode == "original-pixels":
+            checkpoint()
+            score = self.score(first, second)
+            return score is not None and score >= self.threshold
+        return matches(first, second, self.threshold, checkpoint)
+
+    @property
+    def description(self):
+        if self.mode == "original-pixels":
+            return ("原版亮度差评分 · 阈值 {}% · 按文件名排序，以首张未入组图片作代表；"
+                    "限同尺寸、边长不超过 200 的单帧 RGB/灰度，未核实输入单列说明。"
+                    "分数按未舍入值判定，不代表可安全删除。").format(self.threshold)
+        return "安全筛选 · 同组任意两张均需通过画面、颜色、比例及各帧检查。"
 
 
 def signature(path, checkpoint=lambda: None):
     frames, durations = [], []
     with Image.open(path) as source:
         count = getattr(source, "n_frames", 1)
+        # APNG's optional default image is a poster, not a playable frame.
+        # Retain its pixels for comparison, but never confuse it with a
+        # playable first frame whose duration happens to be zero.
+        has_poster = source.format == "PNG" and count > 1 and bool(source.info.get("default_image"))
         loop = source.info.get("loop") if count > 1 else None
         for index in range(count):
             checkpoint()
-            frame = displayed_frame(source, index).convert("RGBA")
+            frame = displayed_frame(source, index)
+            profile = frame.info.get("icc_profile")
+            if profile:
+                rgba = frame.convert("RGBA")
+                # Handle palette transparency and retain the original alpha.
+                mode = {"LA": "L", "RGBA": "RGB", "P": "RGB", "PA": "RGB"}.get(frame.mode, frame.mode)
+                frame = srgb_image(frame.convert(mode), profile, "图片")
+                frame.putalpha(rgba.getchannel("A"))
+            else:
+                frame = frame.convert("RGBA")
             # Invisible RGB values must not distinguish two identical displays.
             canvas = Image.new("RGBA", frame.size, "white")
             canvas.alpha_composite(frame)
@@ -53,13 +120,14 @@ def signature(path, checkpoint=lambda: None):
                 luminance.mean[0], luminance.stddev[0],
                 colour.getchannel("Cb").tobytes() + colour.getchannel("Cr").tobytes()))
             durations.append(source.info.get("duration", 0) if count > 1 else 0)
-    return PhotoSignature(tuple(frames), tuple(durations), loop)
+    return PhotoSignature(tuple(frames), tuple(durations), loop, has_poster)
 
 
 def matches(first, second, threshold, checkpoint=lambda: None):
     """Require every displayed frame to pass all checks; threshold is 0..256."""
     if (len(first.frames) != len(second.frames)
-            or first.durations != second.durations or first.loop != second.loop):
+            or first.durations != second.durations or first.loop != second.loop
+            or first.has_poster != second.has_poster):
         return False
     for a, b in zip(first.frames, second.frames):
         checkpoint()

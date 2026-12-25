@@ -1,0 +1,14 @@
+F.....
+======================================================================
+FAIL: test_both_original_archives_all_grayscale_outputs (test_original_evidence.OriginalDicomEvidenceTests.test_both_original_archives_all_grayscale_outputs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bytedance/workspace/OfficerTools/tests/test_original_evidence.py", line 143, in test_both_original_archives_all_grayscale_outputs
+    self.assertEqual(outputs, 114)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 112 != 114
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.714s
+
+FAILED (failures=1)

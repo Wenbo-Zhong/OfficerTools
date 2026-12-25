@@ -1,0 +1,12 @@
+test_capture_pause_finalizes_a_real_playable_segment (test_runtime.RecordingLaunchTests.test_capture_pause_finalizes_a_real_playable_segment) ... ok
+test_explicit_overrides_win_but_qwen_settings_remain_isolated (test_runtime.RuntimeTests.test_explicit_overrides_win_but_qwen_settings_remain_isolated) ... ok
+test_linux_resource_paths_and_qwen_libraries_share_the_same_environment (test_runtime.RuntimeTests.test_linux_resource_paths_and_qwen_libraries_share_the_same_environment) ... ok
+test_missing_bundled_paths_preserve_user_environment (test_runtime.RuntimeTests.test_missing_bundled_paths_preserve_user_environment) ... ok
+test_run_cmd_passes_overrides_to_a_real_child_without_changing_parent (test_runtime.RuntimeTests.test_run_cmd_passes_overrides_to_a_real_child_without_changing_parent) ... ok
+test_spawn_flags_preserve_windows_suspended_process_tree_setup (test_runtime.RuntimeTests.test_spawn_flags_preserve_windows_suspended_process_tree_setup) ... ok
+test_windows_poppler_settings_only_apply_to_vendor_library_bins (test_runtime.RuntimeTests.test_windows_poppler_settings_only_apply_to_vendor_library_bins) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.727s
+
+OK

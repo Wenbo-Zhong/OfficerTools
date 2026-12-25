@@ -66,29 +66,36 @@ class Budget:
             result.append(replace(source, polygons=remaining))
         return self.checked(result)
 
-    def knockout(self, backdrop, source):
-        """The renderer's atomic fill/stroke wrapper replaces fill under ink."""
-        result = []
+    def knockout(self, backdrop, source, retain_boundaries=False):
+        """A later paint replaces the earlier contribution under its shape."""
+        result, remaining = [], source.polygons
         for old in backdrop:
             outside = self.boolean(old.polygons, source.polygons, pyclipper.CT_DIFFERENCE)
             if outside:
                 result.append(replace(old, polygons=outside))
-        if source.polygons:
-            result.append(source)
+            if retain_boundaries:
+                overlap = self.boolean(old.polygons, source.polygons, pyclipper.CT_INTERSECTION)
+                if overlap:
+                    result.append(replace(source, polygons=overlap))
+                    remaining = self.boolean(remaining, old.polygons, pyclipper.CT_DIFFERENCE)
+        if remaining:
+            result.append(replace(source, polygons=remaining))
         return self.checked(result)
 
 
-def editable_group_regions(page, *, blends=False):
+def editable_group_regions(page, *, blends=False, isolated_knockout=False, sample_knockout_colors=False,
+                           backdrop_knockout=False, native_page_colors=False):
     """Keep normal uniform paths as vectors after composing each group once.
 
     Called only after the source Form's colorspace/mask/blend rules passed.
-    Gradients, text, images, knockout, device hairlines and large subdivisions
+    Gradients, text, images, unchecked knockout, device hairlines and large subdivisions
     keep their original appearance. Source geometry uses the existing .04 pt
     curve/outline and .001 pt polygon rules; no pixel buffer is allocated.
     """
     try:
         kind, space = page.parent.xref_get_key(page.xref, "Group/CS")
-        if kind != "null" and space != "/DeviceRGB":
+        if (kind != "null" and space != "/DeviceRGB"
+                and not (native_page_colors and space in ("/DeviceGray", "/DeviceCMYK"))):
             return None
         drawings = page.get_drawings(extended=True)
         log = page.get_bboxlog()
@@ -109,7 +116,7 @@ def editable_group_regions(page, *, blends=False):
 
         def close():
             frame = frames.pop()
-            if frame["knockout"] and frame["paints"] != 1:
+            if frame["knockout"] == "wrapper" and frame["paints"] != 1:
                 raise ValueError("Only the native single fill/stroke wrapper may knock out")
             regions = []
             for region in frame["regions"]:
@@ -127,6 +134,8 @@ def editable_group_regions(page, *, blends=False):
                 frames[-1]["regions"] = budget.checked(regions)
                 return
             for region in regions:
+                # Whole-page native sampling needs the real paint partition;
+                # blending here only supplies provisional color and alpha.
                 frames[-1]["regions"] = budget.over(
                     frames[-1]["regions"], region, frame["blend"])
 
@@ -148,11 +157,23 @@ def editable_group_regions(page, *, blends=False):
                         return None
                 if not math.isfinite(alpha) or not 0 <= alpha <= 1 or len(frames) > 32:
                     return None
-                # pdf_show_path adds this wrapper around one combined paint
-                # when stroke alpha is between zero and one. Source knockout
-                # Forms were rejected before entering this conversion.
-                if frames[-1]["knockout"] or knockout and (alpha != 1 or path.get("isolated", True)):
+                # The isolated Form starts with a transparent backdrop. MuPDF
+                # also emits a non-isolated wrapper for a single fill+stroke.
+                if frames[-1]["knockout"]:
                     return None
+                if knockout:
+                    if path.get("isolated", True):
+                        if not isolated_knockout or mode != "Normal":
+                            return None
+                        knockout = "isolated"
+                    elif backdrop_knockout and mode == "Normal":
+                        # A compositor-generated combined fill/stroke wrapper
+                        # also enters here; it is dealt with as one paint below.
+                        knockout = "backdrop"
+                    elif alpha == 1:
+                        knockout = "wrapper"
+                    else:
+                        return None
                 frames.append(dict(level=level, alpha=alpha, regions=[], knockout=knockout,
                                    paints=0, blend=blend))
             elif path["type"] == "clip":
@@ -162,7 +183,8 @@ def editable_group_regions(page, *, blends=False):
                     return None
                 frame = frames[-1]
                 frame["paints"] += 1
-                if frame["knockout"] and (path["type"] != "fs" or frame["paints"] != 1):
+                if (frame["knockout"] == "wrapper" and (path["type"] != "fs" or frame["paints"] != 1)
+                        or frame["knockout"] == "isolated" and path["type"] == "fs"):
                     return None
                 active = [page_clip, *[clip for _, clip in clips]]
                 for item in converted(path, path_commands(path), active):
@@ -172,8 +194,16 @@ def editable_group_regions(page, *, blends=False):
                         return None
                     region = Region(filled(path_commands(item)), color, alpha)
                     budget.checked([region])
-                    compose = budget.knockout if frame["knockout"] else budget.over
-                    frame["regions"] = compose(frame["regions"], region)
+                    # MuPDF skips zero-opacity source paths in an isolated PDF
+                    # knockout group. Keep the earlier paint under that path.
+                    if frame["knockout"] in ("isolated", "backdrop") and alpha == 0:
+                        continue
+                    if frame["knockout"]:
+                        frame["regions"] = budget.knockout(
+                            frame["regions"], region,
+                            sample_knockout_colors and frame["knockout"] in ("isolated", "backdrop"))
+                    else:
+                        frame["regions"] = budget.over(frame["regions"], region)
         while len(frames) > 1:
             close()
         return [polygon_path(region.polygons, {"seqno": 0}, region.color, region.alpha)

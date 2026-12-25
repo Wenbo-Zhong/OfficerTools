@@ -169,17 +169,23 @@ def remove_image_watermark(job):
     from pypdf.generic import ContentStream, DictionaryObject, NameObject, DecodedStreamObject
     from officertools.engine.image_match import similarity
 
-    with Image.open(job.file("sample")) as source:
-        sample = ImageOps.exif_transpose(source).convert("RGBA")
     reader = _reader(job.file(), job.opt("password"))
     writer = PdfWriter()
     selected = set(parse_ranges(job.opt("ranges"), len(reader.pages)))
     preview = job.flag("preview") if job.opt("preview") else True
     mode = job.opt("match", "exact")
-    threshold = job.number("similarity", 97)
-    if mode not in ("exact", "similar") or not 80 <= threshold <= 100:
+    threshold = job.number("similarity", 97) if mode != "stream-md5" else 100
+    if mode not in ("exact", "similar", "stream-md5") or (
+            mode != "stream-md5" and not 80 <= threshold <= 100):
         raise ValueError("请选择有效匹配方式，相似度须为 80～100。")
     log = []
+    if mode == "stream-md5":
+        from .image_streams import digest, sample_digest
+        sample_md5, description = sample_digest(job)
+        log.append(description)
+    else:
+        with Image.open(job.file("sample")) as source:
+            sample = ImageOps.exif_transpose(source).convert("RGBA")
     total = 0
 
     def prune(stream, resources, matches, depth=0):
@@ -225,6 +231,16 @@ def remove_image_watermark(job):
                     xref, mask = entry[:2]
                     if not xref:
                         continue
+                    if mode == "stream-md5":
+                        data = source_doc.xref_stream_raw(xref)
+                        value = digest(data) if data else None
+                        matched = value == sample_md5
+                        log.append("第 {} 页 · 图片 {} · {} 字节 · MD5 {} · {}".format(
+                            index+1, xref, len(data) if data else 0, value or "无原始流",
+                            "匹配" if matched else "未匹配"))
+                        if matched:
+                            matches.add(xref)
+                        continue
                     pix = fitz.Pixmap(source_doc, xref)
                     if pix.colorspace and pix.colorspace.n != 3:
                         pix = fitz.Pixmap(fitz.csRGB, pix)
@@ -249,4 +265,7 @@ def remove_image_watermark(job):
     if preview:
         return Result("找到 {} 个图片水印，原文件未修改。\n".format(total) + "\n".join(log), [report])
     dest = job.outdir / (safe_stem(job.file()) + "_no_watermark.pdf")
-    return Result("已移除 {} 个匹配图片水印，原文件保留。".format(total), [_write(writer, dest), report])
+    message = "已移除 {} 个匹配图片水印，原文件保留。".format(total)
+    if mode == "stream-md5":
+        message += " 本工具删除匹配的图片绘制指令；原版命中后的最终替换外观尚未核实。"
+    return Result(message, [_write(writer, dest), report])

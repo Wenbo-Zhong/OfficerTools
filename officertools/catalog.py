@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Dict, List, NamedTuple
 from officertools.platform_support import platform_profile
 from officertools.engine.slideshow_rules import EFFECTS as SLIDESHOW_EFFECTS
+from officertools.engine.media.recording_devices import AUDIO_MODES
 
 
 class Field(NamedTuple):
@@ -238,7 +239,7 @@ TOOLS: List[Tool] = [
         F("lang", "语言", "text", "chi_sim+eng"),
     ), "屏幕OCR"),
     Tool("screenshot", "截屏", "录屏截屏", "按显示器真实像素截取全屏。", (), "截屏"),
-    Tool("screen-record", "屏幕录像", "录屏截屏", "用 FFmpeg 录制屏幕和系统声音（若设备可用）。", (
+    Tool("screen-record", "屏幕录像", "录屏截屏", "录制屏幕，可选择麦克风、系统声音或两路混音。", (
         F("seconds", "录制秒数，0 表示手动停止", "number", "15"),
         F("fps", "帧率", "number", "30"),
     ), "屏幕录像"),
@@ -248,7 +249,12 @@ TOOLS: List[Tool] = [
     ), "GIF录制"),
     Tool("voice-record", "录音", "录屏截屏", "用 FFmpeg 录制麦克风。", (
         F("seconds", "秒数", "number", "10"),
+        F("audio-device", "麦克风", "text"),
     ), "录音"),
+    Tool("audio-mix", "两路音频混合", "录屏截屏", "按原版 16 位非线性公式混合两路音频，保留第二路延迟。", (
+        F("first", "第一路音频", "file"), F("second", "第二路音频", "file"),
+        F("second-delay", "第二路延迟（秒）", "number", "0"),
+    ), "两路音频混合"),
     Tool("annotate", "截图标注", "录屏截屏", "在截图上画线、矩形和文字，按原始像素保存。", (), "截图标注"),
     Tool("magnifier", "放大镜", "录屏截屏", "放大屏幕上的一块区域，按真实像素取样。", (
         F("factor", "倍数", "choice", "2", ("2", "3", "4")),
@@ -282,7 +288,12 @@ TOOLS: List[Tool] = [
     ), "重复文件"),
     Tool("dup-photos", "重复图片", "文件", "按显示朝向、画面、颜色和比例查找相似图片；并排对比后可移到可恢复备份。", (
         F("dir", "文件夹", "dir"),
-        F("threshold", "距离阈值（0～256），越小越严格", "number", "6"),
+        F("comparison", "比较方式", "choice", "safe", ("safe", "original-pixels"),
+          "safe：安全筛选；original-pixels：原版亮度差评分，限同尺寸、边长≤200 的单帧 RGB/灰度，其他输入会注明未参与比较。"),
+        F("threshold", "安全筛选距离阈值（0～256）", "number", "6", (),
+          "仅用于 safe，越小越严格。"),
+        F("similarity", "原版最低评分（1～100%）", "number", "95", (),
+          "仅用于 original-pixels；按首张未入组图片作代表，原始分数达到阈值即匹配，清理前仍须核对画面。"),
     ), "重复图片"),
     Tool("dup-audio", "重复音频", "文件", "按文件内容查找重复音频。", (
         F("dir", "文件夹", "dir"),
@@ -352,7 +363,7 @@ _extra = {
         F("jpeg-quality","JPEG 质量（5～95）","number","80",(),
           "仅 JPEG 使用，必须为 5～95 的整数；较低质量生成更小文件。PNG 忽略此项。"),
         F("display-profile","显示兼容方式","choice","standard",("standard","original-gray"),
-          "standard 为标准 DICOM 显示；original-gray 按原版整数窗口与定点缩放输出真实 PNG 或 JPEG。兼容限未压缩单帧 MONOCHROME2、16 位容器、斜率 1 与整数截距，不能组合查找表或覆盖层。"),
+          "standard：标准显示；original-gray：未压缩 16 位原版灰度。有符号/低位深限旧单帧规则；全 16 位无符号支持正斜率、顶层窗口、MONOCHROME1/2 及按存储序多帧，限 100% 且不反转，不使用逐帧窗口或查找表。"),
         F("scale","导出缩放比例（%）","text","100",(),"100 为原尺寸，200 为宽高各两倍；可输入小数。"),
         F("scale-filter","缩放插值","choice","lanczos",("nearest","bilinear","bicubic","lanczos"),
           "仅标准显示使用此选项：nearest 保留离散像素，其余方式平滑缩放；原版灰度兼容固定使用原版取样。"),
@@ -381,9 +392,14 @@ _extra = {
     "pdf-to-image": (F("ranges","页码范围，可空","text"),F("fmt","输出格式","choice","png",("png","jpeg","tiff","bmp","webp"))),
     "screenshot": (F("bbox","截取区域：左,上,宽,高；留空为全屏","text"),),
     "screen-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),
-        F("audio-device","声音设备名称，可空","text","",(),"使用 FFmpeg DirectShow 音频设备名；录系统声需系统提供混音/回环设备。"),
+        F("display", "显示器编号（Mac，从 0 开始）", "number", "0"),
+        F("audio-mode", "录制声音", "choice", "静音", AUDIO_MODES),
+        F("audio-device","麦克风","text"),
+        F("system-audio-device", "系统声音源", "text", "", (),
+          "Mac 使用原生 ScreenCaptureKit；Windows 需系统提供回环设备；Linux 选择 .monitor 声音源。"),
         F("highlight-pointer", "录制时高亮鼠标（Windows）", "check", "0")),
-    "gif-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),),
+    "gif-record": (F("bbox","录制区域：左,上,宽,高；留空为全屏","text"),
+                   F("display", "显示器编号（Mac，从 0 开始）", "number", "0")),
     "audio-convert": (F("bitrate","音频码率 kbps，0 自动","number","0"),F("sample-rate","采样率 Hz，0 自动","number","0"),F("channels","声道数，0 保持","choice","0",("0","1","2")),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
     "video-convert": (F("width","输出宽度（偶数），0 保持","number","0"),F("fps","帧率，0 保持","number","0"),F("crf","画质 CRF，越小越清晰（0–51）","number","23"),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
     "pdf-deskew": (F("max-angle", "最大倾斜角度（0.2–90°）", "number", "10"),
@@ -395,6 +411,8 @@ _extra = {
         F("rotation-fill", "旋转填充颜色", "text", "#FFFFFF", help="使用 #RRGGBB，例如 #FFFFFF 白色或 #F5F5F5 浅灰色。"),
         F("scan-jpeg", "扫描图片 JPEG 方式", "choice", "standard", ("standard", "original"), "images 模式可选 original 原版兼容编码；透明与黑白图片保留标准方式。"),
         *ORIENTATION_FIELDS,
+        F("orientation-rotate", "指定选中页顺时针转向", "choice", "0", ("0", "90", "180", "270"),
+          "非 0 时优先于自动朝向；用于文字过少、竖排或图文混排的扫描页。"),
         F("mode", "输出方式", "choice", "preserve", ("preserve", "images", "raster"), "preserve：整页旋转并保留文字、矢量和链接；images：分别旋转扫描图片，保持原页尺寸、图片位置及其他对象；raster：重建扫描页。"),
         F("trim", "裁去页面白边", "check", "0"), F("margin", "裁白边后保留像素", "number", "12"),
         F("scan-color", "纠偏后色彩", "choice", "original", ("original", "mono", "gray"), "images 模式仅改变图片色彩；其他模式的黑白或灰度会重建处理页。"),
@@ -448,7 +466,7 @@ _summaries = {
     "ocr-pdf": "离线识别扫描 PDF，支持密码和页码范围。缺少语言包时可用 Qwen 备用识别。",
     "ocr-screen": "框选屏幕区域后离线识别。支持 Tesseract 和 Qwen 多语言备用引擎。",
     "dicom-preview": "批量导出 8 位 PNG/JPEG，支持整数/浮点灰度、高位深 RGB、普通/分段及 MONOCHROME2 补充调色板、多帧预设和覆盖层；增强超声可按空间、时间组合增强调色板数据帧，并用 ICC 转为 sRGB。压缩支持 RLE/JPEG/JPEG-LS/JPEG 2000，部分编码依赖内置 FFmpeg。original-gray 提供已核实的原版灰度与 JPEG 编码。",
-    "screen-record": "录制全屏或指定区域，可选择音频设备。点击取消会停止并保留已录制内容。",
+    "screen-record": "录制全屏或指定区域，支持麦克风、系统声音或两路混音。暂停后可继续；点击取消会停止并保存。Mac 原生录屏需 macOS 13，区域预览需 14，麦克风需 15。区域使用桌面全局坐标，跨屏区域需分别录制。",
     "screenshot": "截取全屏或自选区域，按真实像素保存。",
     "pdf-deskew": "批量校正 PDF / TIFF 扫描页。支持密码、页码范围和裁白边，另存输出，保留原件。",
     "pdf-bw": "批量将 PDF / TIFF 转为真正的黑白二值图、抖动黑白或灰度，保留未选中的页面。",
@@ -509,8 +527,14 @@ TOOLS = _updated + [
         F("border-color", "链接边框颜色", "text", "#0000ff"),
         F("border-style", "链接边框样式", "choice", "solid", ("solid", "dashed", "underline", "inset", "beveled"))), "PDF添加链接"),
     Tool("pdf-remove-watermark", "PDF 图片水印移除", "PDF", "按样板匹配并移除独立图片水印，保留文字和其他图像；已与扫描底图合并的水印无法单独移除。", (
-        F("file", "PDF 文件", "files"), F("sample", "图片水印样板", "file"),
-        F("match", "样板匹配方式", "choice", "exact", ("exact", "similar"), "exact：像素相同；similar：允许重压缩或缩放，先预览分数再移除。"),
+        F("file", "PDF 文件", "files"), F("sample", "图片水印样板（像素匹配）", "file"),
+        F("match", "样板匹配方式", "choice", "exact", ("exact", "similar", "stream-md5"),
+          "exact：像素相同；similar：允许重压缩或缩放；stream-md5：从样本 PDF 取原始图片流匹配摘要，原版上游与最终替换外观尚未核实。先预览再移除。"),
+        F("sample-pdf", "样本 PDF（流匹配）", "file"),
+        F("sample-page", "样本 PDF 页码", "number", "1"),
+        F("sample-index", "样本页图片序号", "number", "1", (),
+          "仅用于 stream-md5，按样本页枚举的独立图片对象从 1 编号，报告会列出对象及摘要。"),
+        F("sample-password", "样本 PDF 打开密码，可空", "text"),
         F("similarity", "相似匹配最低分数（80～100）", "number", "97"),
         F("ranges", "页码范围，留空全部", "text"), F("password", "打开密码，可空", "text"),
         F("preview", "只查找并输出匹配报告", "check", "1")), "PDF图片水印移除"),

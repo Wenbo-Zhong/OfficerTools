@@ -1,0 +1,20 @@
+test_audio_mode_never_silently_drops_requested_second_source (test_recording_alignment.DeviceRulesTests.test_audio_mode_never_silently_drops_requested_second_source) ... ok
+test_mac_screen_index_is_discovered_and_camera_is_never_selected (test_recording_alignment.DeviceRulesTests.test_mac_screen_index_is_discovered_and_camera_is_never_selected) ... ok
+test_native_permission_startup_cannot_wait_forever (test_recording_alignment.DeviceRulesTests.test_native_permission_startup_cannot_wait_forever) ... ok
+test_negative_windows_and_linux_region_coordinates_are_retained (test_recording_alignment.DeviceRulesTests.test_negative_windows_and_linux_region_coordinates_are_retained) ... ok
+test_nonzero_list_only_exit_is_not_a_device_failure (test_recording_alignment.DeviceRulesTests.test_nonzero_list_only_exit_is_not_a_device_failure) ... ok
+test_resume_keeps_display_identity_when_indices_change (test_recording_alignment.DeviceRulesTests.test_resume_keeps_display_identity_when_indices_change) ... ok
+test_all_original_2048_pairs_against_independent_rational_oracle (test_recording_alignment.MixerOracleTests.test_all_original_2048_pairs_against_independent_rational_oracle) ... ok
+test_known_original_boundary_matrix (test_recording_alignment.MixerOracleTests.test_known_original_boundary_matrix) ... ok
+test_pcm_rejects_clock_or_sample_length_mismatch (test_recording_alignment.MixerOracleTests.test_pcm_rejects_clock_or_sample_length_mismatch) ... ok
+test_finalize_failure_preserves_previous_playable_segment (test_recording_alignment.RealMediaTests.test_finalize_failure_preserves_previous_playable_segment) ... ok
+test_missing_requested_track_is_error_and_raw_capture_survives (test_recording_alignment.RealMediaTests.test_missing_requested_track_is_error_and_raw_capture_survives) ... ok
+test_mono_is_duplicated_and_second_source_delay_is_not_removed (test_recording_alignment.RealMediaTests.test_mono_is_duplicated_and_second_source_delay_is_not_removed) ... ok
+test_pause_resume_and_stop_save_one_playable_file_without_pause_time (test_recording_alignment.RealMediaTests.test_pause_resume_and_stop_save_one_playable_file_without_pause_time) ... ok
+test_real_ffmpeg_matches_every_original_pair_and_stereo_channel (test_recording_alignment.RealMediaTests.test_real_ffmpeg_matches_every_original_pair_and_stereo_channel) ... ok
+test_two_captured_tracks_finalize_as_one_audio_video_with_common_tail (test_recording_alignment.RealMediaTests.test_two_captured_tracks_finalize_as_one_audio_video_with_common_tail) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 4.428s
+
+OK

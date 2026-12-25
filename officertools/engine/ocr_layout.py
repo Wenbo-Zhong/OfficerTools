@@ -8,11 +8,185 @@ from pathlib import Path
 
 from lxml import html
 
-from .common import run_cmd
+from .common import checkpoint, run_cmd
 
 
 def _overlaps(left, right):
     return max(left[0], right[0]) < min(left[2], right[2]) and max(left[1], right[1]) < min(left[3], right[3])
+
+
+_QUOTES = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
+
+
+def comparable_quotes(text):
+    """Use printer's quotes as spelling evidence without modifying the transcript."""
+    from .ocr_alignment import normalized
+    return normalized(text.translate(_QUOTES))[0]
+
+
+def recover_quoted_words(report, tsv, hocr=None):
+    """Recover a measured quoted word only inside a uniquely anchored full line."""
+    from .ocr_alignment import normalized
+
+    text = report["transcript"]
+    query, offsets = normalized(text.translate(_QUOTES))
+    lines, existing = {}, report["matches"]
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t"):
+        if row.get("level") != "5" or not row.get("text", "").strip():
+            continue
+        try:
+            line = tuple(int(row[key]) for key in ("block_num", "par_num", "line_num"))
+            x, y, w, h = (int(row[key]) for key in ("left", "top", "width", "height"))
+            confidence = float(row["conf"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        lines.setdefault(line, []).append((row["text"], [x, y, x+w, y+h], confidence))
+    anchors = {(tuple(match["line"]), tuple(match["box"])): match for match in existing}
+    glyph_evidence = {}
+    if hocr:
+        root = html.fromstring(hocr.encode("utf-8"), parser=html.HTMLParser(encoding="utf-8"))
+        for node in root.find_class("ocrx_word"):
+            bounds = re.search(r"\bbbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", node.get("title", ""))
+            if not bounds:
+                continue
+            boxes, chars = [], []
+            for glyph in node.find_class("ocrx_cinfo"):
+                title = glyph.get("title", "")
+                box = re.search(r"\bx_bboxes\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", title)
+                confidence = re.search(r"\bx_conf\s+([\d.]+)", title)
+                char = glyph.text_content()
+                if not box or not confidence or len(char) != 1 or not 95 <= float(confidence[1]) <= 100:
+                    break
+                boxes.append(tuple(map(int, box.groups())))
+                chars.append(char)
+            else:
+                parent = tuple(map(int, bounds.groups()))
+                if boxes and all(parent[0] <= a < c <= parent[2] and parent[1] <= b < d <= parent[3]
+                                 for a, b, c, d in boxes) and all(a[2] <= b[0] for a, b in zip(boxes, boxes[1:])):
+                    glyph_evidence[parent] = "".join(chars)
+    added = []
+    for line, rows in lines.items():
+        checkpoint()
+        if len(rows) < 3 or not any(word.translate(_QUOTES) != word for word, _, _ in rows):
+            continue
+        words = [comparable_quotes(word) for word, _, _ in rows]
+        token = "".join(words)
+        start = query.find(token)
+        if len(token) < 12 or start < 0 or query.find(token, start+1) >= 0 or not all(words):
+            continue
+        intervals = []
+        for word in words:
+            intervals.append((offsets[start], offsets[start+len(word)-1]+1))
+            start += len(word)
+        # Require the measured sequence to land on word boundaries. Exact
+        # hyphenated line endings can legitimately be followed by a newline.
+        if any((begin and not text[begin-1].isspace()) or
+               (end < len(text) and not text[end].isspace()) for begin, end in intervals):
+            continue
+        confirmed = [i for i, (_, box, _) in enumerate(rows)
+                     if (anchor := anchors.get((line, tuple(box))))
+                     and (anchor["text_start"], anchor["text_end"]) == intervals[i]]
+        if len(confirmed) < 2 or any(a[1][2] > b[1][0] for a, b in zip(rows, rows[1:])):
+            continue
+        for i, (word, box, confidence) in enumerate(rows):
+            begin, end = intervals[i]
+            spelling = text[begin:end]
+            # Curly quotes can depress word confidence despite separated,
+            # confident glyphs. Require extra exact neighboring word anchors.
+            confident = 85 <= confidence <= 100 or (
+                70 <= confidence < 85 and len(confirmed) >= 3 and glyph_evidence.get(tuple(box)) == word)
+            if (not confident or spelling == word
+                    or spelling.translate(_QUOTES) != word.translate(_QUOTES)
+                    or not any(c in word for c in "“”‘’")
+                    or not (0 <= box[0] < box[2] <= report["width"]
+                            and 0 <= box[1] < box[3] <= report["height"])):
+                continue
+            if any(_overlaps(box, old["box"]) or max(begin, old["text_start"]) < min(end, old["text_end"])
+                   for old in existing + added):
+                continue
+            added.append(dict(text=spelling, detected=word, box=box, confidence=confidence,
+                              line=list(line), text_start=begin, text_end=end, relation="corrected",
+                              similarity=1., layout_source="tesseract-unique-quoted-line"))
+    if added:
+        existing.extend(added)
+        report["layout_quoted_words"] = len(added)
+
+
+def recover_detached_blocks(report, tsv):
+    """Place exact, unique runs of measured lines from an unmatched block."""
+    from .ocr_alignment import align, normalized
+
+    blocks = {}
+    records = []
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t"):
+        if row.get("level") != "5" or not row.get("text", "").strip():
+            continue
+        try:
+            block, paragraph, line = (int(row[key]) for key in ("block_num", "par_num", "line_num"))
+            confidence = float(row["conf"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        blocks.setdefault((block, paragraph), {}).setdefault(line, []).append((row, confidence))
+        records.append(row)
+    text = report["transcript"]
+    tokens = [(normalized(match.group())[0], match.start(), match.end())
+              for match in re.finditer(r"\S+", text)]
+    if not records:
+        return
+    existing = report["matches"]
+    occupied_blocks = {(match["line"][0], match["line"][1]) for match in existing}
+    candidates = []
+    for key, rows_by_line in blocks.items():
+        if key in occupied_blocks or not 3 <= len(rows_by_line) <= 32:
+            continue
+        lines = list(rows_by_line.values())
+        # Match either the whole paragraph or a complete run after an
+        # incorrectly recognized boundary row; never align a partial row.
+        for size in range(len(lines), 2, -1):
+            found = []
+            for start in range(len(lines) - size + 1):
+                rows = [item for line in lines[start:start+size] for item in line]
+                if not 5 <= len(rows) <= 128 or any(not 85 <= confidence <= 100 for _, confidence in rows):
+                    continue
+                words = [normalized(row["text"])[0] for row, _ in rows]
+                if sum(map(len, words)) < 24 or any(not word for word in words):
+                    continue
+                hits = [i for i, token in enumerate(tokens) if token[0] == words[0]
+                        and [item[0] for item in tokens[i:i+len(words)]] == words]
+                if len(hits) != 1:
+                    continue
+                i = hits[0]
+                begin, end = tokens[i][1], tokens[i+len(words)-1][2]
+                if any(max(begin, old["text_start"]) < min(end, old["text_end"]) for old in existing):
+                    continue
+                stream = io.StringIO()
+                writer = csv.DictWriter(stream, fieldnames=list(records[0]), delimiter="\t")
+                writer.writeheader()
+                writer.writerows(row for row, _ in rows)
+                matches = align(text[begin:end], stream.getvalue(), report["width"], report["height"])["matches"]
+                if len(matches) != len(rows) or any(
+                        normalized(match["text"])[0] != normalized(row["text"])[0]
+                        for match, (row, _) in zip(matches, rows)):
+                    continue
+                if any(_overlaps(match["box"], other["box"])
+                       for n, match in enumerate(matches) for other in existing + matches[:n]):
+                    continue
+                found.append([dict(match, text_start=match["text_start"]+begin,
+                                   text_end=match["text_end"]+begin, line_anchor=[begin, end],
+                                   layout_source="tesseract-unique-detached-block") for match in matches])
+            if found:
+                if len(found) == 1:
+                    candidates.extend(found)
+                break
+    added = [match for i, group in enumerate(candidates)
+             if not any(_overlaps(a["box"], b["box"]) or
+                        max(a["text_start"], b["text_start"]) < min(a["text_end"], b["text_end"])
+                        for j, other in enumerate(candidates) if i != j for a in group for b in other)
+             for match in group]
+    if added:
+        existing.extend(added)
+        report["layout_detached_blocks"] = {"added_words": len(added),
+                                             "added_lines": len({tuple(match["line"]) for match in added})}
 
 
 def supplement_lines(report, hocr, tsv, alternate_hocr):

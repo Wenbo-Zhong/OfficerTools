@@ -1,0 +1,14 @@
+....F..
+======================================================================
+FAIL: test_outside_verified_profile_is_rejected_instead_of_silently_converted (test_dicom_original.DicomOriginalTests.test_outside_verified_profile_is_rejected_instead_of_silently_converted) (fields={'PixelRepresentation': 0})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bytedance/workspace/OfficerTools/tests/test_dicom_original.py", line 105, in test_outside_verified_profile_is_rejected_instead_of_silently_converted
+    with self.assertRaisesRegex(ValueError, "原版灰度兼容"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.213s
+
+FAILED (failures=1)

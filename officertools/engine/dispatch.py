@@ -85,6 +85,7 @@ HANDLERS = _Handlers({
     "screen-record": (".media.recording", "screen_record"),
     "gif-record": (".media.recording", "gif_record"),
     "voice-record": (".media.recording", "voice_record"),
+    "audio-mix": (".media.mix_export", "audio_mix"),
     "audio-convert": (".media.convert", "audio_convert"),
     "video-convert": (".media.convert", "video_convert"),
     "office-convert": (".office", "office_convert"),

@@ -1,0 +1,57 @@
+[
+  {
+    "module": "officertools.catalog",
+    "matches_source": true,
+    "source_sha256": "d7bbeff25a1a59392d35c92c8308e19089d82ab46dfe4db79340469602255607"
+  },
+  {
+    "module": "officertools.engine.dicom",
+    "matches_source": true,
+    "source_sha256": "7954e7845cb9cbcf54d177a47d3847c024a3bd424394d9965d9f5bd78f2ff7ea"
+  },
+  {
+    "module": "officertools.engine.dicom_original",
+    "matches_source": true,
+    "source_sha256": "f41ba03504b4dee62c72d39ce61d2547ea497e6781b003a3337fa9a3a65a7501"
+  },
+  {
+    "module": "officertools.engine.dicom_original_unsigned",
+    "matches_source": true,
+    "source_sha256": "3d4da8bdad9dd120840944a9430f44174153f13035e0216be3121a4ef829feff"
+  },
+  {
+    "module": "officertools.engine.duplicate_cleanup",
+    "matches_source": true,
+    "source_sha256": "b95fced58f98600eddd51fd6ee8669a025c8bffd6d69746b4e5dd60c3891fbae"
+  },
+  {
+    "module": "officertools.engine.files",
+    "matches_source": true,
+    "source_sha256": "1720f7b3e388e0fdd788727ee3526fc59b4909bc4367f71ebac400c444ee9413"
+  },
+  {
+    "module": "officertools.engine.pdf.watermarks",
+    "matches_source": true,
+    "source_sha256": "75ccab14f333c3fa0f44d062fae9c8ddc34cfc776f98534c20bc719eadeef96b"
+  },
+  {
+    "module": "officertools.engine.pdf.image_streams",
+    "matches_source": true,
+    "source_sha256": "25e7d3470d7dd8830d5b5123c8f3310cc4d3e9152881d88e970ada977b866012"
+  },
+  {
+    "module": "officertools.engine.photo_match",
+    "matches_source": true,
+    "source_sha256": "33469881604f4eb46d835997797a1e6b3a7427ab2fcd279f802eef89dce2030b"
+  },
+  {
+    "module": "officertools.engine.photo_original",
+    "matches_source": true,
+    "source_sha256": "c1d92db8be6f39bbdb6a6fc9d3af766d393125521ddaa858ca05c46acc12073a"
+  },
+  {
+    "module": "officertools.photo_review",
+    "matches_source": true,
+    "source_sha256": "9e1402583f5a8a521ef2fd7df59fc4c1dfeacf8ac33eed32bb1ec28585df37f7"
+  }
+]

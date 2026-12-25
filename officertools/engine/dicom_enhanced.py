@@ -1,9 +1,9 @@
 """Enhanced US color pipeline, PS3.3 C.7.6.23 and PS3.17 Annex QQ."""
-import io
 import math
 
 from PIL import Image, ImageCms
 
+from .color_profiles import srgb_transform
 from .dicom_display import byte, frame_settings, lookup, presentation, select, table, window_levels
 from .dicom_enhanced_frames import combine, groups, one
 from .dicom_pixels import stored_values
@@ -144,9 +144,7 @@ class Plan:
         if not isinstance(profile, bytes) or not profile:
             raise ValueError("DICOM 增强调色板缺少 ICC 色彩配置。")
         try:
-            source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
-            target = ImageCms.createProfile("sRGB")
-            self.transform = ImageCms.buildTransform(source, target, "RGB", "RGB")
+            self.transform = srgb_transform(profile, "RGB")
         except (OSError, ValueError, ImageCms.PyCMSError) as error:
             raise ValueError("DICOM 增强调色板 ICC 色彩配置无效或不是可用的 RGB 配置。") from error
 

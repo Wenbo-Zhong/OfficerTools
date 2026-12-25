@@ -12,11 +12,34 @@ from lxml import html as html_parser
 
 from officertools.engine import ocr
 from officertools.engine.common import Job, find_tool, run_cmd
-from officertools.engine.ocr_alignment import align, measured_characters, write_outputs
+from officertools.engine.ocr_alignment import align, character_pdf, measured_characters, write_outputs
 from officertools.engine.pdf import _cjk_font
 
 
 class AlignmentTests(unittest.TestCase):
+    def test_pdf_glyph_reuse_preserves_repeated_and_mixed_text_positions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            image, result = root / "color.png", root / "text.pdf"
+            pixels = Image.new("RGB", (480, 160), (10, 30, 40))
+            pixels.save(image)
+            text = "中AéA中é"
+            boxes = [[10+i*30, 20, 35+i*30, 49+i%2*5] for i in range(len(text))]
+            character_pdf(image, result, {"width": 480, "height": 160, "characters": [
+                {"text": char, "selection_box": box} for char, box in zip(text, boxes)]}, 144)
+            with fitz.open(result) as pdf:
+                page = pdf[0]
+                extracted = [char for block in page.get_text("rawdict", flags=fitz.TEXTFLAGS_RAWDICT
+                             & ~fitz.TEXT_PRESERVE_IMAGES)["blocks"]
+                             for line in block["lines"] for span in line["spans"] for char in span["chars"]
+                             if not char["c"].isspace()]
+                self.assertEqual("".join(char["c"] for char in extracted), text)
+                for char, box in zip(extracted, boxes):
+                    for bound, target in zip(char["bbox"], box):
+                        self.assertAlmostEqual(bound, target / 2, delta=.05)
+                self.assertEqual(page.get_pixmap(dpi=144).samples, pixels.tobytes())
+                self.assertEqual(sum(obj[1].startswith("OTGlyph") for obj in page.get_xobjects()), 3)
+
     @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
     def test_mixed_chinese_layer_confirms_individual_ink_bounds(self):
         with tempfile.TemporaryDirectory() as tmp:

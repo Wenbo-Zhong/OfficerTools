@@ -12,7 +12,73 @@ from PIL import Image
 from officertools.engine import ocr
 from officertools.engine.common import Job, find_tool
 from officertools.engine.ocr_alignment import write_outputs
-from officertools.engine.ocr_layout import supplement_lines
+from officertools.engine.ocr_alignment import align
+from officertools.engine.ocr_layout import recover_detached_blocks, recover_quoted_words, supplement_lines
+
+
+class DetachedLayoutTests(unittest.TestCase):
+    def test_lower_word_confidence_needs_separate_confident_glyphs_and_three_anchors(self):
+        text = '"I\'ve never forgotten that'
+        words = ("“I’ve", "never", "forgotten", "that")
+        header = "level\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+        tsv = header + "".join(f"5\t1\t1\t1\t{i*60}\t10\t45\t10\t{74 if i == 0 else 96}\t{word}\n"
+                               for i, word in enumerate(words))
+        glyphs = "".join(f'<span class="ocrx_cinfo" title="x_bboxes {i*8} 10 {i*8+7} 20; '
+                         f'x_conf 99">{char}</span>' for i, char in enumerate(words[0]))
+        hocr = '<div class="ocrx_word" title="bbox 0 10 45 20">' + glyphs + '</div>'
+        for proof, anchors, expected in ((hocr, 3, 1), (None, 3, 0),
+                                          (hocr.replace("8 10 15", "6 10 15"), 3, 0),
+                                          (hocr.replace("x_conf 99", "x_conf 94", 1), 3, 0),
+                                          (hocr, 2, 0)):
+            with self.subTest(proof=proof, anchors=anchors):
+                report = align(text, tsv, 240, 50)
+                report["matches"] = [m for m in report["matches"] if m["box"][0]][:anchors]
+                recover_quoted_words(report, tsv, proof)
+                self.assertEqual(report.get("layout_quoted_words", 0), expected)
+                if expected:
+                    self.assertEqual(report["matches"][-1]["text"], text[:5])
+
+    def test_quoted_word_requires_a_unique_intact_line_with_two_existing_anchors(self):
+        text = '"It\'s time to go'
+        header = "level\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+        tsv = header + "".join(f"5\t1\t1\t1\t{i*30}\t10\t25\t10\t96\t{word}\n"
+                               for i, word in enumerate(("“It’s", "time", "to", "go")))
+        for transcript, expected in ((text, 1), (text + "\n" + text, 0),
+                                     ('"I’ll time to go', 0), ('"Iｔ\'s time to go', 0)):
+            with self.subTest(transcript=transcript):
+                report = align(transcript, tsv, 200, 50)
+                report["matches"] = [m for m in report["matches"] if m["box"][0] != 0]
+                before = list(report["matches"])
+                recover_quoted_words(report, tsv)
+                self.assertEqual(report["matches"][:len(before)], before)
+                self.assertEqual(len(report["matches"]) - len(before), expected)
+                if expected:
+                    self.assertEqual(report["matches"][-1]["text"], text[:5])
+                    self.assertEqual(report["matches"][-1]["box"], [0, 10, 25, 20])
+
+    def test_reordered_caption_requires_unique_complete_rows(self):
+        header = "level\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+        caption = "STONE ROOFS\nABOVE THE\nOLD HARBOR"
+        body = "The harbor was built before the coastal road and the town grew around it."
+        rows = []
+        for block, lines, y in ((1, (caption.replace("STONE", "ST0NE").splitlines()), 72),
+                                (2, [body], 15)):
+            for line, words in enumerate(lines, 1):
+                for index, word in enumerate(words.split()):
+                    rows.append(f"5\t{block}\t1\t{line}\t{index*30}\t{y+line*15}\t25\t10\t96\t{word}\n")
+        tsv = header + "".join(rows)
+        def measure(text, layout=tsv):
+            report = align(text, layout, 600, 140)
+            before = [dict(row) for row in report["matches"]]
+            recover_detached_blocks(report, layout)
+            self.assertEqual(report["matches"][:len(before)], before)
+            return [row for row in report["matches"] if row.get("layout_source") == "tesseract-unique-detached-block"]
+
+        text = body + "\n" + caption
+        exact = tsv.replace("ST0NE", "STONE")
+        self.assertEqual([row["text"] for row in measure(text, exact)], caption.split())
+        self.assertFalse(measure(text))
+        self.assertFalse(measure(text + "\n" + caption, exact))
 
 
 class RealSupplementalLayoutTests(unittest.TestCase):

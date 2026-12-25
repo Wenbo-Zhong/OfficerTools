@@ -12,7 +12,7 @@ from officertools.backup_restore import open_restore_dialog
 from officertools.engine.common import Job, open_folder
 from officertools.engine.duplicate_cleanup import identity, quarantine_photo
 from officertools.engine.files import similar_photo_groups
-from officertools.engine.photo_match import matches, signature, structure_similarity
+from officertools.engine.photo_match import Comparison
 
 
 def recycle_photo(path):
@@ -54,7 +54,7 @@ class PhotoReview:
         self.position = 0
         self.groups = []
         self.records, self.signatures = {}, {}
-        self.threshold = options.get("threshold") or "6"
+        self.policy = None
         self.busy = False
         self.backup = Path(output) / "重复图片备份"
         source = Path(options.get("dir") or ".").resolve()
@@ -72,6 +72,7 @@ class PhotoReview:
         def search():
             try:
                 job = Job("dup-photos", options, output, cancel=self.cancel)
+                self.policy = Comparison.from_job(job)
                 warnings = []
                 groups = list(similar_photo_groups(job, warnings))
                 records, signatures = {}, {}
@@ -79,7 +80,7 @@ class PhotoReview:
                     for path in group:
                         job.checkpoint()
                         stamp = identity(path)
-                        signatures[path] = signature(path, job.checkpoint)
+                        signatures[path] = self.policy.signature(path, job.checkpoint)
                         if identity(path) != stamp:
                             raise ValueError("扫描期间图片发生变化，请重新扫描：" + str(path))
                         records[path] = stamp
@@ -111,7 +112,11 @@ class PhotoReview:
         if not self.groups:
             self.status.configure(text=error or "没有找到相似图片。")
             return
-        self.threshold = float(self.threshold)
+        if self.policy.mode == "original-pixels":
+            note = self.policy.description
+            if warnings:
+                note += "\n{} 张图片未参与比较，详情见「查看未读取图片」。".format(len(warnings))
+            self.scan_note.configure(text=note, wraplength=940)
         bar = ttk.Frame(self.window, padding=8)
         bar.pack(fill="x")
         for label, step in (("上一组", -1), ("下一组", 1)):
@@ -201,8 +206,13 @@ class PhotoReview:
             self.comparison.configure(text="左右当前是同一张图片，请选择另一张进行对比。")
             return
         a, b = (self.signatures[paths[index]] for index in selected)
-        score = structure_similarity(a, b)
-        self.comparison.configure(text="结构相似度 {:.1f}% · 颜色、比例及各帧已校验 · 清理前请核对画面".format(score))
+        score = self.policy.score(a, b)
+        if self.policy.mode == "original-pixels":
+            self.comparison.configure(text=(
+                "原版亮度差评分 {:.4f}% · 当前两张{}达到 {}% · 同组仅保证与代表图匹配 · 清理前请核对画面"
+            ).format(score, "已" if self.policy.matches(a, b) else "未", self.policy.threshold))
+        else:
+            self.comparison.configure(text="结构相似度 {:.1f}% · 颜色、比例及各帧已校验 · 清理前请核对画面".format(score))
 
     def selection_pair(self, side):
         paths = self.groups[self.position]
@@ -217,7 +227,7 @@ class PhotoReview:
     def check_pair(self, path, kept):
         if identity(path) != self.records[path] or identity(kept) != self.records[kept]:
             raise ValueError("文件已变化，请重新扫描后再处理。")
-        if not matches(signature(path), signature(kept), self.threshold):
+        if not self.policy.matches(self.policy.signature(path), self.policy.signature(kept)):
             raise ValueError("两张图片不再满足相似条件，请重新扫描。")
 
     def move_to_backup(self, side):
@@ -239,7 +249,8 @@ class PhotoReview:
         def action():
             error = None
             try:
-                quarantine_photo(path, kept, self.records[path], self.records[kept], self.backup, self.threshold)
+                quarantine_photo(path, kept, self.records[path], self.records[kept], self.backup,
+                                 comparison=self.policy)
             except (OSError, ValueError) as exc:
                 error = str(exc)
             results.put(error)

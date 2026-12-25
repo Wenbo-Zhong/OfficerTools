@@ -1,0 +1,52 @@
+{
+  "region_selection": {
+    "bbox": "160,192,160,120"
+  },
+  "pause_resume_cancel_mix": {
+    "path": "/Users/bytedance/Library/Caches/officertools-recording-1223/gui/screen-record/capture_5.mp4",
+    "elapsed": 5.141152208001586,
+    "video": "2.905000",
+    "audio": "2.926333",
+    "sampled_colors": [
+      [
+        0,
+        254,
+        0
+      ],
+      [
+        255,
+        0,
+        0
+      ]
+    ],
+    "log": "准备处理\n正在录制。\n正在暂停。\n已暂停，已录片段已保存。\n已继续。\n已继续录制。\n录像已保存。\n/Users/bytedance/Library/Caches/officertools-recording-1223/gui/screen-record/capture_5.mp4\n\n"
+  },
+  "screen-record_main_close": {
+    "path": "/Users/bytedance/Library/Caches/officertools-recording-1223/gui/screen-record/capture_6.mp4",
+    "streams": [
+      "video"
+    ],
+    "duration": "6.506667"
+  },
+  "voice-record_tool_close": {
+    "path": "/Users/bytedance/Library/Caches/officertools-recording-1223/gui/voice-record/voice.wav",
+    "streams": [
+      "audio"
+    ],
+    "duration": "1.033271"
+  },
+  "gif-record_tool_close": {
+    "path": "/Users/bytedance/Library/Caches/officertools-recording-1223/gui/gif-record/capture.gif",
+    "streams": [
+      "video"
+    ],
+    "duration": "6.160000"
+  },
+  "audio_mix_start": {
+    "log": "准备处理\n已按原版两路混音公式保存；两路统一为 48 kHz 立体声。\n/Users/bytedance/Library/Caches/officertools-recording-1223/gui/audio-mix/mixed.wav\n\n",
+    "sample_before_delay": 1000,
+    "sample_after_delay": 2938
+  },
+  "passed": 6,
+  "last_window_log": "准备处理\n已按原版两路混音公式保存；两路统一为 48 kHz 立体声。\n/Users/bytedance/Library/Caches/officertools-recording-1223/gui/audio-mix/mixed.wav\n\n"
+}

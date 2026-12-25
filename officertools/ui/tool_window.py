@@ -31,6 +31,7 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
     def __init__(self, app: App, tool: Tool):
         self.app = app
         self.tool = tool
+        app.tool_windows.add(self)
         self.win = tk.Toplevel(app.root)
         self.win.title(tool.name)
         self.win.configure(bg=theme.PAGE)
@@ -163,24 +164,32 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
         for field in self.tool.fields:
             tk.Label(frm, text=field.label, font=app.font_small, bg=theme.PAGE, fg=theme.MUTED).pack(anchor="w", pady=(app.px(8), 2))
             if field.kind in ("text", "number"):
-                var = tk.StringVar(value=field.default)
-                if field.key == "audio-device" and sys.platform == "win32":
-                    devices = ttk.Combobox(frm, textvariable=var, font=app.font)
+                var = tk.StringVar(master=self.win, value=field.default)
+                if field.key in ("audio-device", "system-audio-device"):
+                    role = "system" if field.key == "system-audio-device" else "microphone"
+                    if role == "system" and sys.platform == "darwin":
+                        var.set("系统声音（ScreenCaptureKit）")
+                    devices = ttk.Combobox(frm, textvariable=var, font=app.font,
+                                           state="readonly" if role == "system" and sys.platform == "darwin" else "normal")
                     devices.pack(fill="x")
                     audio_controls = ttk.Frame(frm)
                     audio_controls.pack(fill="x", pady=4)
-                    pill(audio_controls, "检测音频设备", lambda: self.detect_audio_devices(devices), app).pack(side="left", padx=4)
-                    pill(audio_controls, "测试音量", lambda: self.test_audio_level(devices.get()), app).pack(side="left", padx=4)
+                    pill(audio_controls, "检测音频设备",
+                         lambda d=devices, r=role: self.detect_audio_devices(d, r), app).pack(side="left", padx=4)
+                    pill(audio_controls, "测试音量",
+                         lambda d=devices, r=role: self.test_audio_level(d.get(), r), app).pack(side="left", padx=4)
                 else:
                     tk.Entry(frm, textvariable=var, show="•" if "password" in field.key else "", font=app.font, bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK).pack(fill="x", ipady=app.px(3))
                 self.vars[field.key] = var
+                if field.key == "display" and sys.platform == "darwin":
+                    pill(frm, "检测显示器", self.detect_displays, app).pack(anchor="w", pady=4)
                 if field.key == "bbox":
                     pill(frm,"在屏幕上选择区域",lambda v=var:self.select_region(v),app).pack(anchor="w",pady=4)
             elif field.kind == "choice":
-                var = tk.StringVar(value=field.default or (field.options[0] if field.options else ""))
+                var = tk.StringVar(master=self.win, value=field.default or (field.options[0] if field.options else ""))
                 if self.tool.id == "slideshow" and field.key == "transition-timing":
                     from officertools.engine.slideshow_timing import MODES, LABELS
-                    display = self.slideshow_timing_label = tk.StringVar(value=LABELS[MODES.index(var.get())])
+                    display = self.slideshow_timing_label = tk.StringVar(master=self.win, value=LABELS[MODES.index(var.get())])
                     choice = ttk.Combobox(frm, textvariable=display, values=LABELS, state="readonly", font=app.font)
                     choice.bind("<<ComboboxSelected>>", lambda _, v=var, d=display: v.set(MODES[LABELS.index(d.get())]))
                     var.trace_add("write", lambda *_, v=var, d=display: d.set(
@@ -190,7 +199,7 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                 choice.pack(fill="x", ipady=2)
                 self.vars[field.key] = var
             elif field.kind == "check":
-                var = tk.StringVar(value=field.default or "0")
+                var = tk.StringVar(master=self.win, value=field.default or "0")
                 ttk.Checkbutton(frm, variable=var, onvalue="1", offvalue="0").pack(anchor="w")
                 self.vars[field.key] = var
             elif field.kind == "multiline":
@@ -201,7 +210,7 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
             elif field.kind in ("file", "files", "dir"):
                 row = tk.Frame(frm, bg=theme.PAGE)
                 row.pack(fill="x")
-                var = tk.StringVar()
+                var = tk.StringVar(master=self.win)
                 tk.Entry(row, textvariable=var, font=app.font, bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK).pack(side="left", fill="x", expand=True, ipady=app.px(3))
                 pill(row, "浏览", lambda f=field, v=var: self.browse(f, v), app).pack(side="left", padx=(8, 0))
                 if field.kind == "files":
@@ -267,8 +276,15 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
         self.app.root.withdraw()
         def show():
             try:
-                capture=ImageGrab.grab(all_screens=True)
                 left=top=0
+                if sys.platform == "darwin":
+                    from officertools.engine.common import Job
+                    from officertools.engine.media.recording_devices import mac_display, mac_region_preview
+                    display = mac_display(Job(self.tool.id, self.values(), self.outdir()))
+                    capture = mac_region_preview(display)
+                    left, top = round(display["x"]), round(display["y"])
+                else:
+                    capture=ImageGrab.grab(all_screens=True)
                 if sys.platform=="win32":
                     import ctypes
                     left=ctypes.windll.user32.GetSystemMetrics(76)
@@ -300,8 +316,9 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                         x,y=state["start"]
                         w,h=abs(event.x-x),abs(event.y-y)
                         if w>1 and h>1:
-                            # Even dimensions are required by the MP4 encoder.
-                            var.set("{},{},{},{}".format(left+min(x,event.x),top+min(y,event.y),w-w%2,h-h%2))
+                            # Keep global logical coordinates; the native adapter
+                            # converts to physical pixels before encoder rounding.
+                            var.set("{},{},{},{}".format(left+min(x,event.x),top+min(y,event.y),w,h))
                     finish()
                 canvas.bind("<ButtonPress-1>",down)
                 canvas.bind("<B1-Motion>",drag)
@@ -355,13 +372,13 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
         if path:
             var.set(path)
 
-    def detect_audio_devices(self, selector):
+    def detect_audio_devices(self, selector, role="microphone"):
         from officertools.engine.media.recording import recording_audio_devices
         results = queue.Queue()
 
         def detect():
             try:
-                results.put((recording_audio_devices(), None))
+                results.put((recording_audio_devices(role), None))
             except (OSError, RuntimeError) as exc:
                 results.put(([], str(exc)))
 
@@ -379,13 +396,22 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
         threading.Thread(target=detect, daemon=True).start()
         self.win.after(100, show)
 
-    def test_audio_level(self, device):
+    def detect_displays(self):
+        from officertools.engine.media.recording_devices import mac_devices
+        try:
+            for item in mac_devices()["displays"]:
+                self.write("显示器 {}：位置 ({}, {})，尺寸 {}×{}，缩放 {}。".format(
+                    item["index"], item["x"], item["y"], item["width"], item["height"], item["scale"]))
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.write(str(exc))
+
+    def test_audio_level(self, device, role="microphone"):
         from officertools.engine.media.recording import recording_audio_level
         outcome = queue.Queue()
 
         def test():
             try:
-                outcome.put(recording_audio_level(device))
+                outcome.put(recording_audio_level(device, role))
             except (OSError, RuntimeError, ValueError) as exc:
                 outcome.put(str(exc))
 

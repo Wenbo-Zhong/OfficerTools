@@ -12,7 +12,7 @@ from pypdf import PdfReader, PdfWriter, Transformation
 from officertools.engine.common import Result, safe_stem, unique
 from officertools.engine.image_frames import read_frame as read_tiff_frame
 from officertools.engine.pdf.basic import _reader, _write, parse_ranges
-from .analysis import detect_orientation, estimate_angle, otsu
+from .analysis import scan_orientation, estimate_angle, otsu
 from .document import open_pdf, page_image
 
 def crop_preserved(page, box, image_size):
@@ -21,10 +21,18 @@ def crop_preserved(page, box, image_size):
     x0, y0, x1, y1 = box
     width, height = image_size
     original = page.cropbox
-    sx, sy = float(original.width)/width, float(original.height)/height
+    # The raster is in the page's displayed orientation. Translate its
+    # normalized corners back to PDF coordinates without flattening /Rotate.
+    def pdf_corner(x, y):
+        u, v = x/width, y/height
+        return {0: (u, 1-v), 90: (v, u), 180: (1-u, v), 270: (1-v, 1-u)}[page.rotation % 360]
+
+    a, b = pdf_corner(x0, y0), pdf_corner(x1, y1)
     left, bottom = float(original.left), float(original.bottom)
+    sx, sy = float(original.width), float(original.height)
     page[NameObject("/CropBox")] = RectangleObject((
-        left+x0*sx, bottom+(height-y1)*sy, left+x1*sx, bottom+(height-y0)*sy))
+        left+min(a[0], b[0])*sx, bottom+min(a[1], b[1])*sy,
+        left+max(a[0], b[0])*sx, bottom+max(a[1], b[1])*sy))
 
 
 def render_preserved(page, dpi):
@@ -147,13 +155,13 @@ def scan_process(job, *, preview_page=None):
             if image_objects:
                 from officertools.engine.scan_pdf_images import deskew_images
                 page = writer.add_page(reader.pages[n])
-                log.extend(deskew_images(page, writer, job, n+1, estimate_angle, detect_orientation, otsu))
+                log.extend(deskew_images(page, writer, job, n+1, estimate_angle, scan_orientation, otsu))
                 continue
             angle = 0
             if job.tool == "pdf-deskew":
                 orientation = 0
-                if job.flag("auto-orient"):
-                    orientation, message = detect_orientation(visible_image(image), job)
+                if job.flag("auto-orient") or job.opt("orientation-rotate", "0") != "0":
+                    orientation, message = scan_orientation(visible_image(image), job)
                     log.append("第 {} 页：{}".format(n + 1, message))
                     if orientation:
                         image = image.rotate(orientation, expand=True, fillcolor="white")
@@ -171,7 +179,8 @@ def scan_process(job, *, preview_page=None):
                 if (not is_tiff and scan_color == "original"
                         and job.opt("mode", "preserve") == "preserve"):
                     page = reader.pages[n]
-                    rotate_preserved(page, angle)
+                    if angle:
+                        rotate_preserved(page, angle)
                     if target or job.flag("trim"):
                         rendered = render_preserved(page, dpi)
                         if target:
@@ -260,6 +269,7 @@ def scan_preview(job, page_number):
     if index not in parse_ranges(job.opt("ranges"), count):
         message = "此页不在处理范围内，批量输出时会原样保留。"
     else:
-        message = next((line for line in result.message.splitlines() if "°" in line),
-                       "此页保留原样，请检查短边过滤设置。")
+        details = [line for line in result.message.splitlines()
+                   if line.startswith(f"第 {page_number} 页") and ("°" in line or "保留原朝向" in line)]
+        message = "\n".join(details) or "此页保留原样，请检查短边过滤设置。"
     return before, after, message

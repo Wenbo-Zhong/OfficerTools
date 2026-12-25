@@ -5,6 +5,8 @@ import struct
 def expand_segments(raw, depth, little_endian, expected):
     if depth not in (8, 16):
         raise ValueError("DICOM 分段调色板只支持 8/16 位。")
+    if not isinstance(raw, bytes):
+        raise ValueError("DICOM 分段调色板缺少有效字节数据。")
     unit = depth // 8
     endian = "<" if little_endian else ">"
     if len(raw) % unit:

@@ -4,7 +4,7 @@ import io
 import tempfile
 import unittest
 
-from PIL import Image
+from PIL import Image, ImageCms
 import pydicom
 from pydicom.dataset import Dataset, FileDataset, FileMetaDataset
 from pydicom.uid import ExplicitVRBigEndian, ExplicitVRLittleEndian, SecondaryCaptureImageStorage, generate_uid
@@ -75,6 +75,18 @@ class DicomRenderingTests(unittest.TestCase):
         for position, expected in (((0, 0), (254, 0, 0)), ((0, 45), (0, 0, 254)),
                                    ((0, 95), (255, 255, 255))):
             self.assertTrue(all(abs(a - b) <= 2 for a, b in zip(image.getpixel(position), expected)))
+
+    def test_standard_rgb_respects_icc_without_treating_invalid_profile_as_srgb(self):
+        pixels = (24, 128, 217, 206, 41, 82)
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        ds = self.dataset(pixels, bits=8, Columns=2, SamplesPerPixel=3, PlanarConfiguration=0,
+                          PhotometricInterpretation="RGB", ICCProfile=profile)
+        result = self.images(ds)[0]
+        self.assertEqual(result.tobytes(), bytes(pixels))
+        self.assertTrue(result.info.get("icc_profile"))
+        ds.ICCProfile = b"invalid RGB profile"
+        with self.assertRaisesRegex(ValueError, "ICC"):
+            self.images(ds)
 
     def test_ybr_matrix_uses_stored_precision_and_nearest_rounding(self):
         ds = self.dataset([100, 128, 128, 76, 85, 255, 29, 255, 107], bits=8,
@@ -173,6 +185,14 @@ class DicomRenderingTests(unittest.TestCase):
                     (255, 255, 255), (255, 255, 255),
                 ])
 
+    def test_palette_rejects_conflicting_channel_index_origins(self):
+        ds = self.dataset([0, 1, 2], PhotometricInterpretation="PALETTE COLOR")
+        for name, first in (("Red", 0), ("Green", 0), ("Blue", 1)):
+            setattr(ds, name + "PaletteColorLookupTableDescriptor", [3, first, 16])
+            setattr(ds, name + "PaletteColorLookupTableData", struct.pack("<3H", 0, 100, 65535))
+        with self.assertRaisesRegex(ValueError, "首个映射值"):
+            self.images(ds)
+
     def test_modality_lut_precedes_voi_lut(self):
         ds = self.dataset([0, 1, 2, 3])
         modality = Dataset()
@@ -184,6 +204,18 @@ class DicomRenderingTests(unittest.TestCase):
         voi.LUTData = bytes([0, 30, 100, 255])
         ds.VOILUTSequence = [voi]
         self.assertEqual(list(self.images(ds)[0].getdata()), [30, 255, 100, 0])
+
+    def test_segmented_palette_reads_unsigned_entry_count_with_signed_start(self):
+        count = 32768
+        ds = self.dataset([-2, -1, 0, 255, 32766, 32767], signed=True,
+                          PhotometricInterpretation="PALETTE COLOR")
+        for name in ("Red", "Green", "Blue"):
+            identifier = name + "PaletteColorLookupTableDescriptor"
+            ds.add_new(pydicom.datadict.tag_for_keyword(identifier), "SS", [-32768, -1, 16])
+            setattr(ds, "Segmented" + name + "PaletteColorLookupTableData",
+                    struct.pack("<5H", 0, 1, 0, 1, count-1) + struct.pack("<H", 65535))
+        image = self.images(ds)[0]
+        self.assertEqual(list(image.getdata()), [(x, x, x) for x in (0, 0, 0, 2, 255, 255)])
 
     def test_zero_file_window_width_is_reported(self):
         ds = self.dataset([0, 1, 2, 3], WindowWidth=0, WindowCenter=2)

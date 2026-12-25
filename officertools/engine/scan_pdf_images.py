@@ -51,7 +51,7 @@ def deskew_images(page, writer, job, page_number, estimate, orient, otsu):
         fill = ((255, 255, 255, 0) if image.mode == "RGBA" else
                 (255, 0) if image.mode == "LA" else "white")
         orientation = 0
-        if job.flag("auto-orient"):
+        if job.flag("auto-orient") or job.opt("orientation-rotate", "0") != "0":
             orientation, message = orient(_visible_image(image), job)
             messages.append(label + "：" + message)
             if orientation:

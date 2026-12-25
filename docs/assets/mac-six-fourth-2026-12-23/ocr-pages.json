@@ -1,0 +1,98 @@
+[
+  {
+    "name": "8071_093.3B",
+    "total": 3144,
+    "placed": 2771,
+    "missing": 373,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452",
+    "seconds": 104.52890279103303,
+    "prior_placed": 2766,
+    "old_moved": 0,
+    "old_removed": 0,
+    "added": [
+      {
+        "offset": 548,
+        "text": "\"",
+        "box": [
+          897,
+          345,
+          913,
+          358
+        ]
+      },
+      {
+        "offset": 549,
+        "text": "I",
+        "box": [
+          916,
+          346,
+          928,
+          378
+        ]
+      },
+      {
+        "offset": 550,
+        "text": "'",
+        "box": [
+          933,
+          345,
+          940,
+          357
+        ]
+      },
+      {
+        "offset": 551,
+        "text": "v",
+        "box": [
+          942,
+          357,
+          960,
+          377
+        ]
+      },
+      {
+        "offset": 552,
+        "text": "e",
+        "box": [
+          962,
+          358,
+          979,
+          378
+        ]
+      }
+    ]
+  },
+  {
+    "name": "8087_054.3B",
+    "total": 3444,
+    "placed": 3143,
+    "missing": 301,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "dab6db0f4c32296f313c7f1e7e139b13d7c69be65c64d6016f85ea67ebca9102",
+    "seconds": 222.30230595904868,
+    "prior_placed": 3143,
+    "old_moved": 0,
+    "old_removed": 0,
+    "added": []
+  },
+  {
+    "name": "phototest",
+    "total": 225,
+    "placed": 221,
+    "missing": 4,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d2241a1eb6d6cd2eb6544b8e228c2862c852b7467d16ed636caa32179b780692",
+    "seconds": 78.59739424998406,
+    "prior_placed": 221,
+    "old_moved": 0,
+    "old_removed": 0,
+    "added": []
+  }
+]

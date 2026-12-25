@@ -8,6 +8,7 @@ import io
 from dataclasses import dataclass, field
 
 import fitz
+import pyclipper
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, FloatObject, NameObject, NumberObject
@@ -61,6 +62,7 @@ class Paint:
     mask_resources: object = None
     native_group: bool = False
     group_blends: bool = False
+    native_group_colors: bool = False
 
 
 @dataclass
@@ -147,6 +149,7 @@ class PaintTree:
             elif text_start is None and op in PATH_PAINTS | {b"sh", b"INLINE IMAGE", b"Do"}:
                 native_group = False
                 group_blends = False
+                native_group_colors = False
                 raster = masked or text_clip or state.get(b"cs") == "/Pattern" or state.get(b"CS") == "/Pattern"
                 reason = "软蒙版或文字/图案裁剪" if raster else ""
                 if op == b"Do":
@@ -173,10 +176,15 @@ class PaintTree:
                             used_modes = set()
                             group_blends = compositable_group(
                                 form, form.get("/Resources", resources), self.reader, state, depth+1,
-                                used_modes=used_modes)
+                                used_modes=used_modes, allow_knockout=True)
                             native_group = group_blends
                             if group_blends and used_modes.intersection(NONSEPARABLE_MODES):
                                 self.backdrop = True
+                            if (not native_group and _boolean(group.get("/I")) and _boolean(group.get("/K"))
+                                    and compositable_group(form, form.get("/Resources", resources),
+                                                           self.reader, state, depth+1, allow_backdrop=True,
+                                                           allow_knockout=True)):
+                                native_group = group_blends = native_group_colors = True
                             if not native_group and compositable_group(
                                     form, form.get("/Resources", resources), self.reader, state,
                                     depth+1, allow_backdrop=True):
@@ -194,6 +202,7 @@ class PaintTree:
                 paint = add(index, "shading" if op == b"sh" else "graphic", raster, reason, mask)
                 paint.native_group = native_group
                 paint.group_blends = group_blends
+                paint.native_group_colors = native_group_colors
         return stream
 
     def isolated(self, selected, extract=False, remove_mask=False):
@@ -398,7 +407,15 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
                         from .pdf_blend import BlendEvaluator
                         from .pdf_group_composite import editable_group_regions
                         with BlendEvaluator() as evaluator:
-                            group_paths = editable_group_regions(current, blends=evaluator)
+                            group_paths = editable_group_regions(
+                                current, blends=evaluator, isolated_knockout=True,
+                                sample_knockout_colors=paint.native_group_colors)
+                        if group_paths and paint.native_group_colors:
+                            from .pdf_backdrop import native_region_colors
+                            try:
+                                group_paths = native_region_colors(current, group_paths, checkpoint)
+                            except (ValueError, pyclipper.ClipperException):
+                                group_paths = None
                     else:
                         group_paths = editable_paths(current, image_clips=True, group_opacity=True)
                     if group_paths is None and not paint.group_blends:

@@ -1,0 +1,1 @@
+{"completed_segments": 1, "injected_second_segment_failure": true, "recovered_exact_prefix": true, "final_success_file_absent": true, "formats": [["h264", "aac"], ["h264", "pcm_s16le"]], "failed_raw_and_timing_retained": true}

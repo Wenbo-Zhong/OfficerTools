@@ -1,0 +1,37 @@
+{
+  "source_unique": 101,
+  "suites": [
+    {
+      "suite": "shared",
+      "passed": 62,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 8.023
+    },
+    {
+      "suite": "pdf-accepted",
+      "passed": 9,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 347.791
+    },
+    {
+      "suite": "scan-final",
+      "passed": 30,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 227.564
+    },
+    {
+      "suite": "freeze",
+      "passed": 32,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 40.814
+    }
+  ]
+}

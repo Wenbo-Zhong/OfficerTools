@@ -8,7 +8,7 @@ from tkinter import ttk
 import unittest
 from unittest.mock import patch
 
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageCms, ImageDraw, ImageEnhance
 
 from officertools.engine.common import Cancelled, Job
 from officertools.engine.files import dup_photos, similar_photo_groups
@@ -17,6 +17,15 @@ from officertools.engine.photo_match import signature
 
 
 class PhotoMatchTests(unittest.TestCase):
+    def test_apng_poster_is_not_a_playable_zero_duration_frame(self):
+        poster = Image.new("RGB", (32, 32), "red")
+        play = Image.new("RGB", poster.size, "blue")
+        poster.save(self.source / "poster.png", save_all=True, append_images=[play],
+                    default_image=True, duration=[100], loop=0)
+        poster.save(self.source / "playable.png", save_all=True, append_images=[play],
+                    duration=[0, 100], loop=0)
+        self.assertEqual(list(similar_photo_groups(self.job)), [])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
@@ -73,6 +82,22 @@ class PhotoMatchTests(unittest.TestCase):
             ImageDraw.Draw(image).rectangle((20, 10, 65, 75), fill=(10, 40, 90, 255))
             image.save(self.source / (name+".png"))
         self.assertEqual(len(list(similar_photo_groups(self.job))[0]), 2)
+
+    def test_tagged_photo_requires_a_valid_display_profile(self):
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        image = self.picture().resize((160, 100))
+        image.save(self.source / "a.png")
+        image.save(self.source / "b.png", icc_profile=profile)
+        image.save(self.source / "bad.png", icc_profile=b"invalid source profile")
+        warnings = []
+        self.assertEqual([[p.name for p in group] for group in similar_photo_groups(self.job, warnings)],
+                         [["a.png", "b.png"]])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("ICC", warnings[0])
+        self.job.opts["comparison"] = "original-pixels"
+        warnings = []
+        self.assertEqual(list(similar_photo_groups(self.job, warnings)), [])
+        self.assertEqual(len(warnings), 2)
 
     def test_moderate_brightness_and_contrast_changes_remain_similar(self):
         # Keep headroom: clipping a saturated channel is a content change.

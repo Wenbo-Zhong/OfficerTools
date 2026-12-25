@@ -1,0 +1,1532 @@
+[
+  {
+    "archive": "dcm1221",
+    "name": "auto.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "autopad.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "frac.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "inverse.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "many.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 12,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "modality.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "multi.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 3,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "noint.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "noslope.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "onlymod.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "onlyvoi.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "overlay.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "pad.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "slope.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1221",
+    "name": "voi.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "auto.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "autoinv.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b0.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b1.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b2.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b3.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b4.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b5.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b6.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "b7.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "both.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c0.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c1.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c2.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c3.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c4.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c5.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "c6.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "frames.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 3,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      },
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "inverse.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "presentation.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s0.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s1.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s2.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s3.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s4.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s5.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s6.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s7.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "s8.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t0.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t1.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t10.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t11.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t12.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t13.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t14.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t15.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t16.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t17.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t18.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t19.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t2.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t20.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t21.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t22.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t23.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t24.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t25.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t26.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t27.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t28.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t29.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t3.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t30.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t31.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t32.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t33.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t34.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t35.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t36.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t37.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t38.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t39.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t4.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t40.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t41.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t42.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t43.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t44.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t5.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t6.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t7.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t8.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "t9.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w0.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w1.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w2.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w3.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w4.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w5.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "archive": "dcm1222",
+    "name": "w6.dcm",
+    "bits": 16,
+    "signed": 0,
+    "frames": 1,
+    "diffs": [
+      {
+        "different": 0,
+        "max": 0,
+        "size_equal": true
+      }
+    ],
+    "pass": true
+  }
+]

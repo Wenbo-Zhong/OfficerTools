@@ -25,8 +25,11 @@ class App(ThemeSupport):
         self.dpi = apply_tk_scaling(root)
         self.scale = self.dpi / 96.0
         self.state = load_state()
-        self.category = tk.StringVar(value="全部")
-        self.query = tk.StringVar()
+        self.tool_windows = set()
+        self._closing = False
+        root.protocol("WM_DELETE_WINDOW", self.close)
+        self.category = tk.StringVar(master=root, value="全部")
+        self.query = tk.StringVar(master=root)
         root.title("OfficerTools")
         root.configure(bg=theme.PAGE)
         root.geometry(self._geo(1180, 760))
@@ -41,9 +44,25 @@ class App(ThemeSupport):
         if initial:
             root.withdraw()
             window = ToolWindow(self, BY_ID[initial])
-            window.win.protocol("WM_DELETE_WINDOW", lambda: window.close_window(root.destroy))
+            window.win.protocol("WM_DELETE_WINDOW", self.close)
             return
         self._build()
+
+    def close(self):
+        if self._closing:
+            return
+        self._closing = True
+        for window in tuple(self.tool_windows):
+            window.cancel_event.set()
+            if window.worker and window.worker.is_alive():
+                window.write("正在停止并保存输出，请稍候。")
+        self._close_when_idle()
+
+    def _close_when_idle(self):
+        if any(window.worker and window.worker.is_alive() for window in self.tool_windows):
+            self.root.after(100, self._close_when_idle)
+        else:
+            self.root.destroy()
 
     def px(self, value):
         return max(1, int(round(value * self.scale)))

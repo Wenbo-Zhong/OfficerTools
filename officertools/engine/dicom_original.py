@@ -1,8 +1,8 @@
 """Opt-in DCM2JPG 11/02 grayscale rules verified against original BMP exports.
 
 The standard DICOM display path remains in dicom_display. This profile covers
-native single-frame MONOCHROME2, 16-bit containers, unit rescale slope and an
-integer intercept. Other display transforms need their own original evidence.
+signed/low-depth fixed-point grayscale and the separately verified D8–D10
+unsigned full-depth window model. Other transforms need original evidence.
 """
 import math
 import struct
@@ -19,13 +19,17 @@ def unsupported(reason):
 
 def validate(ds, job):
     if (pixel_key(ds) != "PixelData" or int(ds.BitsAllocated) != 16
-            or int(ds.SamplesPerPixel) != 1
-            or str(ds.PhotometricInterpretation) != "MONOCHROME2"
-            or int(ds.get("NumberOfFrames", 1)) != 1):
-        unsupported("已核实范围为单帧、16 位容器的 MONOCHROME2 整数灰度")
+            or int(ds.SamplesPerPixel) != 1):
+        unsupported("已核实范围为 16 位容器的整数灰度")
     if ds.file_meta.TransferSyntaxUID.is_compressed:
         unsupported("压缩输入的原版显示尚未核实")
     stored = int(ds.BitsStored)
+    if stored == 16 and int(ds.HighBit) == 15 and int(ds.PixelRepresentation) == 0:
+        from .dicom_original_unsigned import validate as validate_unsigned
+        return validate_unsigned(ds, job)
+    if (str(ds.PhotometricInterpretation) != "MONOCHROME2"
+            or int(ds.get("NumberOfFrames", 1)) != 1):
+        unsupported("有符号及低位深路径仅核实单帧 MONOCHROME2")
     if (int(ds.HighBit) != stored - 1
             or (int(ds.PixelRepresentation) == 1 and stored != 16)
             or (int(ds.PixelRepresentation) == 0 and stored > 15)):
@@ -63,6 +67,9 @@ def dimensions(cols, rows, scale):
 
 
 def grayscale(ds, data, size, job, intercept):
+    if not isinstance(intercept, int):
+        from .dicom_original_unsigned import grayscale as unsigned_grayscale
+        return unsigned_grayscale(ds, data, size, job, intercept)
     # The original reads signed containers, without masking unused bits.
     # Explicitly reject nonzero unused bits instead of silently stripping them.
     values = [value for value, in struct.iter_unpack("<h" if ds.is_little_endian else ">h", data)]

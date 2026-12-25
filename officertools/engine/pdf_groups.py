@@ -65,7 +65,8 @@ def splittable_group(form, resources, reader, inherited, depth=0, allow_alpha=Fa
 
 
 def compositable_group(form, resources, reader, inherited, depth=0, isolated=False,
-                       allow_backdrop=False, used_modes=None):
+                       allow_backdrop=False, used_modes=None, allow_knockout=False,
+                       allow_backdrop_knockout=False):
     """Compose uniform paths only when their backdrop is fully known.
 
     A plain Form inherits its parent's isolation. A transparency Form starts a
@@ -92,12 +93,16 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
 
     state = dict(inherited)
     group = form.get("/Group")
+    knockout = False
     if group:
         group = group.get_object()
+        knockout = _boolean(group.get("/K"))
         # Gray/CMYK groups require the in-page native color check. Their
         # blending space cannot be replaced by independent RGB arithmetic.
         spaces = UNIFORM_COLOR_SPACES if allow_backdrop else ("/DeviceRGB",)
-        if (group.get("/S") != "/Transparency" or _boolean(group.get("/K"))
+        if (group.get("/S") != "/Transparency"
+                or knockout and (not allow_knockout or not _normal(state)
+                                 or not (_boolean(group.get("/I")) or allow_backdrop_knockout))
                 or str(group.get("/CS", "/DeviceRGB")) not in spaces
                 or not safe(state, allow_backdrop)):
             return False
@@ -123,7 +128,7 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
             values = resources["/ExtGState"][args[0]].get_object()
             state.update({key: values[key] for key in (
                 "/BM", "/SMask", "/AIS", "/ca", "/CA", "/OP", "/op", "/TR", "/TR2") if key in values})
-            if not safe(state, isolated or allow_backdrop):
+            if not safe(state, isolated or allow_backdrop) or knockout and not _normal(state):
                 return False
             if used_modes is not None:
                 mode = state.get("/BM", "/Normal")
@@ -131,6 +136,8 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
                     mode = mode[0] if mode else "/Normal"
                 used_modes.add(str(mode).lstrip("/"))
         elif op == b"Do":
+            if knockout:
+                return False
             child = resources["/XObject"][args[0]].get_object()
             if (child.get("/Subtype") != "/Form" or not compositable_group(
                     child, child.get("/Resources", resources), reader, state, depth+1, isolated,
@@ -140,6 +147,8 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
             if str(args[0]) not in (UNIFORM_COLOR_SPACES if allow_backdrop
                                     else UNIFORM_COLOR_SPACES[:2]):
                 return False
+        elif knockout and op in (b"B", b"B*", b"b", b"b*"):
+            return False  # Combined fill/stroke is one PDF paint, not two siblings.
         elif op not in allowed and not (allow_backdrop and op in (b"k", b"K")):
             return False
     return not stack

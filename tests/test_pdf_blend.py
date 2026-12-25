@@ -81,6 +81,27 @@ class PdfBlendTests(unittest.TestCase):
                                  for name in archive.namelist()))
         self.source.roundtrip(check, [(5, 65, 270, 285)]*len(BLEND_MODES))
 
+    def test_device_gray_and_cmyk_page_groups_use_native_page_colors(self):
+        for space in ("/DeviceGray", "/DeviceCMYK"):
+            for mode in ("Multiply", "Screen"):
+                self.page(mode)
+                self.source.writer.pages[-1][NameObject("/Group")] = dictionary(
+                    S=NameObject("/Transparency"), I=BooleanObject(True), CS=NameObject(space))
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                _, paths, images, report = page_objects(page)
+                self.assertFalse(images, report)
+                self.assertGreater(report["composited_regions"], 1)
+                with native_regions(paths) as native:
+                    original, reconstructed = (p.get_pixmap(dpi=144) for p in (page, native[0]))
+                    for x, y in ((50, 110), (110, 130), (180, 90), (180, 180), (30, 150), (30, 195)):
+                        self.assertLessEqual(max(abs(a-b) for a, b in zip(
+                            original.pixel(x*2, y*2), reconstructed.pixel(x*2, y*2))), 2)
+        self.source.roundtrip(lambda tool, xml, archive: self.assertFalse(any(
+            name.startswith(("word/media/", "ppt/media/")) for name in archive.namelist())),
+            [(5, 65, 270, 285)]*4)
+
     def test_transparent_backdrops_and_partial_source_alpha_keep_all_channels(self):
         for mode in ("Multiply", "Screen", "SoftLight", "Difference"):
             for alpha in (.15, .3, .7, 1):

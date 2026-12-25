@@ -11,9 +11,11 @@ class TaskActions:
     def cancel_window_job(self, event):
         if event.widget == self.win:
             self.cancel_event.set()
+            self.app.tool_windows.discard(self)
 
     def close_window(self, close):
-        if self.worker and self.worker.is_alive() and self.tool.id in ("screen-record", "autocopy"):
+        if self.worker and self.worker.is_alive() and self.tool.id in (
+                "screen-record", "gif-record", "voice-record", "autocopy"):
             self.cancel_event.set()
             self.write("正在保存输出，请稍候。")
             self.win.after(100, lambda: self.close_window_when_idle(close))

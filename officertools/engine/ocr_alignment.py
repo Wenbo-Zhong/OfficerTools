@@ -278,6 +278,9 @@ def character_pdf(image_path, destination, report, dpi):
     with fitz.open() as document, fitz.open() as glyphs:
         page = document.new_page(width=report["width"]*72/dpi, height=report["height"]*72/dpi)
         page.insert_image(page.rect, filename=str(image_path))
+        image_contents = page.get_contents()
+        resource_ref = int(document.xref_get_key(page.xref, "Resources")[1].split()[0])
+        _, image_resources = document.xref_get_key(resource_ref, "XObject")
         cache = {}
         for char in report["characters"]:
             checkpoint()
@@ -291,12 +294,35 @@ def character_pdf(image_path, destination, report, dpi):
                 if not spans:
                     raise RuntimeError("无法生成该字符的定位文字层：" + text)
                 cache[text] = (glyph.number, fitz.Rect(spans[0]["bbox"]))
-        # MuPDF's graft map snapshots source xrefs on first use; finish the
-        # source glyph document before copying any glyph into the result.
+        # Graft each glyph once. Repeated show_pdf_page calls otherwise create
+        # a new wrapper, scan every existing resource, and edit page contents
+        # for every occurrence. Keep the original glyph's font and clip.
+        forms = {}
+        for i, (text, (number, bounds)) in enumerate(cache.items()):
+            checkpoint()
+            xref = page.show_pdf_page(bounds, glyphs, number, clip=bounds, keep_proportion=False)
+            forms[text] = (f"OTGlyph{i}", bounds * ~glyphs[number].transformation_matrix, xref)
+        if not forms:
+            document.save(destination, garbage=4, deflate=True)
+            return
+        document.xref_set_key(resource_ref, "XObject", image_resources)
+        for name, _, xref in forms.values():
+            document.xref_set_key(resource_ref, f"XObject/{name}", f"{xref} 0 R")
+        matrix = ~page.transformation_matrix
+        placements = []
         for char in report["characters"]:
             checkpoint()
-            number, source = cache[char["text"]]
-            page.show_pdf_page(fitz.Rect(char["selection_box"])*(72/dpi), glyphs, number, clip=source, keep_proportion=False)
+            name, source, _ = forms[char["text"]]
+            target = (fitz.Rect(char["selection_box"])*(72/dpi)) * matrix
+            sx, sy = target.width/source.width, target.height/source.height
+            tx, ty = target.x0-source.x0*sx, target.y0-source.y0*sy
+            placements.append(
+                f"q {sx:.8f} 0 0 {sy:.8f} {tx:.8f} {ty:.8f} cm "
+                f"{source.x0:.8f} {source.y0:.8f} {source.width:.8f} {source.height:.8f} re W n /{name} Do Q\n")
+        stream = document.get_new_xref()
+        document.update_object(stream, "<<>>")
+        document.update_stream(stream, "".join(placements).encode("ascii"))
+        document.xref_set_key(page.xref, "Contents", "["+" ".join(f"{ref} 0 R" for ref in [*image_contents, stream])+"]")
         document.save(destination, garbage=4, deflate=True)
 
 
@@ -307,8 +333,11 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
     report = align(text, tsv, width, height, regions=transcription_regions)
     if hocr is not None:
         if transcription_regions is None:
-            from .ocr_layout import recover_layout
+            from .ocr_layout import recover_detached_blocks, recover_layout, recover_quoted_words
             hocr = recover_layout(image_path, report, hocr, detector, dpi)
+            if detector is not None:
+                recover_detached_blocks(report, tsv)
+                recover_quoted_words(report, tsv, hocr)
         measured_characters(report, hocr, image_path, detector)
     report["granularity"] = granularity
     if layout_recovery:

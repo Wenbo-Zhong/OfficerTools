@@ -18,7 +18,7 @@ class PdfGroupTests(unittest.TestCase):
         self.source.tearDown()
 
     def group_page(self, *, isolated=True, external=1, internal=.5,
-                   colorspace=None, knockout=False, blend="/Normal", transform=None):
+                   colorspace=None, knockout=False, blend="/Normal", transform=None, second=None):
         source = self.source
         outer = source.writer._add_object(dictionary(ca=FloatObject(external)))
         inner = source.writer._add_object(dictionary(ca=FloatObject(internal), BM=NameObject(blend)))
@@ -26,11 +26,16 @@ class PdfGroupTests(unittest.TestCase):
                            K=BooleanObject(knockout))
         if colorspace:
             group[NameObject("/CS")] = NameObject(colorspace)
-        form = source.stream(b"/A gs 1 0 0 rg 20 180 120 100 re f "
+        states = dictionary(A=inner)
+        second_state = b""
+        if second is not None:
+            states[NameObject("/B")] = dictionary(ca=FloatObject(second))
+            second_state = b"/B gs "
+        form = source.stream(b"/A gs 1 0 0 rg 20 180 120 100 re f " + second_state +
                              b"0 0 1 rg 80 220 120 100 re f",
                              dictionary(Type=NameObject("/XObject"), Subtype=NameObject("/Form"),
                                         BBox=array([20, 180, 200, 320]), Group=group,
-                                        Resources=dictionary(ExtGState=dictionary(A=inner))))
+                                        Resources=dictionary(ExtGState=states)))
         matrix = b"" if transform is None else (" ".join(map(str, transform))+" cm ").encode()
         source.page(b"q "+matrix+b"/A gs /G Do Q",
                     {"ExtGState": dictionary(A=outer), "XObject": dictionary(G=form)})
@@ -56,10 +61,32 @@ class PdfGroupTests(unittest.TestCase):
             self.assertIn(b'<a:alpha val="50000"', xml)
         self.source.roundtrip(check, [(15, 75, 210, 230)]*5)
 
-    def test_knockout_rgb_gray_and_cmyk_groups_keep_local_appearance(self):
-        for options in (dict(knockout=True),
-                        dict(colorspace="/DeviceGray", knockout=True),
-                        dict(colorspace="/DeviceCMYK", knockout=True)):
+    def test_isolated_rgb_knockout_paths_are_editable(self):
+        from test_pdf_blend import native_regions
+
+        for opacity, second in ((1, None), (.6, None), (1, 0)):
+            self.group_page(knockout=True, external=opacity, second=second)
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                _, paths, images, report = page_objects(page)
+                self.assertEqual(report["count"], 0)
+                self.assertEqual(images, [])
+                self.assertEqual(len(paths), 3 if page.number == 2 else 4)
+                with native_regions(paths) as native:
+                    before, after = page.get_pixmap(dpi=144), native[0].get_pixmap(dpi=144)
+                    for x, y in ((40, 200), (100, 150), (175, 115), (60, 115), (220, 230)):
+                        self.assertLessEqual(max(abs(a-b) for a, b in zip(
+                            before.pixel(x*2, y*2), after.pixel(x*2, y*2))), 2)
+
+        def check(tool, xml, archive):
+            self.assertFalse(any(name.startswith(("word/media/", "ppt/media/")) for name in archive.namelist()))
+        self.source.roundtrip(check, [(15, 75, 210, 230)]*3)
+
+    def test_unverified_knockout_groups_keep_local_appearance(self):
+        for options in (dict(knockout=True, blend="/Multiply"),
+                        dict(colorspace="/DeviceGray", knockout=True, blend="/Screen"),
+                        dict(colorspace="/DeviceCMYK", knockout=True, blend="/Multiply")):
             self.group_page(**options)
         self.source.save()
         with fitz.open(self.source.pdf) as document:
@@ -70,6 +97,27 @@ class PdfGroupTests(unittest.TestCase):
                 self.assertEqual(len(images), 1, index)
                 self.assertIn("透明度组", report["reasons"])
         self.source.roundtrip(lambda *args: None, [(15, 75, 210, 230)]*3)
+
+    def test_isolated_gray_and_cmyk_knockout_preserve_sampled_colors(self):
+        from test_pdf_blend import native_regions
+
+        for space in ("/DeviceGray", "/DeviceCMYK"):
+            for opacity, second in ((1, .7), (.6, .5), (.6, 0)):
+                self.group_page(knockout=True, colorspace=space, external=opacity, second=second)
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                _, paths, images, report = page_objects(page)
+                self.assertEqual(images, [], report)
+                self.assertEqual(report["count"], 0)
+                with native_regions(paths) as native:
+                    before, after = page.get_pixmap(dpi=144), native[0].get_pixmap(dpi=144)
+                    for x, y in ((40, 200), (100, 150), (175, 115), (60, 115), (220, 230)):
+                        self.assertLessEqual(max(abs(a-b) for a, b in zip(
+                            before.pixel(x*2, y*2), after.pixel(x*2, y*2))), 2)
+        self.source.roundtrip(lambda tool, xml, archive: self.assertFalse(any(
+            name.startswith(("word/media/", "ppt/media/")) for name in archive.namelist())),
+            [(15, 75, 210, 230)]*6)
 
     def test_gray_cmyk_groups_use_native_in_page_colors_without_images(self):
         from test_pdf_blend import native_regions
@@ -146,6 +194,28 @@ class PdfGroupTests(unittest.TestCase):
                 if index < 2:
                     self.assertTrue(paths)
                     self.assertEqual(report["count"], 0)
+
+    def test_nonisolated_knockout_keeps_real_backdrop_as_editable_regions(self):
+        from test_pdf_blend import native_regions
+
+        for space in ("/DeviceRGB", "/DeviceGray", "/DeviceCMYK"):
+            for opacity, second in ((1, .7), (.6, .5), (.6, 0)):
+                self.group_page(isolated=False, knockout=True, colorspace=space,
+                                external=opacity, second=second)
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                _, paths, images, report = page_objects(page)
+                self.assertFalse(images, report)
+                self.assertGreater(report["composited_regions"], 0)
+                with native_regions(paths) as native:
+                    before, after = page.get_pixmap(dpi=144), native[0].get_pixmap(dpi=144)
+                    for x, y in ((40, 200), (100, 150), (175, 115), (60, 115), (220, 230)):
+                        self.assertLessEqual(max(abs(a-b) for a, b in zip(
+                            before.pixel(x*2, y*2), after.pixel(x*2, y*2))), 2)
+        self.source.roundtrip(lambda tool, xml, archive: self.assertFalse(any(
+            name.startswith(("word/media/", "ppt/media/")) for name in archive.namelist())),
+            [(15, 75, 210, 230)]*9)
 
     def test_nested_blend_groups_keep_parent_alpha_affine_clip_and_holes(self):
         from test_pdf_blend import native_regions

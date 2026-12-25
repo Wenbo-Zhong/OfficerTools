@@ -10,9 +10,7 @@ def byte(value):
     return round(max(0, min(255, value)))
 
 
-def table(ds, item, descriptor="LUTDescriptor", data_key="LUTData"):
-    if descriptor not in item or data_key not in item:
-        raise ValueError("DICOM 查找表缺少描述符或数据：" + data_key)
+def lut_descriptor(item, descriptor):
     desc = item.get(descriptor)
     if desc is None or not hasattr(desc, "__len__") or len(desc) != 3:
         raise ValueError("DICOM 查找表描述符必须包含三个值。")
@@ -24,6 +22,13 @@ def table(ds, item, descriptor="LUTDescriptor", data_key="LUTData"):
     count = count or 65536
     if not 1 <= count <= 65536 or not 8 <= depth <= 16:
         raise ValueError("DICOM 查找表长度或位深无效。")
+    return count, first, depth
+
+
+def table(ds, item, descriptor="LUTDescriptor", data_key="LUTData"):
+    if descriptor not in item or data_key not in item:
+        raise ValueError("DICOM 查找表缺少描述符或数据：" + data_key)
+    count, first, depth = lut_descriptor(item, descriptor)
     data = item.get(data_key)
     if data is None:
         raise ValueError("DICOM 查找表数据长度与描述符不符：" + data_key)
@@ -201,7 +206,7 @@ def grayscale(ds, values, photo, size, job, frame, warnings=None):
 def palette(ds, values, size):
     if ds.get("PixelPresentation") in ("MIXED", "COLOR"):
         raise ValueError("DICOM 补充调色板需要先按原始像素分流，不能作为普通调色板使用。")
-    channels = []
+    channels, descriptions = [], []
     for color in ("Red", "Green", "Blue"):
         descriptor = color + "PaletteColorLookupTableDescriptor"
         data_key = color + "PaletteColorLookupTableData"
@@ -210,14 +215,14 @@ def palette(ds, values, size):
             lut, first, depth = table(ds, ds, descriptor, data_key)
         elif segmented in ds and descriptor in ds:
             from .dicom_palette import expand_segments
-            desc = ds.get(descriptor)
-            if len(desc) != 3:
-                raise ValueError("DICOM 调色板描述符必须包含三个值。")
-            count, first, depth = (int(value) for value in desc)
-            lut = expand_segments(ds.get(segmented), depth, ds.is_little_endian, count or 65536)
+            count, first, depth = lut_descriptor(ds, descriptor)
+            lut = expand_segments(ds.get(segmented), depth, ds.is_little_endian, count)
         else:
             raise ValueError("DICOM 缺少调色板数据：" + color)
+        descriptions.append((len(lut), first, depth))
         channels.append(bytes(byte(value * 255 / ((1 << depth) - 1)) for value in lookup(values, lut, first)))
+    if len(set(descriptions)) != 1:
+        raise ValueError("DICOM 普通调色板的 RGB 长度、首个映射值和位深必须一致。")
     return Image.merge("RGB", [Image.frombytes("L", size, channel) for channel in channels])
 
 

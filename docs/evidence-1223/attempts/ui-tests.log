@@ -1,0 +1,14 @@
+.E.
+======================================================================
+ERROR: test_photo_controls_score_and_nonmatching_pair_cannot_be_cleaned (test_original_alignment_ui.OriginalAlignmentUiTests.test_photo_controls_score_and_nonmatching_pair_cannot_be_cleaned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/bytedance/workspace/OfficerTools/tests/test_original_alignment_ui.py", line 69, in test_photo_controls_score_and_nonmatching_pair_cannot_be_cleaned
+    panel = PhotoReview(self.root, host.opts(), self.folder / "photo-out")
+                                   ^^^^^^^^^
+AttributeError: 'ToolWindow' object has no attribute 'opts'
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.317s
+
+FAILED (errors=1)

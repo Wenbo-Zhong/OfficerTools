@@ -1,0 +1,71 @@
+[
+  {
+    "name": "8071_093.3B",
+    "total": 3144,
+    "placed": 2766,
+    "missing": 378,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452",
+    "seconds": 79.91500637499848,
+    "compared_old_boxes": 2766,
+    "moved_or_removed_boxes": 0,
+    "export_only": {
+      "page": "8071_093.3B",
+      "characters": 2766,
+      "pixels": true,
+      "text_order": true,
+      "export_seconds": 0.786341542028822,
+      "bytes": 530876,
+      "form_objects": 174
+    },
+    "prior_end_to_end_seconds": 629.6659226670163
+  },
+  {
+    "name": "8087_054.3B",
+    "total": 3444,
+    "placed": 3143,
+    "missing": 301,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "dab6db0f4c32296f313c7f1e7e139b13d7c69be65c64d6016f85ea67ebca9102",
+    "seconds": 85.52174287498929,
+    "compared_old_boxes": 3143,
+    "moved_or_removed_boxes": 0,
+    "export_only": {
+      "page": "8087_054.3B",
+      "characters": 3143,
+      "pixels": true,
+      "text_order": true,
+      "export_seconds": 0.8521985829574987,
+      "bytes": 475709,
+      "form_objects": 195
+    },
+    "prior_end_to_end_seconds": 706.1332818749943
+  },
+  {
+    "name": "phototest",
+    "total": 225,
+    "placed": 221,
+    "missing": 4,
+    "overlaps": [],
+    "same_pixels": true,
+    "same_text": true,
+    "sha256": "d2241a1eb6d6cd2eb6544b8e228c2862c852b7467d16ed636caa32179b780692",
+    "seconds": 7.804368584009353,
+    "compared_old_boxes": 221,
+    "moved_or_removed_boxes": 0,
+    "export_only": {
+      "page": "phototest",
+      "characters": 221,
+      "pixels": true,
+      "text_order": true,
+      "export_seconds": 0.20318345801206306,
+      "bytes": 112248,
+      "form_objects": 90
+    },
+    "prior_end_to_end_seconds": 9.10388945802697
+  }
+]

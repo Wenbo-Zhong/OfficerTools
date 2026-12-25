@@ -1,0 +1,113 @@
+284 INFO: PyInstaller: 6.14.2, contrib hooks: 2026.11
+285 INFO: Python: 3.13.16
+304 INFO: Platform: macOS-27.3-arm64-arm-64bit-Mach-O
+305 INFO: Python environment: /Users/bytedance/Library/Caches/officertools-apple-ui-venv
+1036 INFO: Module search paths (PYTHONPATH):
+['/Users/bytedance/workspace/OfficerTools',
+ '/opt/homebrew/Cellar/python@3.13/3.13.16/Frameworks/Python.framework/Versions/3.13/lib/python313.zip',
+ '/opt/homebrew/Cellar/python@3.13/3.13.16/Frameworks/Python.framework/Versions/3.13/lib/python3.13',
+ '/opt/homebrew/Cellar/python@3.13/3.13.16/Frameworks/Python.framework/Versions/3.13/lib/python3.13/lib-dynload',
+ '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages',
+ '/opt/homebrew/opt/python-tk@3.13/libexec',
+ '/Users/bytedance/Library/Caches/officertools-alignment-1223',
+ '/Users/bytedance/workspace/OfficerTools',
+ '/Users/bytedance/workspace/OfficerTools/tests']
+1384 INFO: Appending 'datas' from .spec
+1387 INFO: checking Analysis
+1407 INFO: Building because /Users/bytedance/workspace/OfficerTools/officertools/photo_review.py changed
+1407 INFO: Running Analysis Analysis-00.toc
+1407 INFO: Target bytecode optimization level: 0
+1407 INFO: Initializing module dependency graph...
+1409 INFO: Initializing module graph hook caches...
+1422 INFO: Analyzing modules for base_library.zip ...
+2045 INFO: Processing standard module hook 'hook-encodings.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3061 INFO: Processing standard module hook 'hook-pickle.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3588 INFO: Processing standard module hook 'hook-heapq.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3911 INFO: Caching module dependency graph...
+3935 INFO: Looking for Python shared library...
+3940 INFO: Using Python shared library: /opt/homebrew/Cellar/python@3.13/3.13.16/Frameworks/Python.framework/Versions/3.13/Python
+3940 INFO: Analyzing /Users/bytedance/Library/Caches/officertools-alignment-1223/freeze_check.py
+3996 INFO: Processing standard module hook 'hook-difflib.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+4126 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+4223 INFO: Processing standard module hook 'hook-xml.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+4373 INFO: Processing standard module hook 'hook-sysconfig.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+4382 INFO: Processing standard module hook 'hook-_osx_support.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+4613 INFO: Analyzing hidden import 'test_original_evidence'
+4623 INFO: Processing standard module hook 'hook-pydicom.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+5159 INFO: Processing standard module hook 'hook-numpy.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+5384 INFO: Processing standard module hook 'hook-platform.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+6342 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/pre_safe_import_module'
+6344 INFO: SetuptoolsInfo: initializing cached setuptools info...
+7958 INFO: Processing standard module hook 'hook-PIL.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+8007 INFO: Processing standard module hook 'hook-PIL.Image.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+8474 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/pre_safe_import_module'
+8517 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+8668 INFO: Processing standard module hook 'hook-sqlite3.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+8837 INFO: Analyzing hidden import 'test_original_alignment_ui'
+8842 INFO: Processing pre-find-module-path hook 'hook-tkinter.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/pre_find_module_path'
+8845 INFO: TclTkInfo: initializing cached Tcl/Tk info...
+9007 INFO: Processing standard module hook 'hook-_tkinter.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+9427 INFO: Processing standard module hook 'hook-pymupdf.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+10891 INFO: Processing standard module hook 'hook-xml.dom.domreg.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+11326 INFO: Processing standard module hook 'hook-reportlab.lib.utils.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+11373 INFO: Processing standard module hook 'hook-reportlab.pdfbase._fontdata.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+11836 INFO: Processing standard module hook 'hook-chardet.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+13413 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+13650 INFO: Analyzing hidden import 'test_photo_match'
+13659 INFO: Analyzing hidden import 'test_dicom_original'
+13666 INFO: Analyzing hidden import 'test_dicom_jpeg'
+13670 INFO: Analyzing hidden import 'test_dicom_rendering'
+13682 INFO: Analyzing hidden import 'test_dicom_enhanced'
+13699 INFO: Analyzing hidden import 'officertools.__main__'
+13704 INFO: Analyzing hidden import 'officertools.engine.chm'
+13716 INFO: Analyzing hidden import 'officertools.engine.chm_tool'
+13719 INFO: Analyzing hidden import 'officertools.engine.media.convert'
+13722 INFO: Analyzing hidden import 'officertools.engine.ocr'
+13840 INFO: Analyzing hidden import 'officertools.engine.office'
+13850 INFO: Analyzing hidden import 'officertools.engine.pdf.export'
+14031 INFO: Analyzing hidden import 'officertools.engine.pdf.pages'
+14036 INFO: Analyzing hidden import 'officertools.engine.pdf_office'
+14057 INFO: Analyzing hidden import 'officertools.engine.swf'
+14062 INFO: Analyzing hidden import 'officertools.engine.system_tools'
+14066 INFO: Processing module hooks (post-graph stage)...
+14080 INFO: Processing standard module hook 'hook-_tkinter.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+14266 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks'
+14316 INFO: Performing binary vs. data reclassification (540 entries)
+14705 INFO: Looking for ctypes DLLs
+14722 WARNING: Library ntdll required via ctypes not found
+14745 INFO: Analyzing run-time hooks ...
+14748 INFO: Including run-time hook 'pyi_rth__tkinter.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+14750 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+14752 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+14754 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+14771 INFO: Creating base_library.zip...
+14792 INFO: Looking for dynamic libraries
+15081 INFO: Warnings written to /Users/bytedance/Library/Caches/officertools-alignment-1223/build/Alignment1223/warn-Alignment1223.txt
+15123 INFO: Graph cross-reference written to /Users/bytedance/Library/Caches/officertools-alignment-1223/build/Alignment1223/xref-Alignment1223.html
+15194 INFO: checking PYZ
+15202 INFO: Building because /Users/bytedance/workspace/OfficerTools/officertools/engine/dicom_original_unsigned.py changed
+15202 INFO: Building PYZ (ZlibArchive) /Users/bytedance/Library/Caches/officertools-alignment-1223/build/Alignment1223/PYZ-00.pyz
+15973 INFO: Building PYZ (ZlibArchive) /Users/bytedance/Library/Caches/officertools-alignment-1223/build/Alignment1223/PYZ-00.pyz completed successfully.
+15981 INFO: EXE target arch: arm64
+15981 INFO: Code signing identity: None
+15982 INFO: checking PKG
+15982 INFO: Building because /Users/bytedance/Library/Caches/officertools-alignment-1223/build/Alignment1223/PYZ-00.pyz changed
+15982 INFO: Building PKG (CArchive) Alignment1223.pkg
+15996 INFO: Building PKG (CArchive) Alignment1223.pkg completed successfully.
+15996 INFO: Bootloader /Users/bytedance/Library/Caches/officertools-apple-ui-venv/lib/python3.13/site-packages/PyInstaller/bootloader/Darwin-64bit/run
+15997 INFO: checking EXE
+15997 INFO: Rebuilding EXE-00.toc because pkg is more recent
+15997 INFO: Building EXE from EXE-00.toc
+15998 INFO: Copying bootloader EXE to /Users/bytedance/Library/Caches/officertools-alignment-1223/build/Alignment1223/Alignment1223
+16000 INFO: Converting EXE to target arch (arm64)
+16129 INFO: Removing signature(s) from EXE
+16149 INFO: Modifying Mach-O image UUID(s) in EXE
+16156 INFO: Appending PKG archive to EXE
+16161 INFO: Fixing EXE headers for code signing
+16164 INFO: Re-signing the EXE
+16194 INFO: Building EXE from EXE-00.toc completed successfully.
+16198 INFO: checking COLLECT
+16202 INFO: Removing dir /Users/bytedance/Library/Caches/officertools-alignment-1223/frozen/Alignment1223
+16474 INFO: Building COLLECT COLLECT-00.toc
+18532 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+18538 INFO: Build complete! The results are available in: /Users/bytedance/Library/Caches/officertools-alignment-1223/frozen

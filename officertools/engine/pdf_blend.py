@@ -96,7 +96,8 @@ def _checked_stream(tree, allow_backdrop=False):
     state, stack, mode, found = {}, [], 0, False
     group = tree.page.get("/Group", {})
     if (bool(getattr(group.get("/K", False), "value", group.get("/K", False)))
-            or str(group.get("/CS", "/DeviceRGB")) != "/DeviceRGB"):
+            or str(group.get("/CS", "/DeviceRGB")) not in (
+                UNIFORM_COLOR_SPACES if allow_backdrop else ("/DeviceRGB",))):
         return False
     if (tree.root.forms and not allow_backdrop or len(tree.root.operations) > 8192
             or any(key in tree.root.resources.get("/ColorSpace", {})
@@ -138,7 +139,7 @@ def _checked_stream(tree, allow_backdrop=False):
             child = tree.root.resources["/XObject"][args[0]].get_object()
             if (child.get("/Subtype") != "/Form" or not compositable_group(
                     child, child.get("/Resources", tree.root.resources), tree.reader, state,
-                    allow_backdrop=True)):
+                    allow_backdrop=True, allow_knockout=True, allow_backdrop_knockout=True)):
                 return False
             found = True
         elif op in (b"sh", b"INLINE IMAGE", b"scn", b"SCN"):
@@ -173,7 +174,8 @@ colorspaces retain their original composition.
     page._office_blend_reason = "依赖背景颜色的混合模式"
     try:
         source_forms = any(op == b"Do" for _, op in tree.root.operations)
-        native_colors = source_forms
+        page_space = tree.page.get("/Group", {}).get("/CS")
+        native_colors = source_forms or page_space in ("/DeviceGray", "/DeviceCMYK")
         for args, op in tree.root.operations:
             if op in (b"k", b"K") or op in (b"cs", b"CS") and str(args[0]) == "/DeviceCMYK":
                 native_colors = True
@@ -197,7 +199,10 @@ colorspaces retain their original composition.
                for index, (kind, box) in enumerate(log) if kind == "fill-text"):
             return None
         with BlendEvaluator() as evaluator:
-            paths = editable_group_regions(page, blends=evaluator)
+            paths = editable_group_regions(page, blends=evaluator, isolated_knockout=native_colors,
+                                           sample_knockout_colors=native_colors,
+                                           backdrop_knockout=native_colors,
+                                           native_page_colors=native_colors)
         if paths is not None and native_colors:
             from .pdf_backdrop import native_region_colors
             return native_region_colors(page, paths, checkpoint)

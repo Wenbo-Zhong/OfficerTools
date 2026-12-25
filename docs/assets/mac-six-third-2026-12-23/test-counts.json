@@ -1,0 +1,53 @@
+{
+  "source_unique": 129,
+  "suites": [
+    {
+      "suite": "shared",
+      "passed": 59,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 7.938
+    },
+    {
+      "suite": "pdf",
+      "passed": 19,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 81.821
+    },
+    {
+      "suite": "boundaries",
+      "passed": 27,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 17.767
+    },
+    {
+      "suite": "scan-recording",
+      "passed": 27,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 39.425
+    },
+    {
+      "suite": "ocr-final",
+      "passed": 15,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 142.62
+    },
+    {
+      "suite": "freeze-final",
+      "passed": 28,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 10.392
+    }
+  ]
+}

@@ -96,7 +96,7 @@ class DicomOriginalTests(unittest.TestCase):
         for fields in (
             {"RescaleSlope": 2}, {"RescaleIntercept": .5},
             {"PhotometricInterpretation": "MONOCHROME1"},
-            {"PixelRepresentation": 0}, {"NumberOfFrames": 2},
+            {"NumberOfFrames": 2},
             {"BitsStored": 12, "HighBit": 12}, {"VOILUTFunction": "SIGMOID"},
             {"PresentationLUTShape": "INVERSE"},
         ):

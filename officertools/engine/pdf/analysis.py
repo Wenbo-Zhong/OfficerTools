@@ -67,9 +67,12 @@ def detect_orientation(image, job):
     if not math.isfinite(threshold) or threshold < 0:
         raise ValueError("朝向最低置信度必须是大于或等于 0 的数值。")
 
-    def recognize(path, edge):
-        sample = image.copy()
+    def recognize(path, edge, scale=1, source=None):
+        sample = (image if source is None else source).copy()
         sample.thumbnail((edge, edge))
+        if scale != 1:
+            sample = sample.resize((sample.width * scale, sample.height * scale),
+                                   Image.Resampling.NEAREST)
         sample.save(path, dpi=(200, 200))
         job.checkpoint()
         try:
@@ -91,6 +94,17 @@ def detect_orientation(image, job):
         if initial and initial[1] >= threshold:
             return -initial[0], "朝向顺时针校正 {}°（置信度 {:.2f}）".format(*initial)
         reason = ("朝向置信度 {:.2f}".format(initial[1]) if initial else "文字不足")
+        # OSD can filter out real glyphs solely because their connected
+        # components are small. Pixel replication changes the detector's
+        # scale, not the exported pixels, and must agree at both sizes.
+        if max(image.size) <= 640:
+            low_res = [recognize(path, 640, scale) for scale in (2, 3)]
+            if (all(row is not None and row[1] >= threshold for row in low_res)
+                    and low_res[0][0] == low_res[1][0]):
+                rotation = low_res[0][0]
+                return -rotation, "朝向顺时针校正 {}°（低分辨率双尺度复核置信度 {:.2f} / {:.2f}）".format(
+                    rotation, low_res[0][1], low_res[1][1])
+            reason += "；低分辨率双尺度复核未获一致的充分依据"
         # Upscaling cannot recover missing glyph details. Retry only when the
         # first pass discarded at least a quarter of the available resolution.
         if max(image.size) >= 3000:
@@ -108,7 +122,36 @@ def detect_orientation(image, job):
                         "朝向顺时针校正 {}°（高分辨率复核置信度 {:.2f}；{}）"
                         .format(*detailed, reason))
             reason += "；高分辨率复核未获一致的充分依据"
+        # Scan sheets with a small clipping surrounded by white margins can
+        # lose the sparse text during page-level analysis. Do not crop output.
+        if max(image.size) > 640 and min(image.size) > 0:
+            from officertools.engine.scan_geometry import content_box
+            x0, y0, x1, y1 = content_box(image, 48)
+            width, height = x1-x0, y1-y0
+            if (min(width, height) >= 80 and max(width, height) <= 640
+                    and width*height <= image.width*image.height*.2):
+                source = image.crop((x0, y0, x1, y1))
+                reads = [recognize(path, 640, scale, source) for scale in (2, 3)]
+                if (all(read is not None and read[1] >= threshold for read in reads)
+                        and reads[0][0] == reads[1][0]
+                        and (initial is None or initial[0] == reads[0][0])):
+                    rotation = reads[0][0]
+                    return -rotation, "朝向顺时针校正 {}°（留白页内容区双尺度复核置信度 {:.2f} / {:.2f}）".format(
+                        rotation, reads[0][1], reads[1][1])
+                reason += "；留白页内容区复核未获一致的充分依据"
     return 0, reason + "，保留原朝向"
+
+
+def scan_orientation(image, job):
+    """An explicit correction applies only to the selected scan pages/images."""
+    manual = job.opt("orientation-rotate", "0")
+    if manual not in ("0", "90", "180", "270"):
+        raise ValueError("手动顺时针旋转请选择 0、90、180 或 270 度。")
+    if manual != "0":
+        return -int(manual), f"手动顺时针校正 {manual}°"
+    if job.flag("auto-orient"):
+        return detect_orientation(image, job)
+    return 0, ""
 
 
 def _trim(image, margin):

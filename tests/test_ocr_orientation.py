@@ -1,13 +1,14 @@
 import hashlib
 import json
 import os
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import fitz
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from officertools.catalog import TOOLS
 from officertools.engine.common import Job, find_tool
@@ -18,6 +19,127 @@ from officertools.engine.scan_preprocess import visible_image
 
 
 class OcrOrientationTests(unittest.TestCase):
+    def test_zero_correction_preserves_existing_pdf_rotation_and_boxes(self):
+        from pypdf import PdfReader
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "rotated.pdf"
+            with fitz.open() as document:
+                page = document.new_page(width=300, height=400)
+                page.insert_text((30, 80), "Keep this selectable")
+                page.set_cropbox(fitz.Rect(10, 20, 270, 350))
+                page.set_rotation(90)
+                document.save(source)
+            options = {"file": str(source), "mode": "preserve", "auto-orient": "1"}
+            with patch("officertools.engine.pdf.analysis.detect_orientation",
+                       return_value=(0, "文字不足，保留原朝向")), patch(
+                           "officertools.engine.pdf.scan.estimate_angle", return_value=0):
+                result = run(Job("pdf-deskew", options, root / "out"))
+            with source.open("rb") as before, result.files[0].open("rb") as after:
+                a, b = [PdfReader(handle).pages[0] for handle in (before, after)]
+                self.assertEqual(a.rotation, b.rotation)
+                self.assertEqual(a.cropbox, b.cropbox)
+                self.assertEqual(a.mediabox, b.mediabox)
+                self.assertEqual(a.get_contents().get_data(), b.get_contents().get_data())
+
+    def test_trim_uses_display_coordinates_without_flattening_pdf_rotation(self):
+        from officertools.engine.pdf.scan import crop_preserved, render_preserved
+        from pypdf import PdfReader
+        for angle in (0, 90, 180, 270):
+            with self.subTest(angle=angle), tempfile.TemporaryDirectory() as folder:
+                source = Path(folder) / "page.pdf"
+                with fitz.open() as document:
+                    page = document.new_page(width=200, height=300)
+                    page.draw_rect(fitz.Rect(30, 45, 90, 180), color=None, fill=(0, 0, 1))
+                    page.set_cropbox(fitz.Rect(10, 15, 180, 255))
+                    page.set_rotation(angle)
+                    document.save(source)
+                with source.open("rb") as handle:
+                    page = PdfReader(handle).pages[0]
+                    original = render_preserved(page, 72)
+                    box = (15, 18, original.width-40, original.height-30)
+                    crop_preserved(page, box, original.size)
+                    actual = render_preserved(page, 72)
+                    self.assertEqual(page.rotation, angle)
+                    self.assertEqual(actual.size, original.crop(box).size)
+                    self.assertEqual(actual.tobytes(), original.crop(box).tobytes())
+
+    @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
+    def test_large_blank_margins_recheck_content_without_cropping_output(self):
+        fixtures = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "tests/fixtures/ocr_official"
+        stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
+                                    str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
+        with Image.open(fixtures / "phototest.tif") as original:
+            page = Image.new("L", (2200, 2100), "white")
+            page.paste(original.convert("L").resize((352, 264)), (600, 600))
+        with tempfile.TemporaryDirectory() as folder, patch(
+                "officertools.engine.common.application_root", return_value=stage):
+            root = Path(folder).resolve()
+            frames = [page.rotate(angle, expand=True) for angle in (0, 90, 180, 270)]
+            source = root / "wide-margin.tiff"
+            frames[0].save(source, save_all=True, append_images=frames[1:], compression="tiff_lzw")
+            opts = dict(file=str(source), **{"auto-orient": "1", "max-angle": ".2", "deskew-method": "projection"})
+            result = run(Job("pdf-deskew", opts, root / "output"))
+            self.assertEqual(result.message.count("留白页内容区双尺度复核"), 2)
+            with Image.open(result.files[0]) as output:
+                for i in range(4):
+                    frame = read_tiff_frame(output, i)
+                    self.assertEqual((frame.size, frame.tobytes()), (page.size, page.tobytes()))
+
+    def test_manual_rotation_restores_selected_vertical_tiff_frame(self):
+        fixture_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1]))
+        source_image = fixture_root / "docs/evidence-1221/ocr/vertical.png"
+        with Image.open(source_image) as image:
+            upright = image.convert("RGB")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = root / "scan.tiff"
+            rotated = upright.transpose(Image.Transpose.ROTATE_90)
+            rotated.save(source, save_all=True, append_images=[rotated], compression="tiff_lzw")
+            before = source.read_bytes()
+            options = {"file": str(source), "ranges": "2", "orientation-rotate": "90", "auto-orient": "1",
+                       "max-angle": ".2", "deskew-method": "projection"}
+            with patch("officertools.engine.pdf.analysis.detect_orientation",
+                       side_effect=AssertionError("manual orientation must not call OSD")):
+                result = run(Job("pdf-deskew", options, root / "output"))
+                _, preview, note = scan_preview(Job("pdf-deskew", options, root / "preview"), 2)
+            with Image.open(result.files[0]) as output:
+                self.assertEqual(read_tiff_frame(output, 0).tobytes(), rotated.tobytes())
+                self.assertEqual(read_tiff_frame(output, 1).tobytes(), upright.tobytes())
+            upright.thumbnail((700, 800))
+            self.assertEqual(preview.tobytes(), upright.tobytes())
+            self.assertIn("手动顺时针校正 90°", note)
+            self.assertEqual(source.read_bytes(), before)
+
+    @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
+    def test_low_resolution_scans_require_two_matching_osd_reads(self):
+        fixtures = Path(__file__).resolve().parent / "fixtures/ocr_official"
+        stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
+                                    str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
+        with Image.open(fixtures / "phototest.tif") as original:
+            page = original.convert("L").resize((320, 240), Image.Resampling.LANCZOS)
+            page = page.filter(ImageFilter.GaussianBlur(.45))
+        with tempfile.TemporaryDirectory() as folder, patch(
+                "officertools.engine.common.application_root", return_value=stage):
+            root = Path(folder).resolve()
+            frames = [page.rotate(angle, expand=True) for angle in (0, 90, 180, 270)]
+            sparse = Image.new("L", page.size, "white")
+            source = root / "input.tif"
+            frames[0].save(source, save_all=True, append_images=frames[1:] + [sparse],
+                           compression="tiff_lzw")
+            before = source.read_bytes()
+            result = run(Job("pdf-deskew", {"file": str(source), "auto-orient": "1", "max-angle": ".2",
+                                          "deskew-method": "projection"}, root / "output"))
+            self.assertEqual(result.message.count("双尺度复核置信度"), 4)
+            self.assertIn("保留原朝向", result.message)
+            with Image.open(result.files[0]) as output:
+                self.assertEqual(output.n_frames, 5)
+                for index in range(5):
+                    expected = sparse if index == 4 else page
+                    frame = read_tiff_frame(output, index)
+                    self.assertEqual((frame.size, frame.tobytes()), (expected.size, expected.tobytes()))
+            self.assertEqual(source.read_bytes(), before)
+
     def test_ocr_ui_uses_shared_scan_orientation_controls(self):
         tools = {tool.id: {field.key: field for field in tool.fields} for tool in TOOLS}
         for name in ("ocr-image", "ocr-pdf", "ocr-screen"):

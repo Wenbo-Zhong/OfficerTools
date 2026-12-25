@@ -1,0 +1,151 @@
+{
+  "recordings": [
+    {
+      "path": "/Users/bytedance/Library/Caches/officertools-next-1223/pause-repeat/capture.mp4",
+      "end": {
+        "video": 16.511353999999997,
+        "audio": 16.511333
+      },
+      "tail_difference_ms": 0.02099999999671809,
+      "duration_seconds": 23.214366750005865,
+      "events": [
+        "正在录制。",
+        "已暂停，已录片段已保存。",
+        "已继续录制。",
+        "已暂停，已录片段已保存。",
+        "已继续录制。",
+        "已暂停，已录片段已保存。",
+        "已继续录制。",
+        "已暂停，已录片段已保存。",
+        "已继续录制。",
+        "已暂停，已录片段已保存。",
+        "已继续录制。"
+      ],
+      "helper_rss_kib": [
+        [
+          150,
+          41648
+        ],
+        [
+          300,
+          42256
+        ],
+        [
+          600,
+          39632
+        ]
+      ],
+      "frames_requested": 672,
+      "strictly_ordered_video_packets": 469
+    },
+    {
+      "path": "/Users/bytedance/Library/Caches/officertools-next-1223/continuous-repeat/capture.mp4",
+      "end": {
+        "video": 119.888333,
+        "audio": 119.888333
+      },
+      "tail_difference_ms": 0.0,
+      "duration_seconds": 124.07073162499,
+      "events": [
+        "正在录制。"
+      ],
+      "helper_rss_kib": [
+        [
+          150,
+          43792
+        ],
+        [
+          300,
+          43856
+        ],
+        [
+          450,
+          43856
+        ],
+        [
+          600,
+          43904
+        ],
+        [
+          750,
+          43936
+        ],
+        [
+          900,
+          43984
+        ],
+        [
+          1050,
+          43968
+        ],
+        [
+          1200,
+          43936
+        ],
+        [
+          1350,
+          44000
+        ],
+        [
+          1500,
+          43984
+        ],
+        [
+          1650,
+          44016
+        ],
+        [
+          1800,
+          44016
+        ],
+        [
+          1950,
+          44016
+        ],
+        [
+          2100,
+          44016
+        ],
+        [
+          2250,
+          43984
+        ],
+        [
+          2400,
+          43088
+        ],
+        [
+          2550,
+          38112
+        ],
+        [
+          2700,
+          38576
+        ],
+        [
+          2850,
+          38640
+        ],
+        [
+          3000,
+          38640
+        ],
+        [
+          3150,
+          38736
+        ],
+        [
+          3300,
+          38640
+        ],
+        [
+          3450,
+          38800
+        ]
+      ],
+      "frames_requested": 3587,
+      "strictly_ordered_video_packets": 3465
+    }
+  ],
+  "microphone_diagnostic": "MIC_TIMING firstPTS=0.07133669 lastPTS=3.06671084 sampleCount=132608 callbackAge=0.027069375006249174"
+}

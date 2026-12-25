@@ -1,0 +1,58 @@
+{
+  "source_unique": 126,
+  "suites": [
+    {
+      "suite": "ocr-tests",
+      "passed": 62,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 635.441
+    },
+    {
+      "suite": "final-shared",
+      "passed": 49,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 26.568
+    },
+    {
+      "suite": "recording-final",
+      "passed": 16,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 4.721
+    },
+    {
+      "suite": "pdf-groups-clean",
+      "passed": 13,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 90.229
+    },
+    {
+      "suite": "pdf-masks-clean",
+      "passed": 8,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 179.979
+    },
+    {
+      "suite": "freeze-results-final",
+      "passed": 26,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "seconds": 14.662
+    }
+  ],
+  "first_attempts": {
+    "pdf_combined": "SIGTRAP after 18 passed in subprocess launch path; isolated reruns passed; root cause unknown",
+    "freeze_first": "missing phototest fixture; rebuilt with --add-data",
+    "native_continuous": "audio stream 2 ended 18.73 seconds early; retry passed"
+  }
+}

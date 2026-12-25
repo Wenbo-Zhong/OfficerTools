@@ -115,7 +115,7 @@ class PdfActions:
 
     def scan_preset(self, save=False):
         keys = {"dpi", "max-angle", "mode", "trim", "margin", "scan-color",
-                "drop-blank", "min-edge", "quality", "auto-orient", "orientation-confidence",
+                "drop-blank", "min-edge", "quality", "auto-orient", "orientation-confidence", "orientation-rotate",
                 "deskew-method", "midline", "crop-pages", "interpolation", "rotation-fill", "scan-jpeg"}
         choose = filedialog.asksaveasfilename if save else filedialog.askopenfilename
         path = choose(parent=self.win, defaultextension=".json", filetypes=[("JSON", "*.json")])

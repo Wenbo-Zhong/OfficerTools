@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import time
 import zipfile
+from bisect import bisect_right
 from datetime import datetime
 from pathlib import Path
 
@@ -87,16 +88,10 @@ def dup_audio(job: Job) -> Result:
 
 def similar_photo_groups(job, warnings=None):
     from .folder_watch import fingerprint, is_local_entry
-    from .photo_match import matches, signature
+    from .photo_match import Comparison
 
     root = job.directory()
-    try:
-        raw_threshold = job.number("threshold", 6)
-    except (TypeError, ValueError):
-        raise ValueError("相似图片距离阈值必须是 0～256 的整数。") from None
-    if not 0 <= raw_threshold <= 256 or int(raw_threshold) != raw_threshold:
-        raise ValueError("相似图片距离阈值必须是 0～256 的整数。")
-    threshold = int(raw_threshold)
+    comparison = Comparison.from_job(job)
     items = []
     warnings = warnings if warnings is not None else []
     paths = []
@@ -110,7 +105,7 @@ def similar_photo_groups(job, warnings=None):
             continue
         try:
             before = fingerprint(path.stat())
-            descriptor = signature(path, job.checkpoint)
+            descriptor = comparison.signature(path, job.checkpoint)
             if fingerprint(path.stat()) != before:
                 raise ValueError("读取期间图片发生变化，请重新扫描。")
             items.append((path, descriptor))
@@ -119,18 +114,28 @@ def similar_photo_groups(job, warnings=None):
     if warnings:
         job.progress(0, "有 {} 张图片无法读取，详情见扫描结果。".format(len(warnings)))
     used = set()
+    by_grid = {}
+    if comparison.mode == "original-pixels":
+        for index, (_, descriptor) in enumerate(items):
+            by_grid.setdefault(descriptor.size, []).append(index)
     for i, (path, sig) in enumerate(items):
         job.checkpoint()
         if i in used:
             continue
         group = [path]
         members = [sig]
-        for j in range(i + 1, len(items)):
+        if by_grid:
+            indices = by_grid[sig.size]
+            candidates = (indices[k] for k in range(bisect_right(indices, i), len(indices)))
+        else:
+            candidates = range(i + 1, len(items))
+        for j in candidates:
             if j % 128 == 0:
                 job.checkpoint()
             if j in used:
                 continue
-            if all(matches(member, items[j][1], threshold, job.checkpoint) for member in members):
+            compared = members[:1] if comparison.mode == "original-pixels" else members
+            if all(comparison.matches(member, items[j][1], job.checkpoint) for member in compared):
                 used.add(j)
                 group.append(items[j][0])
                 members.append(items[j][1])
@@ -139,6 +144,8 @@ def similar_photo_groups(job, warnings=None):
 
 
 def dup_photos(job: Job) -> Result:
+    from .photo_match import Comparison
+    comparison = Comparison.from_job(job)
     lines, warnings = [], []
     for number, group in enumerate(similar_photo_groups(job, warnings), 1):
         lines.append("相似组 {}".format(number))
@@ -149,8 +156,8 @@ def dup_photos(job: Job) -> Result:
         lines.append("\n以下 {} 张图片未参与比较：".format(len(warnings)))
         lines.extend(warnings)
     dest = job.outdir / "similar-photos.txt"
-    dest.write_text("\n".join(lines), encoding="utf-8")
-    return Result("\n".join(lines[:200]), [dest])
+    dest.write_text(comparison.description + "\n\n" + "\n".join(lines), encoding="utf-8")
+    return Result(comparison.description + "\n\n" + "\n".join(lines[:200]), [dest])
 
 
 def rename(job: Job) -> Result:

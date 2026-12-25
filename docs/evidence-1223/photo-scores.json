@@ -1,0 +1,109 @@
+{
+  "scores": [
+    {
+      "name": "JPEG30",
+      "original_x86_percent": 99.6537990196,
+      "new_percent": 99.65379901960785,
+      "delta": 7.844391802791506e-12,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": true
+    },
+    {
+      "name": "color",
+      "original_x86_percent": 99.92034313730001,
+      "new_percent": 99.9203431372549,
+      "delta": 4.510525286605116e-11,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": true
+    },
+    {
+      "name": "bright",
+      "original_x86_percent": 85.8823529412,
+      "new_percent": 85.88235294117648,
+      "delta": 2.3518964553659316e-11,
+      "old_structure_percent": 93.75,
+      "safe_match": false,
+      "original_match_95": false
+    },
+    {
+      "name": "crop",
+      "original_x86_percent": 93.7254901961,
+      "new_percent": 93.72549019607843,
+      "delta": 2.1572077457676642e-11,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": false
+    },
+    {
+      "name": "mirror",
+      "original_x86_percent": 49.8039215686,
+      "new_percent": 49.80392156862745,
+      "delta": 2.744826588241267e-11,
+      "old_structure_percent": 0.0,
+      "safe_match": false,
+      "original_match_95": false
+    },
+    {
+      "name": "100-110",
+      "original_x86_percent": 96.07843137249999,
+      "new_percent": 96.07843137254902,
+      "delta": 4.902744876744691e-11,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": true
+    },
+    {
+      "name": "110-120",
+      "original_x86_percent": 96.07843137249999,
+      "new_percent": 96.07843137254902,
+      "delta": 4.902744876744691e-11,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": true
+    },
+    {
+      "name": "100-120",
+      "original_x86_percent": 92.1568627451,
+      "new_percent": 92.15686274509804,
+      "delta": 1.9610979506978765e-12,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": false
+    },
+    {
+      "name": "0-255",
+      "original_x86_percent": 0.0,
+      "new_percent": 0.0,
+      "delta": 0.0,
+      "old_structure_percent": 100.0,
+      "safe_match": false,
+      "original_match_95": false
+    },
+    {
+      "name": "255-255",
+      "original_x86_percent": 100.0,
+      "new_percent": 100.0,
+      "delta": 0.0,
+      "old_structure_percent": 100.0,
+      "safe_match": true,
+      "original_match_95": true
+    }
+  ],
+  "groups_100_first": {
+    "safe": [
+      [
+        "100.png",
+        "110.png",
+        "120.png"
+      ]
+    ],
+    "original-pixels": [
+      [
+        "100.png",
+        "110.png"
+      ]
+    ]
+  }
+}
