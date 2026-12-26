@@ -2,10 +2,12 @@ import gc
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import wave
@@ -109,6 +111,26 @@ class PskExportTests(unittest.TestCase):
             with Image.open(io.BytesIO(archive.read(plan.background))) as image:
                 self.assertEqual(image.size, (80, 60))
 
+    def test_player_and_editor_music_references_agree_for_same_named_tracks(self):
+        second = self.root / "另一个文件夹" / self.music.name
+        second.parent.mkdir()
+        with wave.open(str(second), "wb") as audio:
+            audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+            audio.writeframes(b"\0\0" * 1200)
+        tracks = [second, self.music, second]
+        self.values["music"] = "|".join(map(str, tracks))
+        self.export()
+        with zipfile.ZipFile(self.output) as archive:
+            nodes = ET.fromstring(archive.read("photo_slideshow.xml")).findall("./Musics/Music")
+            self.assertEqual(len(nodes), len(tracks))
+            for index, (node, track) in enumerate(zip(nodes, tracks), 1):
+                name = f"music-{index:05d}.wav"
+                self.assertEqual(node.get("OldMusic"), track.name)
+                self.assertEqual(node.get("Verified"), "No")
+                self.assertEqual(node.text, self.directory + "\\" + name)
+                self.assertEqual(node.get("NewMusicName"), node.text)
+                self.assertEqual(archive.read(name), track.read_bytes())
+
     def test_cancel_during_archive_write_preserves_destination_and_removes_temporary_files(self):
         self.output.write_bytes(b"previous project")
         def check():
@@ -152,6 +174,19 @@ class PskExportTests(unittest.TestCase):
         self.template.write_bytes(self.template.read_bytes() + b"changed")
         with self.assertRaisesRegex(ValueError, "样板已改变"):
             self.export()
+
+    def test_windows_stat_and_fstat_may_use_different_ctime_baselines(self):
+        fstat = os.fstat
+
+        def handle_stat(fd):
+            actual = fstat(fd)
+            return SimpleNamespace(st_dev=actual.st_dev, st_ino=actual.st_ino,
+                                   st_size=actual.st_size, st_mtime_ns=actual.st_mtime_ns,
+                                   st_ctime_ns=actual.st_ctime_ns + 1)
+
+        with patch("officertools.engine.slideshow_psk_export.os.fstat", side_effect=handle_stat):
+            self.export()
+        self.assertEqual(read_project(self.output).music, ["music-00001.wav"])
 
     def test_gui_export_requires_original_choices_and_keeps_current_queue(self):
         import tkinter as tk

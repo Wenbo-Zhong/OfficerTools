@@ -11,6 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_rules import EFFECTS, RULES, player_geometry
 from officertools.engine.slideshow_polygon import polygons, spans
@@ -122,9 +124,7 @@ std::cout.write(reinterpret_cast<const char*>(out.data()),out.size());}}
                 self.assertEqual(result["hash"], row["sha256"], row)
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "polygon.cpp").write_text(cpp)
-            compilation = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                          str(root / "polygon.cpp"), "-o", str(root / "polygon")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "polygon.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             output = subprocess.check_output([str(root / "polygon")],
                                              input="\n".join(" ".join(map(str, query))
@@ -180,9 +180,7 @@ failed.fail=true;failed.unlocks=0;if(regionFrame(failed,incoming,w,h,id,p)||fail
             root = Path(temporary)
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "native.cpp").write_text(cpp)
-            compilation = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                          str(root / "native.cpp"), "-o", str(root / "native")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "native.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             output = subprocess.check_output([str(root / "native")],
                                              input="\n".join(" ".join(map(str, query))

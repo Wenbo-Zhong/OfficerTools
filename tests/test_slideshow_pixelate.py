@@ -10,6 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.common import Job, run_cmd
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_layout import settings as layout_settings
@@ -194,9 +196,7 @@ std::cout.write(reinterpret_cast<const char*>(plan.current.data()),plan.current.
             self.assertEqual(actual, expected)
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "pixelate.cpp").write_text(cpp)
-            compilation = subprocess.run(["c++","-std=c++17","-Wall","-Wextra","-Werror",
-                                          str(root / "pixelate.cpp"),"-o",str(root / "pixelate")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "pixelate.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             queries = [" ".join(map(str, [*row["size"],len(row["percentages"]),int(row.get("duration",False)),*row["percentages"]]))
                        for row in sequences]
@@ -272,7 +272,8 @@ a[1]=after?(x*29+y*5+89)%256:(x*3+y*19)%256;
 a[0]=after?(x*11+y*31+173)%256:(x*13+y*7)%256;}}
 BYTE* row(int y){return pixels.data()+size_t(stride<0?h-y-1:y)*std::abs(stride);}
 Status LockBits(Rect*,int,int,BitmapData* data){
-if(fail)return Error;data->Scan0=row(0);data->Stride=stride;return Ok;}
+if(fail)return Error;
+data->Scan0=row(0);data->Stride=stride;return Ok;}
 Status UnlockBits(BitmapData*){++unlocks;return Ok;}};
 static TransitionPixelatePlan pixelatePlan;
 __HELPER__
@@ -301,9 +302,7 @@ if(pixelateFrame(target,w,h)||target.unlocks)return 8;
             root=Path(temporary)
             (root/"slideshow_rules.h").write_text(player_geometry("cpp"))
             (root/"native.cpp").write_text(harness)
-            compilation=subprocess.run(["c++","-std=c++17","-Wall","-Wextra","-Werror",
-                                         str(root/"native.cpp"),"-o",str(root/"native")],
-                                        capture_output=True,text=True)
+            compilation=compile_harness(root / "native.cpp")
             self.assertEqual(compilation.returncode,0,compilation.stdout+compilation.stderr)
             queries=[" ".join(map(str,[*row["size"],len(row["percentages"]),negative,*row["percentages"]]))
                      for row in sequences for negative in (0,1)]

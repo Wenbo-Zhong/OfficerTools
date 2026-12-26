@@ -82,7 +82,8 @@ def assemble():
     (TARGET / "sources/README.txt").write_text(
         "OfficerTools: AGPL-3.0-or-later; complete current application sources are in OfficerTools-source.zip.\n"
         "Ghostscript: upstream 10.08.0 source archive, unmodified official Windows binary.\n"
-        "Tesseract OCR and its dependencies: ocr/; English, Simplified Chinese and orientation model details: ocr/MODELS.json.\n"
+        "Tesseract OCR and its dependencies are under ocr/. See ocr/MODELS.json for English, Simplified Chinese, Traditional Chinese and orientation models.\n"
+        "The English, Simplified Chinese and Traditional Chinese confirmation models are listed in ../vendor/tesseract/confirmation/MODELS.json.\n"
         "llama.cpp: llama.cpp/; Qwen weights and vision projector: ../models/Qwen3.5-2B/, exact revisions/hashes: ../components-llama.json.\n"
         "PyMuPDF (including its matching MuPDF source), python-docx, python-pptx, openpyxl, reportlab, pdf417gen, pyzipper, pycryptodomex, pyclipper, fonttools and their added dependencies: python-packages/.\n"
         "FFmpeg, Poppler and their bundled libraries: matching upstream source archives are in this folder.\n"

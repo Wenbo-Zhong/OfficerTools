@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.common import Job, find_tool, run_cmd
 from officertools.engine.slideshow_effects import settings, slides
 from officertools.engine.slideshow_project import save_project, load_project
@@ -103,7 +105,9 @@ class SlideshowTimingTests(unittest.TestCase):
         if shutil.which("node"):
             script = (player_geometry("js") + "\nconsole.log(JSON.stringify(" + json.dumps(queries) +
                       ".map(q=>transitionAdvance(...q))));")
-            self.assertEqual(json.loads(subprocess.check_output(["node", "-e", script], text=True)), expected)
+            # Generated geometry exceeds the Windows command-line limit.
+            output = subprocess.check_output(["node", "-"], input=script, encoding="utf-8")
+            self.assertEqual(json.loads(output), expected)
         if shutil.which("c++"):
             (self.root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             source = self.root / "timing.cpp"
@@ -115,8 +119,7 @@ while(std::cin>>p>>s>>d>>e>>exact>>reverse)
 std::cout<<transitionAdvance(p,s,d,e,exact,reverse)<<'\\n';}
 """)
             executable = self.root / "timing"
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(source), "-o", str(executable)], capture_output=True, text=True)
+            compiled = compile_harness(source)
             self.assertEqual(compiled.returncode, 0, compiled.stdout+compiled.stderr)
             inputs = "\n".join(" ".join(str(int(value)) for value in query) for query in queries)
             actual = subprocess.check_output([str(executable)], input=inputs, text=True)

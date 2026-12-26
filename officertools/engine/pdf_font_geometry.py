@@ -49,8 +49,9 @@ def geometry_font(data, matrix, family):
     for table in ("fpgm", "prep", "cvt ", "gasp", "VDMX"):
         if table in target:
             del target[table]
-    for number, value in ((1, family), (4, family), (6, re.sub(r"[^A-Za-z0-9-]", "", family)),
-                          (16, family)):
+    postscript = re.sub(r"[^A-Za-z0-9-]", "", family)
+    # Each transformed face needs a distinct ID, even with the same source font.
+    for number, value in ((1, family), (3, postscript), (4, family), (6, postscript), (16, family)):
         for name in list(target["name"].names):
             if name.nameID == number:
                 target["name"].setName(value, number, name.platformID, name.platEncID, name.langID)

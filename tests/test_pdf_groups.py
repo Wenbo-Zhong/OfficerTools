@@ -125,6 +125,96 @@ class PdfGroupTests(unittest.TestCase):
                 self.assertIn("透明度组", report["reasons"])
         self.source.roundtrip(lambda *args: None, [(15, 75, 210, 230)]*3)
 
+    def test_isolated_rgb_knockout_multiply_rectangles_are_editable(self):
+        from test_pdf_blend import native_regions
+
+        for outer, second in ((1, .5), (.6, .75)):
+            self.group_page(knockout=True, colorspace="/DeviceRGB", blend="/Multiply",
+                            external=outer, second=second)
+        self.source.save()
+        with fitz.open(self.source.pdf) as doc:
+            for page in doc:
+                for word in (False, True):
+                    _, paths, images, report = page_objects(page, word=word)
+                    self.assertEqual(images, [], report)
+                    self.assertEqual(report["composited_regions"], 2)
+                    self.assertEqual(report["count"], 0)
+                    self.assertEqual(len(paths), 4)
+                    with native_regions(paths) as rebuilt:
+                        original = page.get_pixmap(dpi=144)
+                        restored = rebuilt[0].get_pixmap(dpi=144)
+                        for x, y in ((40, 200), (100, 150), (175, 115), (60, 115)):
+                            difference = max(abs(a-b) for a, b in zip(
+                                original.pixel(x*2, y*2), restored.pixel(x*2, y*2)))
+                            self.assertLessEqual(difference, 2, (word, page.number, x, y))
+
+        def check(tool, xml, archive):
+            self.assertFalse(any(n.startswith(("word/media/", "ppt/media/")) for n in archive.namelist()))
+            self.assertEqual(xml.count(b"<a:custGeom"), 8, tool)
+            for value, count in ((50000, 2), (30000, 1), (45000, 1)):
+                self.assertEqual(xml.count(f'<a:alpha val="{value}"'.encode()), count, tool)
+        self.source.roundtrip(check, [(15, 75, 210, 230)]*2)
+
+    def test_unconfirmed_multiply_alpha_falls_back_without_editability_claim(self):
+        from unittest.mock import patch
+        from officertools.engine.pdf_backdrop import native_region_colors
+
+        self.group_page(knockout=True, colorspace="/DeviceRGB", blend="/Multiply")
+        self.source.save()
+
+        def wrong_alpha(page, paths, checkpoint, **kwargs):
+            self.assertTrue(kwargs["verify_fill"])
+            paths[0]["fill_opacity"] = .2
+            return native_region_colors(page, paths, checkpoint, **kwargs)
+
+        with fitz.open(self.source.pdf) as doc, patch(
+                "officertools.engine.pdf_backdrop.native_region_colors", side_effect=wrong_alpha) as sample:
+            _, paths, images, report = page_objects(doc[0])
+            self.assertEqual(sample.call_count, 1)
+            self.assertEqual((len(paths), len(images)), (2, 1))
+            self.assertEqual(report, {"scope": "objects", "count": 1, "reasons": ["透明度组"]})
+
+    def test_inner_multiply_requires_verified_geometry_and_color(self):
+        from pypdf.generic import ArrayObject
+
+        source = self.source
+        base = b"/A gs 1 0 0 rg 20 180 120 100 re f 0 0 1 rg 80 220 120 100 re f"
+        mask = source.stream(b"1 g 20 180 95 140 re f", dictionary(
+            Type=NameObject("/XObject"), Subtype=NameObject("/Form"), BBox=array([20, 180, 200, 320]),
+            Group=dictionary(S=NameObject("/Transparency"), I=BooleanObject(True),
+                             CS=NameObject("/DeviceGray"))))
+        variants = [
+            (base, {"BM": NameObject("/Screen")}),
+            (base, {"BM": ArrayObject([NameObject("/Multiply")])}),
+            (base, {"AIS": BooleanObject(True)}),
+            (base, {"OP": BooleanObject(True)}),
+            (base, {"ca": FloatObject(0)}),
+            (base.replace(b"120 100 re f", b"120 100 re B"), {}),
+            (base.replace(b"80 220", b"139.75 220"), {}),  # sub-point overlap
+            (base + b" /Other Do", {}),
+            (base, {"SMask": dictionary(S=NameObject("/Luminosity"), G=mask)}),
+        ]
+        other = source.stream(b"1 0 1 rg 45 185 40 35 re f", dictionary(
+            Type=NameObject("/XObject"), Subtype=NameObject("/Form"), BBox=array([20, 180, 200, 320])))
+        for body, changes in variants:
+            state = {"ca": FloatObject(.5), "BM": NameObject("/Multiply"), **changes}
+            group = dictionary(S=NameObject("/Transparency"), I=BooleanObject(True),
+                               K=BooleanObject(True), CS=NameObject("/DeviceRGB"))
+            form = source.stream(body, dictionary(Type=NameObject("/XObject"), Subtype=NameObject("/Form"),
+                BBox=array([20, 180, 200, 320]), Group=group, Resources=dictionary(
+                    ExtGState=dictionary(A=dictionary(**state)), XObject=dictionary(Other=other))))
+            source.page(b"/G Do", {"XObject": dictionary(G=form)})
+        source.save()
+        with fitz.open(source.pdf) as doc:
+            for page in doc:
+                _, paths, images, report = page_objects(page)
+                self.assertNotIn("composited_regions", report, page.number)
+                self.assertEqual(report["scope"], "objects", page.number)
+                self.assertIn("透明度组", report["reasons"], page.number)
+                self.assertEqual(len(paths), 2, page.number)
+                if page.number != 4:  # Fully transparent objects need no pixels.
+                    self.assertEqual(len(images), 1, page.number)
+
     def test_isolated_gray_and_cmyk_knockout_preserve_sampled_colors(self):
         from test_pdf_blend import native_regions
 

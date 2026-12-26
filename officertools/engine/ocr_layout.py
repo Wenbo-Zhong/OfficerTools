@@ -4,15 +4,135 @@ import csv
 import io
 import re
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from lxml import html
+from PIL import Image
 
 from .common import checkpoint, run_cmd
+from .ocr_geometry.confirmation import _confirmation_detector
+from .ocr_geometry.crops import _crop_recognition
+from .ocr_geometry.ink import _ink
 
 
 def _overlaps(left, right):
     return max(left[0], right[0]) < min(left[2], right[2]) and max(left[1], right[1]) < min(left[3], right[3])
+
+
+def _measured_caption(rows, measured):
+    """Require one intact hOCR line with glyphs contained in their TSV words."""
+    words = []
+    for text, box, _ in rows:
+        nodes = measured.get(box, ())
+        if len(nodes) != 1:
+            return False
+        node = nodes[0]
+        chars = node.find_class("ocrx_cinfo")
+        if [char.text_content() for char in chars] != list(text):
+            return False
+        for char in chars:
+            bounds = re.search(r"\bx_bboxes\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", char.get("title", ""))
+            if not bounds:
+                return False
+            a, b, c, d = map(int, bounds.groups())
+            if not (box[0] <= a < c <= box[2] and box[1] <= b < d <= box[3]):
+                return False
+        words.append(node)
+    line = next((node for node in words[0].iterancestors()
+                 if "ocr_line" in node.classes or "ocrx_line" in node.classes), None)
+    return line is not None and line.find_class("ocrx_word") == words
+
+
+def recover_primary_captions(image_path, report, tsv, hocr, detector):
+    """Place an isolated primary line skipped by global reading-order alignment.
+
+    The whole line must be unique on both sides. Validate every primary word
+    crop with both models before admitting any part of a detached caption.
+    """
+    from .ocr_alignment import normalized
+
+    if not detector or not report["unplaced"]:
+        return
+    options = detector[1]
+    if ("--psm" not in options or options[options.index("--psm")+1] != "3"
+            or "-l" not in options or "eng" not in options[options.index("-l")+1].split("+")):
+        return
+    lines, blocks = {}, Counter()
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t"):
+        if row.get("level") != "5" or not row.get("text", "").strip():
+            continue
+        try:
+            line = tuple(int(row[k]) for k in ("block_num", "par_num", "line_num"))
+            x, y, w, h = (int(row[k]) for k in ("left", "top", "width", "height"))
+            confidence = float(row["conf"])
+        except (KeyError, ValueError, TypeError):
+            return
+        if line not in lines:
+            blocks[line[0]] += 1
+        lines.setdefault(line, []).append((row["text"], (x, y, x+w, y+h), confidence))
+    tokens = {key: normalized("".join(word for word, _, _ in rows))[0] for key, rows in lines.items()}
+    occurrences = Counter(tokens.values())
+    occupied = {match["line"][0] for match in report["matches"]}
+    text = report["transcript"]
+    query = normalized(text)[0]
+    candidates = []
+    for line, rows in lines.items():
+        checkpoint()
+        token = tokens[line]
+        if (blocks[line[0]] != 1 or line[0] in occupied or occurrences[token] != 1
+                or not 3 <= len(rows) <= 32 or len(token) < 12
+                or not all(w.isascii() and w.isalpha() for w, _, _ in rows)):
+            continue
+        start = query.find(token)
+        if start < 0 or query.find(token, start+1) >= 0:
+            continue
+        pattern = r"(?aim)^[ \t]*" + r"[ \t]+".join("("+w+")" for w, _, _ in rows) + r"[ \t]*\r?$"
+        hit = re.search(pattern, text)
+        if not hit:
+            continue
+        if (any(not (0 <= a < c <= report["width"] and 0 <= b < d <= report["height"]
+                     and 0 <= score <= 100) for _, (a, b, c, d), score in rows)
+                or any(a[1][2] > b[1][0] for a, b in zip(rows, rows[1:]))
+                or any(max(hit.start(), m["text_start"]) < min(hit.end(), m["text_end"])
+                       or any(_overlaps(box, m["box"]) for _, box, _ in rows) for m in report["matches"])):
+            continue
+        candidates.append((line, rows, hit))
+    if not candidates:
+        return
+    companion = _confirmation_detector(detector)
+    if not companion:
+        return
+    root = html.fromstring(hocr.encode("utf-8"), parser=html.HTMLParser(encoding="utf-8"))
+    measured = {}
+    for node in root.find_class("ocrx_word"):
+        bounds = re.search(r"\bbbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", node.get("title", ""))
+        if bounds:
+            measured.setdefault(tuple(map(int, bounds.groups())), []).append(node)
+    with Image.open(image_path) as image, tempfile.TemporaryDirectory(prefix="ocr-caption-") as temporary:
+        for line, rows, hit in candidates:
+            if not _measured_caption(rows, measured):
+                continue
+            if any(_overlaps(box, other) for _, box, _ in rows for key, group in lines.items()
+                   if key != line for _, other, _ in group):
+                continue
+            confirmed = []
+            for n, (word, box, score) in enumerate(rows, 1):
+                gray, _ = _ink(image.crop(box))
+                readings = [_crop_recognition(gray, (0, 0, *gray.size), tool, Path(temporary), 7, "eng")
+                            for tool in (detector, companion[0])]
+                if any(not 85 <= r["confidence"] <= 100 or not r["detected"].isascii()
+                       or r["detected"].lower() != word.lower()
+                       for r in readings):
+                    break
+                confirmed.append(dict(text=hit[n], detected=word, text_start=hit.start(n), text_end=hit.end(n),
+                                      box=list(box), line=list(line), confidence=score,
+                                      relation="exact" if hit[n] == word else "corrected",
+                                      layout_source="tesseract-primary-isolated-line",
+                                      line_anchor=[hit.start(1), hit.end(len(rows))],
+                                      crop_readings=readings, confirmation_model=companion[1]))
+            else:
+                report["matches"].extend(confirmed)
 
 
 _QUOTES = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
@@ -266,8 +386,12 @@ def supplement_lines(report, hocr, tsv, alternate_hocr):
             measured[tuple(map(int, bounds.groups()))] = word, ancestors[-1]
     added, wrappers = [], []
     block = max((match["line"][0] for match in report["matches"]), default=0)+1
-    for number, rows in enumerate(lines.values(), 1):
-        token, _ = normalized("".join(row["text"] for row in rows))
+    # Duplicates in the image are as ambiguous as repeats in the transcript.
+    tokens = [normalized("".join(row["text"] for row in rows))[0] for rows in lines.values()]
+    occurrences = Counter(tokens)
+    for number, (rows, token) in enumerate(zip(lines.values(), tokens), 1):
+        if occurrences[token] != 1:
+            continue
         start = query.find(token)
         if len(rows) < 3 or len(token) < 12 or start < 0 or query.find(token, start+1) >= 0:
             continue

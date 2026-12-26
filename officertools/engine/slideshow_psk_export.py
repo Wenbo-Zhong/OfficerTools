@@ -16,7 +16,7 @@ from .slideshow_compression import settings as compression_settings
 from .slideshow_edits import prepared_image
 from .slideshow_effects import slides, music_files
 from .slideshow_layout import open_image, settings as layout_settings
-from .slideshow_psk import MAX_MEMBER, MAX_TOTAL, _digest, read_project
+from .slideshow_psk import MAX_MEMBER, MAX_TOTAL, MUSIC_EXTENSIONS, _digest, read_project
 
 TIMING_FIELDS = ("DisplayInterval", "ProgressStep", "ProgressInterval")
 
@@ -121,14 +121,16 @@ def export_project(template, destination, values, original_effects, directory, t
             check()
             # Keep encoded audio intact. The original decoder owns validation.
             suffix = source.suffix.lower()
-            if suffix not in (".mp3", ".wav", ".wma", ".ogg", ".mid", ".midi", ".flac", ".aac", ".m4a"):
+            if suffix not in MUSIC_EXTENSIONS:
                 raise ValueError("PSK 音乐文件需要可识别的音频扩展名：" + source.name)
             name = "music-{:05d}".format(index) + suffix
             reference = retain(source, name)
             # Original verification compares the literal "No". Do not mark new
             # music as verified by Windows merely because it decodes on this host.
+            # ShowExecutor reads the text, so point both forms at the packed
+            # track even when two input folders contain the same filename.
             ET.SubElement(music_node, "Music", OldMusic=source.name,
-                          NewMusicName=reference, Verified="No").text = source.name
+                          NewMusicName=reference, Verified="No").text = reference
         if layout["background-image"]:
             check()
             output = stage / "background.png"
@@ -147,9 +149,10 @@ def export_project(template, destination, values, original_effects, directory, t
                 # Original demo stores images without ZIP compression.
                 with path.open("rb") as source, archive.open(info, "w") as target:
                     def fingerprint(value):
-                        return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns
+                        return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns
                     expected = fingerprint(expected_stat)
-                    if fingerprint(os.fstat(source.fileno())) != expected:
+                    opened = os.fstat(source.fileno())
+                    if fingerprint(opened) != expected:
                         raise ValueError("导出期间素材已改变，请重新导出：" + path.name)
                     copied = 0
                     while block := source.read(1024 * 1024):
@@ -160,8 +163,13 @@ def export_project(template, destination, values, original_effects, directory, t
                         target.write(block)
                     if copied != info.file_size:
                         raise ValueError("导出期间素材已改变，请重新导出：" + path.name)
-                    if (fingerprint(os.fstat(source.fileno())) != expected
-                            or fingerprint(path.stat()) != expected):
+                    # Windows Python can report creation time via stat and
+                    # change time via fstat. Compare each to its own baseline.
+                    finished = os.fstat(source.fileno())
+                    current = path.stat()
+                    if (fingerprint(finished) != expected or fingerprint(current) != expected
+                            or opened.st_ctime_ns != finished.st_ctime_ns
+                            or expected_stat.st_ctime_ns != current.st_ctime_ns):
                         raise ValueError("导出期间素材已改变，请重新导出：" + path.name)
             archive.writestr("photo_slideshow.xml", content, compress_type=zipfile.ZIP_DEFLATED)
         check()

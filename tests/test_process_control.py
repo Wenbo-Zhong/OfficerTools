@@ -109,11 +109,17 @@ class ProcessControlTests(unittest.TestCase):
             def sizes():
                 return tuple((root/name).stat().st_size if (root/name).is_file() else 0
                              for name in ("parent", "child"))
+            child = None
             try:
                 deadline = time.monotonic()+3
                 while min(sizes()) < 20 and time.monotonic() < deadline:
                     time.sleep(.02)
                 self.assertGreaterEqual(min(sizes()), 20)
+                if os.name == "nt":
+                    import _winapi
+                    # Keep a handle to the live child. After job cancellation its
+                    # PID may no longer exist or may belong to another process.
+                    child = _winapi.OpenProcess(_winapi.SYNCHRONIZE, False, int((root/"child.pid").read_text()))
                 job.pause.set()
                 time.sleep(.35)
                 paused = sizes()
@@ -134,11 +140,15 @@ class ProcessControlTests(unittest.TestCase):
                 stopped = sizes()
                 time.sleep(.15)
                 self.assertEqual(sizes(), stopped, "取消后子进程仍在写入")
+                if child is not None:
+                    self.assertEqual(_winapi.WaitForSingleObject(child, 1000), _winapi.WAIT_OBJECT_0)
             finally:
                 job.cancel.set()
                 job.pause.clear()
                 thread.join(4)
-                if (root/"child.pid").is_file():
+                if child is not None:
+                    _winapi.CloseHandle(child)
+                if os.name != "nt" and (root/"child.pid").is_file():
                     try:
                         os.kill(int((root/"child.pid").read_text()), signal.SIGTERM)
                     except ProcessLookupError:

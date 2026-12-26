@@ -9,6 +9,8 @@ import unittest
 from functools import lru_cache
 from pathlib import Path
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_polygon import polygons
 from officertools.engine.slideshow_rules import EFFECTS, player_geometry
@@ -65,9 +67,7 @@ std::cout.write(reinterpret_cast<const char*>(coordinates),sizeof(coordinates));
             self.assertEqual(hashes, [row["sha256"] for row in rows])
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "vertices.cpp").write_text(cpp)
-            compilation = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                          str(root / "vertices.cpp"), "-o", str(root / "vertices")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "vertices.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             output = subprocess.check_output([str(root / "vertices")],
                                              input="\n".join(" ".join(map(str, query))
@@ -149,9 +149,7 @@ std::cout.write(reinterpret_cast<const char*>(out.data()),out.size());}}
                 self.assertEqual(result["hash"], row["sha256"], row)
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "rotation.cpp").write_text(cpp)
-            compilation = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                          str(root / "rotation.cpp"), "-o", str(root / "rotation")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "rotation.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             output = subprocess.check_output([str(root / "rotation")],
                                              input="\n".join(" ".join(map(str, query))

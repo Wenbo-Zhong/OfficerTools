@@ -1,47 +1,111 @@
-"""Explicit raw-image stream matching inspired by original M3–M5 evidence.
+"""Shared image numbering and sample matching for the watermark picker and CLI."""
+from __future__ import annotations
 
-The original callback hashes all candidate bytes. Its upstream can also generate
-a new stream, so matching raw PDF streams is one explicit policy, not a claim
-that the original always receives these bytes.
-"""
 import hashlib
-import math
+import re
+
+import fitz
+from PIL import Image
 
 from officertools.engine.common import Job
 from .document import open_pdf
 
 
 def digest(data):
+    # Compatibility identifier for a PDF stream, never a security check.
     return hashlib.md5(data, usedforsecurity=False).hexdigest()
 
 
-def sample_digest(job):
-    def positive_integer(key, label):
-        try:
-            value = job.number(key, 1)
-            if not math.isfinite(value) or value < 1 or not value.is_integer():
-                raise ValueError()
-        except (TypeError, ValueError):
-            raise ValueError(label + "须为从 1 开始的整数。") from None
-        return int(value)
+def page_images(page):
+    """Number independent objects once, including images inside Form XObjects."""
+    seen = set()
+    result = []
+    for entry in page.get_images(full=True):
+        xref = entry[0]
+        if xref and xref not in seen:
+            result.append(entry[:4])  # image xref, mask xref, width, height
+            seen.add(xref)
+    return result
 
-    page = positive_integer("sample-page", "样本 PDF 页码")
-    index = positive_integer("sample-index", "样本图片序号")
+
+def sample_number(raw):
+    # Single-value form fields in saved jobs may contain e.g. "1.0".
+    value = raw.strip()
+    if not re.fullmatch(r"[0-9]+(?:\.0+)?", value) or int(value.partition(".")[0]) < 1:
+        raise ValueError("样本页码与图片序号须为从 1 开始的整数。")
+    return int(value.partition(".")[0])
+
+
+def sample_selection(page, indexes):
+    """Accept legacy single indices, comma-separated indices and page:index."""
+    default = sample_number(page)
+    pairs = {}
+    for token in indexes.replace("，", ",").replace("：", ":").split(","):
+        first, colon, second = token.partition(":")
+        pair = (sample_number(first), sample_number(second)) if colon else (default, sample_number(first))
+        pairs[pair] = None
+    return list(pairs)
+
+
+def stream_key(doc, xref, mask, match_mask):
+    raw = doc.xref_stream_raw(xref)
+    if not raw:
+        return None, 0
+    mask_digest = None
+    if match_mask and mask:
+        alpha = doc.xref_stream_raw(mask)
+        if not alpha:
+            return None, len(raw)
+        mask_digest = digest(alpha)
+    return (digest(raw), mask_digest), len(raw)
+
+
+def sample_keys(job):
+    pairs = sample_selection(job.opt("sample-page", "1"), job.opt("sample-index", "1"))
     source = Job(job.tool, {"file": str(job.file("sample-pdf")),
                            "password": job.opt("sample-password")}, job.outdir,
                  cancel=job.cancel)
+    match_mask = job.flag("match-mask")
+    keys, pages, log = {}, {}, []
     with open_pdf(source) as doc:
-        if page > len(doc):
-            raise ValueError("样本 PDF 页码超出范围。")
-        # Preserve enumeration order, but count each xref once on the page.
-        images = list(dict.fromkeys(row[0] for row in doc[page - 1].get_images(full=True) if row[0]))
-        if index > len(images):
-            raise ValueError("样本页有 {} 个独立图片对象，样本图片序号超出范围。".format(len(images)))
-        xref = images[index - 1]
-        data = doc.xref_stream_raw(xref)
-        if not data:
-            raise ValueError("样本图片没有可读取的非空原始流。")
-        value = digest(data)
-        return value, ("样本 PDF 第 {} 页 · 图片序号 {} · 对象 {} · {} 字节 · MD5 {}；"
-                       "匹配原始图片流，不比较坐标、矩阵、对象号或独立软蒙版。"
-                       "原版上游是否生成其他流尚未核实。").format(page, index, xref, len(data), value)
+        for page, index in pairs:
+            job.checkpoint()
+            if page > len(doc):
+                raise ValueError("样本 PDF 页码 {} 超出范围。".format(page))
+            if page not in pages:
+                pages[page] = page_images(doc[page-1])
+            images = pages[page]
+            if index > len(images):
+                raise ValueError("样本第 {} 页有 {} 个独立图片对象，图片序号 {} 超出范围。".format(
+                    page, len(images), index))
+            xref, mask, width, height = images[index-1]
+            key, size = stream_key(doc, xref, mask, match_mask)
+            if not key:
+                raise ValueError("样本第 {} 页图片 {} 没有可读取的非空原始流。".format(page, index))
+            label = "{}:{}".format(page, index)
+            keys.setdefault(key, []).append(label)
+            log.append("样本 {} · 对象 {} · {}×{} · {} 字节 · MD5 {}{}".format(
+                label, xref, width, height, size, key[0],
+                " · 软蒙版 " + (key[1] or "无") if match_mask else ""))
+    log.append("共 {} 个样本，{} 种匹配内容。按原始图片流匹配，不比较坐标、矩阵或对象号。{}".format(
+        len(pairs), len(keys), "同时核对独立软蒙版。" if match_mask else "忽略独立软蒙版。"))
+    return keys, log
+
+
+def decoded_image(doc, xref, mask):
+    """Keep straight RGB values. Combining pixmaps first premultiplies alpha."""
+    pix = fitz.Pixmap(doc, xref)
+    if pix.colorspace and pix.colorspace.n != 3:
+        pix = fitz.Pixmap(fitz.csRGB, pix)
+    if not pix.colorspace:
+        raise ValueError("此图片是独立模板蒙版，无法直接读取颜色。")
+    image = Image.frombytes("RGBA" if pix.alpha else "RGB", (pix.width, pix.height), pix.samples)
+    if mask:
+        alpha = fitz.Pixmap(doc, mask)
+        if alpha.n != 1:
+            raise ValueError("不支持此 PDF 的多通道图片蒙版。")
+        channel = Image.frombytes("L", (alpha.width, alpha.height), alpha.samples)
+        if channel.size != image.size:
+            channel = channel.resize(image.size, Image.Resampling.BILINEAR)
+        image.putalpha(channel)
+    return image.convert("RGBA")

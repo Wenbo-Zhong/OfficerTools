@@ -6,7 +6,8 @@ from pathlib import Path
 from PIL import Image
 
 from .confirmation import _confirm_components, _crop_recognition, _crop_recognitions
-from .ink import _components, _ink
+from .ink import _components, _ink, cjk
+from .latin_components import confirm_detached
 from .latin_words import latin_run as _latin_run, measured_partition, plain_word
 
 
@@ -129,6 +130,54 @@ def _overlaps(a, b):
     return max(a[0], b[0]) < min(a[2], b[2]) and max(a[1], b[1]) < min(a[3], b[3])
 
 
+def _conflicting_ink(image, measured, letter, ink):
+    """A competing label on the same measured ink vetoes reuse."""
+    for region, rows in measured.items():
+        mask = None
+        for row in rows:
+            if row["detected"] == letter:
+                continue
+            a, b, c, d = row["box"]
+            if (c-a, d-b) != ink.size:
+                continue
+            x, y, right, bottom = region
+            if not (0 <= x <= a < c <= right <= image.width and 0 <= y <= b < d <= bottom <= image.height):
+                return True
+            if mask is None:
+                _, mask = _ink(image.crop(region))
+            if mask.crop((a-x, b-y, c-x, d-y)) == ink:
+                return True
+    return False
+
+
+def _anchored_gaps(report, characters, by_word, measured, measured_lines):
+    """Recheck a matched prefix only when its whole word has two independent anchors."""
+    unmatched = _unplaced_latin_words(report, characters, measured, measured_lines)
+    prefixes = {}
+    transcript = report.get("transcript", "")
+    for number, match in enumerate(report["matches"]):
+        end = match.get("text_end", len(transcript))
+        text = match.get("text", "")
+        if (end < len(transcript) and text == match["detected"] and text.isascii()
+                and text.isalpha() and len(set(text)) == 1 and transcript[end] == text[0]
+                and len(by_word.get(number, [])) == len(text)
+                and not any(c.get("geometry_rejection") for c in by_word[number])):
+            prefixes[tuple(match["box"])] = number
+    collapsed = {}
+    if prefixes:
+        omitted = set(prefixes.values())
+        remaining = dict(report, matches=[m for n, m in enumerate(report["matches"]) if n not in omitted])
+        anchors = [c for c in characters if c["word_index"] not in omitted]
+        for candidate in _unplaced_latin_words(remaining, anchors, measured, measured_lines):
+            box = tuple(candidate["box"])
+            number = prefixes.get(box)
+            if (number is not None and candidate["text_start"] == report["matches"][number]["text_start"]
+                    and len(set(candidate["text"])) == 1 and candidate["text_end"] > report["matches"][number]["text_end"]):
+                unmatched.append(candidate)
+                collapsed[box] = number
+    return unmatched, collapsed
+
+
 def _partial_updates(characters, chars, region, verification):
     """Require a verified glyph and keep unrelated primary measurements."""
     updates = []
@@ -149,17 +198,31 @@ def _partial_updates(characters, chars, region, verification):
 def refine_latin(image_path, report, characters, detector, measured=None, measured_lines=None):
     """Resolve overlapping Latin boxes only when independent ink crops agree.
 
-    A single projection run is never subdivided. Ambiguous glyphs need an
+    A connected stroke is never subdivided. Ambiguous glyphs need an
     anchored crop of at most three glyphs (four for plain ASCII words), or an
     identical ink bitmap of a confirmed character elsewhere on the same page.
     """
-    languages = detector[1][detector[1].index("-l")+1].split("+")
-    languages = [name for name in languages if not name.startswith(("chi_", "jpn", "kor"))]
+    selected_languages = detector[1][detector[1].index("-l")+1].split("+")
+    languages = [name for name in selected_languages if not name.startswith(("chi_", "jpn", "kor"))]
     if not languages:
         return
-    by_word = {}
+    def line_key(match):
+        raw = tuple(match.get("original_box", match["box"]))
+        bounds = (measured_lines or {}).get(raw)
+        if bounds and match.get("line"):
+            return tuple(match["line"]), tuple(bounds)
+
+    by_word, mixed_lines = {}, set()
     for char in characters:
         by_word.setdefault(char["word_index"], []).append(char)
+        # Only a verified mixed line has a second, script-specific reading
+        # available. Keep the non-overlapping projection contract elsewhere.
+        if (languages != selected_languages and char.get("coordinate_source") == "image-ink-confirmed"
+                and char.get("text") == char["detected"] and cjk(char["detected"])
+                and not char.get("geometry_rejection") and not char.get("reject_word_geometry")):
+            key = line_key(report["matches"][char["word_index"]])
+            if key:
+                mixed_lines.add(key)
     with Image.open(image_path) as image, tempfile.TemporaryDirectory(prefix="ocr-latin-") as temporary:
         workspace = Path(temporary).resolve()
         pending, confirmed_ink, missing, partial = [], [], [], []
@@ -167,7 +230,10 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
         def accept(chars, region, mask, verification):
             for char, evidence in zip(chars, verification):
                 box = evidence["box"]
-                confirmed_ink.append((char, mask.crop(box)))
+                # A rectangle overlapping a neighbour is not a clean bitmap
+                # reference even when both isolated components were verified.
+                if mask is not None:
+                    confirmed_ink.append((char, mask.crop(box)))
                 char.pop("geometry_rejection", None)
                 char.setdefault("original_box", char["box"])
                 char["box"] = [box[0]+region[0], box[1]+region[1], box[2]+region[0], box[3]+region[1]]
@@ -192,6 +258,16 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
             gray, mask = _ink(image.crop(region))
             runs = _components(mask)
             if len(runs) != len(partition):
+                if (mixed_lines and line_key(match) in mixed_lines
+                        and len(runs) < len(chars) == len(text) and match.get("text") == text
+                        and not any(c["word_index"] != number and _overlaps(region, c["box"])
+                                    for c in characters)):
+                    detached = confirm_detached(gray, mask, runs, chars, region, detector,
+                                                workspace, "+".join(languages))
+                    if detached:
+                        for char, evidence in detached:
+                            accept([char], region, None, [evidence])
+                        continue
                 proof = _confirm_latin_clusters(gray, runs, text, detector, workspace, "+".join(languages))
                 if proof is not None:
                     for evidence in proof:
@@ -279,22 +355,43 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
             accept(recovered, region, mask, proof)
             match.pop("geometry_rejection", None)
 
-        for match in _unplaced_latin_words(report, characters, measured, measured_lines):
+        unmatched, collapsed = _anchored_gaps(report, characters, by_word, measured, measured_lines)
+        for match in unmatched:
             region = match["box"]
             _, mask = _ink(image.crop(region))
             runs = _components(mask)
             if len(runs) != len(match["text"]):
                 continue
+            number = collapsed.get(tuple(region))
+            if number is not None:
+                # Require identical complete runs and literal agreement with
+                # all raw boxes, including the last box spanning the suffix.
+                first = mask.crop(runs[0])
+                if (match["detected"] != report["matches"][number]["detected"]
+                        or any(mask.crop(b) != first for b in runs[1:])
+                        or any(_overlaps(region, box) for box in measured if box != tuple(region))
+                        or any(c["word_index"] != number and (_overlaps(region, c["box"])
+                               or match["text_start"] <= c["text_start"] < match["text_end"])
+                               for c in characters)
+                        or _conflicting_ink(image, measured, match["text"][0], first)):
+                    continue
+                old = by_word[number]
+                bounds = [[a+region[0], b+region[1], c+region[0], d+region[1]] for a, b, c, d in runs]
+                last_box = bounds[len(old)-1][:2]+bounds[-1][2:]
+                if [c["box"] for c in old] != bounds[:len(old)-1]+[last_box]:
+                    continue
             chars = [dict(text=char, detected=char, text_start=match["text_start"]+offset,
                           text_end=match["text_start"]+offset+1, box=list(region), relation="image-confirmed")
                      for offset, char in enumerate(match["text"])]
+            if number is not None:
+                chars[:len(old)] = old
             pending.append((chars, region, mask, runs))
             missing.append((chars, match))
 
         # Thin capital I is often read as | even in an isolated crop. Reuse
         # only already-confirmed image evidence, with exact size and pixels.
         # No scaling, similarity threshold, or synthetic font is involved.
-        references = {}
+        references, sources = {}, {}
         for char, ink in confirmed_ink:
             references.setdefault((char["detected"], ink.size, ink.tobytes()), char)
         needed = set()
@@ -330,6 +427,11 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
             proof = _confirm_components(gray, runs, text, detector, workspace, "+".join(languages), modes=(7,))
             if proof is None:
                 continue
+            if (collapsed and tuple(region) not in collapsed and match.get("text") == text
+                    and len(set(text)) > 1 and all(
+                        char["box"] == [a+region[0], b+region[1], c+region[0], d+region[1]]
+                        for char, (a, b, c, d) in zip(chars, runs))):
+                sources[number] = (chars, region, mask, proof)
             for char, key, evidence in zip(chars, keys, proof):
                 box = evidence["box"]
                 reference = dict(char, box=[box[0]+region[0], box[1]+region[1],
@@ -353,13 +455,30 @@ def refine_latin(image_path, report, characters, detector, measured=None, measur
             if len(verified) == len(chars):
                 candidate = next((match for selected, match in missing if selected is chars), None)
                 if candidate is not None:
-                    number = len(report["matches"])
-                    report["matches"].append(dict(candidate, confidence=min(
+                    update = dict(candidate, confidence=min(
                         evidence["confidence"] for evidence in verified), positioned=True,
-                        coordinate_source="image-ink-confirmed"))
+                        coordinate_source="image-ink-confirmed")
+                    number = collapsed.get(tuple(region))
+                    if number is not None:
+                        # Every run has the same label and pixels, hence the
+                        # same reference. Require a separate, fully proven word.
+                        source = reference["word_index"]
+                        if source == number or source not in sources:
+                            continue
+                        accept(*sources[source])
+                        # start/end refer to normalized detector text. Only
+                        # text_end extends the interval in the transcript.
+                        original = report["matches"][number]
+                        original.pop("similarity", None)
+                        original.update(update, original_confidence=original.get("confidence"))
+                        characters.extend(chars[len(by_word[number]):])
+                        by_word[number] = chars
+                    else:
+                        number = len(report["matches"])
+                        report["matches"].append(update)
+                        characters.extend(chars)
                     for char in chars:
                         char["word_index"] = number
-                    characters.extend(chars)
                 accept(chars, region, mask, verified)
 
         # Retain every previous complete-word and same-image confirmation.

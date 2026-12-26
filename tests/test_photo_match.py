@@ -1,4 +1,5 @@
 from pathlib import Path
+from types import SimpleNamespace
 import math
 import shutil
 import tempfile
@@ -138,8 +139,27 @@ class PhotoMatchTests(unittest.TestCase):
     def test_broken_images_are_reported_and_links_excluded(self):
         (self.source / "broken.jpg").write_bytes(b"not an image")
         self.picture().save(self.source / "normal.png")
-        (self.source / "linked.png").symlink_to(self.source / "normal.png")
-        result = dup_photos(self.job)
+        linked = self.source / "linked.png"
+        try:
+            linked.symlink_to(self.source / "normal.png")
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            # Windows without symlink privileges: still exercise the reparse
+            # point guard with an otherwise matching real file.
+            shutil.copyfile(self.source / "normal.png", linked)
+            lstat = Path.lstat
+
+            def reparse_stat(path):
+                info = lstat(path)
+                if path == linked:
+                    return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=0x400)
+                return info
+
+            with patch.object(Path, "lstat", reparse_stat):
+                result = dup_photos(self.job)
+        else:
+            result = dup_photos(self.job)
         self.assertIn("1 张图片未参与比较", result.message)
         self.assertIn("broken.jpg", result.files[0].read_text("utf-8"))
         self.assertIn("没有找到", result.message)

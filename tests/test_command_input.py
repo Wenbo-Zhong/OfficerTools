@@ -15,6 +15,7 @@ class CommandInputTests(unittest.TestCase):
         chunks = [bytes(range(256)) * 128 for _ in range(20)]
         script = (
             "import hashlib,sys\n"
+            "sys.stdout.reconfigure(encoding='utf-8', newline='\\n')\n"
             "h=hashlib.sha256();n=0\n"
             "while True:\n"
             " b=sys.stdin.buffer.read(32768)\n"

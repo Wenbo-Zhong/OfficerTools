@@ -13,10 +13,12 @@ import zipfile
 from PIL import Image
 
 from officertools.engine.slideshow_project import load_project
-from officertools.engine.slideshow_psk import read_project, import_project
+from officertools.engine.common import Job
+from officertools.engine.slideshow_effects import slides
+from officertools.engine.slideshow_psk import read_project, import_project, original_timing
 
 
-def fixture(path, extra=None):
+def fixture(path, extra=None, *, configure=None):
     root = ET.Element("PhotoSlideshow")
     configs = ET.SubElement(root, "Configs")
     for key, value in {"Center": "-1", "StretchShrink": "0", "AspectRatio": "-1",
@@ -32,6 +34,8 @@ def fixture(path, extra=None):
                       NewImageName=r"C:\old\photo.png").text = effect
     music = ET.SubElement(root, "Musics")
     ET.SubElement(music, "Music", OldMusic="track.wav", NewMusicName=r"C:\old\track.wav").text = "track"
+    if configure:
+        configure(root)
     image = io.BytesIO()
     Image.new("RGB", (80, 60), "#123456").save(image, "PNG")
     with zipfile.ZipFile(path, "w") as archive:
@@ -52,6 +56,56 @@ class PskImportTests(unittest.TestCase):
         self.source = self.root / "original.psk"
         self.image = fixture(self.source)
         self.mapping = {"Reveal from right": "wipe-left", "Unknown original effect": "fade"}
+
+    def test_music_text_fallback_uses_only_unique_archived_tracks_in_xml_order(self):
+        def configure(root):
+            music = root.find("Musics")
+            music[0].set("NewMusicName", r"C:\失效\旧名字.wav")
+            music[0].text = "\n  D:\\音乐\\曲目.wav\n"
+            ET.SubElement(music, "Music").text = "track.wav"
+            ET.SubElement(music, "Music").text = "曲目.wav"
+
+        fixture(self.source, {"音乐/曲目.wav": b"second"}, configure=configure)
+        plan = read_project(self.source)
+        self.assertEqual(plan.music, ["音乐/曲目.wav", "track.wav", "音乐/曲目.wav"])
+        values = import_project(plan, self.root / "导入", self.mapping, "2", ".5")
+        self.assertEqual([Path(name).read_bytes() for name in values["music"].split("|")],
+                         [b"second", b"music bytes retained without rewriting", b"second"])
+        fixture(self.source, {"一/曲目.wav": b"a", "二/曲目.wav": b"b"}, configure=configure)
+        with self.assertRaisesRegex(ValueError, "同名不唯一"):
+            read_project(self.source)
+        (self.root / "曲目.wav").write_bytes(b"external")
+        fixture(self.source, configure=configure)
+        with self.assertRaisesRegex(ValueError, "素材缺失"):
+            read_project(self.source)
+
+    def test_original_steps_and_exact_timing_survive_moving_project(self):
+        for exact in ("-1", "0"):
+            fixture(self.source, configure=lambda root: setattr(
+                ET.SubElement(root.find("Configs"), "ExactTiming"), "text", exact))
+            plan = read_project(self.source)
+            directory = self.root / ("导入" + exact)
+            import_project(plan, directory, self.mapping, "4", ".5", use_original_timing=True)
+            moved = directory.rename(self.root / ("搬移" + exact))
+            loaded = load_project(moved / "project.json")
+            items = slides(Job("slideshow", loaded, moved))
+            self.assertEqual([item["duration"] for item in items], [1.02, 1.02])
+            self.assertEqual(items[0]["timing"], dict(mode="step", step=3, delay=30, exact=exact == "-1"))
+            manual = import_project(plan, directory, self.mapping, "4", ".5")
+            self.assertEqual(manual["transition-timing"], "duration")
+
+    def test_partial_or_invalid_timing_requires_manual_choice(self):
+        plan = read_project(self.source)
+        self.assertIsNone(original_timing(plan))
+        for key, value in (("ProgressStep", "26"), ("ProgressInterval", "4"), ("ExactTiming", "yes")):
+            with self.subTest(key=key):
+                plan = read_project(self.source)
+                plan.configs.update(ExactTiming="-1")
+                plan.configs[key] = value
+                self.assertIsNone(original_timing(plan))
+                with self.assertRaisesRegex(ValueError, "步进参数"):
+                    import_project(plan, self.root / "bad", self.mapping, "4", ".7", use_original_timing=True)
+                self.assertFalse((self.root / "bad").exists())
 
     def test_original_paths_repeated_photos_layout_and_portable_roundtrip(self):
         before = hashlib.sha256(self.source.read_bytes()).hexdigest()
@@ -125,6 +179,8 @@ class PskImportTests(unittest.TestCase):
         from officertools import ui
         from officertools.catalog import BY_ID
         from officertools.engine.slideshow_effects import EFFECT_LABELS
+        fixture(self.source, configure=lambda root: setattr(
+            ET.SubElement(root.find("Configs"), "ExactTiming"), "text", "-1"))
         root = tk.Tk()
         root.withdraw()
         self.addCleanup(root.destroy)
@@ -136,6 +192,10 @@ class PskImportTests(unittest.TestCase):
             host.slideshow_project()
         dialog = host.slideshow_import_dialog
         dialog.window.withdraw()
+        self.assertTrue(dialog.duration_entry.instate(["disabled"]))
+        dialog.timing_button.invoke()
+        self.assertTrue(dialog.duration_entry.instate(["!disabled"]))
+        dialog.timing_button.invoke()
         original = host.vars["files"].get()
         with patch("officertools.slideshow_import_ui.messagebox.showerror") as error:
             dialog.import_button.invoke()
@@ -152,6 +212,7 @@ class PskImportTests(unittest.TestCase):
         self.assertFalse(dialog.busy)
         self.assertEqual(len(host.vars["files"].get().split("|")), 2)
         self.assertEqual(host.vars["background-color"].get(), "#123456")
+        self.assertEqual(host.vars["transition-timing"].get(), "step")
         self.assertTrue((self.root / "original-导入/project.json").is_file())
         self.assertEqual(dialog.window.winfo_exists(), 0)
 

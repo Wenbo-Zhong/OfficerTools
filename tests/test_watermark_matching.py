@@ -15,7 +15,7 @@ from pypdf.generic import (ArrayObject, DecodedStreamObject, DictionaryObject,
                           EncodedStreamObject, NameObject, NumberObject)
 
 
-def stream_fixture(path, sample_only=False):
+def stream_fixture(path, sample_only=False, *, masks=False, repeat_form=False):
     """Equal pixels in distinct streams, repeated matrices and a nested Form."""
     writer = PdfWriter()
     pixels = bytes((255, 0, 0)) * (24 * 12)
@@ -30,6 +30,15 @@ def stream_fixture(path, sample_only=False):
                       NameObject("/ColorSpace"): NameObject("/DeviceRGB"),
                       NameObject("/BitsPerComponent"): NumberObject(8),
                       NameObject("/Filter"): NameObject("/FlateDecode")})
+        if masks and name in ("A", "B"):
+            mask = DecodedStreamObject()
+            mask.set_data(bytes([128 if name == "A" else 64]) * (24 * 12))
+            mask.update({NameObject("/Type"): NameObject("/XObject"),
+                         NameObject("/Subtype"): NameObject("/Image"),
+                         NameObject("/Width"): NumberObject(24), NameObject("/Height"): NumberObject(12),
+                         NameObject("/ColorSpace"): NameObject("/DeviceGray"),
+                         NameObject("/BitsPerComponent"): NumberObject(8)})
+            image[NameObject("/SMask")] = writer._add_object(mask)
         streams[NameObject("/" + name)] = writer._add_object(image)
     form = DecodedStreamObject()
     form.set_data(b"q 20 0 0 20 0 0 cm /A Do Q")
@@ -51,6 +60,8 @@ def stream_fixture(path, sample_only=False):
                      b" q 20 0 0 20 10 40 cm /C Do Q"
                      b" q 20 0 0 20 50 40 cm /D Do Q"
                      b" q 1 0 0 1 90 80 cm /F Do Q")
+            if repeat_form:
+                data += b" q 1 0 0 1 90 40 cm /F Do Q"
         content.set_data(data)
         page[NameObject("/Contents")] = writer._add_object(content)
     with path.open("wb") as out:
@@ -58,6 +69,47 @@ def stream_fixture(path, sample_only=False):
 
 
 class WatermarkMatchingTests(unittest.TestCase):
+    def test_multiple_sample_pages_and_repeated_form_placements(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "样本.pdf"
+            stream_fixture(path, repeat_form=True)
+            opts = {"file": str(path), "match": "stream-md5", "sample-pdf": str(path),
+                    "sample-index": "2:1，4,4", "ranges": "1"}
+            preview = run(Job("pdf-remove-watermark", opts, root))
+            self.assertIn("找到 5", preview.message)
+            self.assertIn("共 2 个样本", preview.message)
+            result = run(Job("pdf-remove-watermark", dict(opts, preview="0"), root))
+            self.assertNotEqual(preview.files[0], result.files[1])
+            self.assertIn("已移除 5", result.message)
+            with fitz.open(result.files[0]) as doc:
+                pix = doc[0].get_pixmap()
+                for x, y in [(15, 25), (55, 25), (95, 25), (95, 65), (55, 65)]:
+                    self.assertEqual(pix.pixel(x, y), (255, 255, 255))
+                self.assertEqual(pix.pixel(15, 65), (255, 0, 0))
+                self.assertEqual(doc[1].get_pixmap().pixel(15, 25), (255, 0, 0))
+            for bad in ("1,", "1:0", "1:1:1", "3:1", "1,2:5"):
+                with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "样本"):
+                    run(Job("pdf-remove-watermark", dict(opts, **{"sample-index": bad}), root))
+
+    def test_identical_rgb_streams_with_distinct_soft_masks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "masks.pdf"
+            stream_fixture(source, masks=True)
+            opts = {"file": str(source), "match": "stream-md5", "sample-pdf": str(source),
+                    "ranges": "1"}
+            self.assertIn("找到 3", run(Job("pdf-remove-watermark", opts, root)).message)
+            opts["match-mask"] = "1"
+            self.assertIn("找到 2", run(Job("pdf-remove-watermark", opts, root)).message)
+            sample = root / "alpha.png"
+            Image.new("RGBA", (24, 12), (255, 0, 0, 128)).save(sample)
+            result = run(Job("pdf-remove-watermark", dict(opts, match="exact", sample=str(sample), preview="0"), root))
+            self.assertIn("已移除 2", result.message)
+            with fitz.open(result.files[0]) as doc, fitz.open(source) as original:
+                self.assertEqual(doc[0].get_pixmap().pixel(15, 25), (255, 255, 255))
+                self.assertEqual(doc[0].get_pixmap().pixel(55, 25), original[0].get_pixmap().pixel(55, 25))
+
     def test_raw_md5_ignores_object_and_matrix_but_not_recompression(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -70,7 +122,7 @@ class WatermarkMatchingTests(unittest.TestCase):
             preview = run(Job("pdf-remove-watermark", options, root / "preview"))
             self.assertIn("找到 3", preview.message)
             self.assertEqual(source.read_bytes(), before)
-            report = preview.files[0].read_text()
+            report = preview.files[0].read_text(encoding="utf-8")
             self.assertIn("MD5", report)
             self.assertIn("未匹配", report)
             self.assertIn("矩阵", report)
@@ -148,7 +200,7 @@ class WatermarkMatchingTests(unittest.TestCase):
                 self.assertIn("Retain document", page.get_text())
                 self.assertEqual(page.get_pixmap().pixel(50, 70), (255, 255, 255))
                 self.assertEqual(page.get_pixmap().pixel(50, 170), (0, 0, 255))
-            self.assertIn("匹配分数", result.files[1].read_text())
+            self.assertIn("匹配分数", result.files[1].read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

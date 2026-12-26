@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_rules import EFFECTS, player_geometry
 from officertools.engine.slideshow_stretch import commands, indices
@@ -136,9 +138,7 @@ std::cout.write(reinterpret_cast<const char*>(output.data()),output.size());}}
             self.assertEqual(len(generated), len(rows))
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "stretch.cpp").write_text(source)
-            subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                            str(root / "stretch.cpp"), "-o", str(root / "stretch")],
-                           capture_output=True, text=True, check=True)
+            compile_harness(root / "stretch.cpp", check=True)
             native = subprocess.check_output([str(root / "stretch")],
                                              input="\n".join(" ".join(map(str, row))
                                                              for row in queries).encode())
@@ -208,9 +208,7 @@ if(stretchFrame(failed,incoming,w,h,id,p)||failed.unlocks!=0)return 6;
             root = Path(temporary)
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "native.cpp").write_text(source)
-            compilation = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                          str(root / "native.cpp"), "-o", str(root / "native")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "native.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             output = subprocess.check_output([str(root / "native")],
                                              input="\n".join(" ".join(map(str, row))

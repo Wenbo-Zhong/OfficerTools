@@ -11,6 +11,13 @@ from tkinter import messagebox, ttk
 from officertools.engine.common import Job
 
 class PdfActions:
+    def choose_watermark_samples(self):
+        from .watermark_picker import WatermarkPicker
+        try:
+            return WatermarkPicker(self)
+        except (OSError, ValueError, RuntimeError) as exc:
+            messagebox.showerror("选择图片水印", str(exc), parent=self.win)
+
     def open_pdf_workspace(self):
         from officertools.pdf_workspace import PdfWorkspace
         PdfWorkspace(self.win)

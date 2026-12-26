@@ -84,7 +84,7 @@ class Budget:
 
 
 def editable_group_regions(page, *, blends=False, isolated_knockout=False, sample_knockout_colors=False,
-                           backdrop_knockout=False, native_page_colors=False):
+                           backdrop_knockout=False, native_page_colors=False, multiply_fills=False):
     """Keep normal uniform paths as vectors after composing each group once.
 
     Called only after the source Form's colorspace/mask/blend rules passed.
@@ -120,7 +120,9 @@ def editable_group_regions(page, *, blends=False, isolated_knockout=False, sampl
                 raise ValueError("Only the native single fill/stroke wrapper may knock out")
             regions = []
             for region in frame["regions"]:
-                if blends and frame["alpha"] != 1:
+                # For isolated knockout fills keep ca * group alpha at full
+                # precision. The sampled RGBA bytes validate it downstream.
+                if blends and frame["alpha"] != 1 and not multiply_fills:
                     color, alpha, pixel = blends.group_alpha(region, frame["alpha"])
                     region = replace(region, color=color, alpha=alpha, pixel=pixel)
                 else:
@@ -139,7 +141,7 @@ def editable_group_regions(page, *, blends=False, isolated_knockout=False, sampl
                 frames[-1]["regions"] = budget.over(
                     frames[-1]["regions"], region, frame["blend"])
 
-        for path in drawings:
+        for index, path in enumerate(drawings):
             level = path.get("level", 0)
             while len(frames) > 1 and frames[-1]["level"] >= level:
                 close()
@@ -160,6 +162,19 @@ def editable_group_regions(page, *, blends=False, isolated_knockout=False, sampl
                 # The isolated Form starts with a transparent backdrop. MuPDF
                 # also emits a non-isolated wrapper for a single fill+stroke.
                 if frames[-1]["knockout"]:
+                    # MuPDF wraps a Multiply fill in a synthetic group. The
+                    # source check excludes real child Forms. Keep this one
+                    # fill in the knockout frame so its footprint replaces
+                    # siblings, then sample each disjoint region on the Form.
+                    if (multiply_fills and sample_knockout_colors
+                            and frames[-1]["knockout"] == "isolated"
+                            and not knockout and not path.get("isolated", True)
+                            and mode == "Multiply" and alpha == 1
+                            and index+1 < len(drawings)
+                            and drawings[index+1]["type"] == "f"
+                            and drawings[index+1]["level"] == level+1
+                            and (index+2 == len(drawings) or drawings[index+2]["level"] <= level)):
+                        continue
                     return None
                 if knockout:
                     # A group blend applies to the completed group, not to

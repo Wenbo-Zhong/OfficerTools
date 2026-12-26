@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import io
 import json
-import fitz
 from PIL import Image, ImageOps
 from pypdf import PdfReader, PdfWriter, Transformation
-from officertools.engine.common import Result, safe_stem
+from officertools.engine.common import Result, safe_stem, unique
 from officertools.engine.pdf.basic import _reader, _write, parse_ranges, _cjk_font
 from .document import open_pdf
 from .scan import rotate_preserved
@@ -168,21 +167,21 @@ def _pdf_watermark_overlay(template, opacity, sw, sh, x, y, angle, width, height
 def remove_image_watermark(job):
     from pypdf.generic import ContentStream, DictionaryObject, NameObject, DecodedStreamObject
     from officertools.engine.image_match import similarity
+    from .image_streams import decoded_image, page_images, sample_keys, stream_key
 
     reader = _reader(job.file(), job.opt("password"))
     writer = PdfWriter()
     selected = set(parse_ranges(job.opt("ranges"), len(reader.pages)))
     preview = job.flag("preview") if job.opt("preview") else True
     mode = job.opt("match", "exact")
-    threshold = job.number("similarity", 97) if mode != "stream-md5" else 100
+    threshold = job.number("similarity", 97) if mode == "similar" else 100
     if mode not in ("exact", "similar", "stream-md5") or (
             mode != "stream-md5" and not 80 <= threshold <= 100):
         raise ValueError("请选择有效匹配方式，相似度须为 80～100。")
     log = []
     if mode == "stream-md5":
-        from .image_streams import digest, sample_digest
-        sample_md5, description = sample_digest(job)
-        log.append(description)
+        samples, log = sample_keys(job)
+        match_mask = job.flag("match-mask")
     else:
         with Image.open(job.file("sample")) as source:
             sample = ImageOps.exif_transpose(source).convert("RGBA")
@@ -197,9 +196,16 @@ def remove_image_watermark(job):
                                    if "/XObject" in resources else {})
         operations = []
         removed = 0
+        # A form resource can be painted many times on the same page. Traverse
+        # its original contents once and count each placement independently.
+        forms = {}
         for operands, operator in content.operations:
             job.checkpoint()
             if operator == b"Do" and operands[0] in objects:
+                if operands[0] in forms:
+                    removed += forms[operands[0]]
+                    operations.append((operands, operator))
+                    continue
                 ref = objects.raw_get(operands[0])
                 obj = ref.get_object()
                 if getattr(ref, "idnum", None) in matches:
@@ -207,13 +213,14 @@ def remove_image_watermark(job):
                     continue
                 if obj.get("/Subtype") == "/Form":
                     nested, updated, count = prune(obj, obj.get("/Resources", resources), matches, depth+1)
-                    if count:
+                    forms[operands[0]] = count
+                    removed += count
+                    if count and not preview:
                         form = DecodedStreamObject()
                         form.update({key: value for key, value in obj.items() if key not in ("/Length", "/Filter", "/DecodeParms")})
                         form.set_data(nested.get_data())
                         form[NameObject("/Resources")] = updated
                         objects[operands[0]] = writer._add_object(form.clone(writer))
-                        removed += count
             operations.append((operands, operator))
         content.operations = operations
         resources[NameObject("/XObject")] = objects
@@ -227,26 +234,21 @@ def remove_image_watermark(job):
             removed = 0
             if index in selected:
                 matches = set()
-                for entry in source_doc[index].get_images(full=True):
-                    xref, mask = entry[:2]
-                    if not xref:
-                        continue
+                for ordinal, (xref, mask, width, height) in enumerate(page_images(source_doc[index]), 1):
+                    job.checkpoint()
                     if mode == "stream-md5":
-                        data = source_doc.xref_stream_raw(xref)
-                        value = digest(data) if data else None
-                        matched = value == sample_md5
-                        log.append("第 {} 页 · 图片 {} · {} 字节 · MD5 {} · {}".format(
-                            index+1, xref, len(data) if data else 0, value or "无原始流",
-                            "匹配" if matched else "未匹配"))
+                        key, size = stream_key(source_doc, xref, mask, match_mask)
+                        matched = samples.get(key)
+                        log.append("第 {} 页 · 图片 {} · 对象 {} · {}×{} · {} 字节 · MD5 {}{} · {}".format(
+                            index+1, ordinal, xref, width, height, size, key[0] if key else "无原始流",
+                            " · 软蒙版 " + (key[1] or "无") if match_mask and key else "",
+                            "匹配样本 " + ", ".join(matched) if matched else "未匹配"))
                         if matched:
                             matches.add(xref)
                         continue
-                    pix = fitz.Pixmap(source_doc, xref)
-                    if pix.colorspace and pix.colorspace.n != 3:
-                        pix = fitz.Pixmap(fitz.csRGB, pix)
-                    if mask:
-                        pix = fitz.Pixmap(pix, fitz.Pixmap(source_doc, mask))
-                    image = Image.frombytes("RGBA" if pix.alpha else "RGB", (pix.width, pix.height), pix.samples).convert("RGBA")
+                    if mode == "exact" and (width, height) != sample.size:
+                        continue
+                    image = decoded_image(source_doc, xref, mask)
                     exact = image.size == sample.size and image.tobytes() == sample.tobytes()
                     score = 100. if exact else similarity(sample, image) if mode == "similar" else 0.
                     if exact or mode == "similar" and score >= threshold:
@@ -259,13 +261,14 @@ def remove_image_watermark(job):
                         page[NameObject("/Resources")] = resources
                 total += removed
                 log.append("第 {} 页：匹配 {} 个图片水印".format(index+1, removed))
-            writer.add_page(page)
-    report = job.outdir / (safe_stem(job.file()) + "_watermark_matches.txt")
+            if not preview:
+                writer.add_page(page)
+    report = unique(job.outdir / (safe_stem(job.file()) + "_watermark_matches.txt"))
     report.write_text("\n".join(log), encoding="utf-8")
     if preview:
         return Result("找到 {} 个图片水印，原文件未修改。\n".format(total) + "\n".join(log), [report])
-    dest = job.outdir / (safe_stem(job.file()) + "_no_watermark.pdf")
+    dest = unique(job.outdir / (safe_stem(job.file()) + "_no_watermark.pdf"))
     message = "已移除 {} 个匹配图片水印，原文件保留。".format(total)
     if mode == "stream-md5":
-        message += " 本工具删除匹配的图片绘制指令；原版命中后的最终替换外观尚未核实。"
+        message += " 仅移除图片绘制指令，不用于清除文件中的敏感数据。"
     return Result(message, [_write(writer, dest), report])

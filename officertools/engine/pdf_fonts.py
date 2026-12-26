@@ -115,7 +115,10 @@ class PdfFonts:
                 family = _name(font, 1, font_name(name))[:18]+" PDF "+hashlib.sha256(data).hexdigest()[:8]
                 subfamily = _name(font, 2, "Regular")
                 postscript = re.sub(r"[^A-Za-z0-9-]", "", family+"-"+subfamily)
-                for number, value in ((1, family), (4, family+" "+subfamily), (6, postscript), (16, family)):
+                # PDF subsets can omit the unique font identifier (name ID 3).
+                # Windows then rejects the embedded face and substitutes glyphs.
+                for number, value in ((1, family), (3, postscript), (4, family+" "+subfamily),
+                                      (6, postscript), (16, family)):
                     for record in list(font["name"].names):
                         if record.nameID == number:
                             font["name"].setName(value, number, record.platformID, record.platEncID, record.langID)

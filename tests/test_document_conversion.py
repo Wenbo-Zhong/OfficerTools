@@ -221,6 +221,9 @@ class DocumentConversionTests(unittest.TestCase):
                     self.assertEqual(struct.unpack_from("<H", eot, 34)[0], 0x504C)
                     data = eot[-font_size:]
                 embedded = TTFont(io.BytesIO(data))
+                unique_id = embedded["name"].getName(3, 3, 1, 0x409)
+                self.assertIsNotNone(unique_id)
+                self.assertEqual(unique_id.toUnicode(), embedded["name"].getDebugName(6))
                 self.assertTrue(set(map(ord, text)).issubset(embedded.getBestCmap()))
             converted = run(Job("office-convert", {"files": str(result.files[0]), "fmt": "pdf"}, self.root/(tool+"-font"))).files[0]
             with fitz.open(converted) as output:

@@ -3,16 +3,17 @@ import math
 
 import fitz
 
-from .pdf_mesh_decode import _float
+from .pdf_mesh_decode import _float, _point_transform
 
 
 def _annulus(matrix, first, r0, c0, last, r1, c1, count):
     theta = _float(math.atan2(_float(last[1]-first[1]), _float(last[0]-first[0])))
     step = _float(fitz.mupdf.FZ_PI/count)
+    transform = _point_transform(matrix)
 
     def vertex(center, radius, angle, color):
-        point = fitz.Point(_float(center[0]+_float(math.cos(angle))*radius),
-                           _float(center[1]+_float(math.sin(angle))*radius))*matrix
+        point = transform(_float(center[0]+_float(math.cos(angle))*radius),
+                          _float(center[1]+_float(math.sin(angle))*radius))
         return point, (color,)
 
     a = 0.

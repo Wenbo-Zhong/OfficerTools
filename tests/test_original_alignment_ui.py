@@ -73,7 +73,7 @@ class OriginalAlignmentUiTests(unittest.TestCase):
         panel = PhotoReview(self.root, host.values(), self.folder / "photo-out")
         self.wait(lambda: hasattr(panel, "comparison"))
         self.assertEqual(len(panel.groups[0]), 3)
-        self.assertIn("原版亮度差评分 96.0784%", panel.comparison.cget("text"))
+        self.assertIn("原版亮度差评分 96.1%", panel.comparison.cget("text"))
         panel.panes[0][0].current(1)
         panel.panes[1][0].current(2)
         panel.compare()
@@ -104,6 +104,34 @@ class OriginalAlignmentUiTests(unittest.TestCase):
             with Image.open(path) as image:
                 self.assertEqual(image.convert("RGB").tobytes(), golden)
         self.assertIn("按存储顺序导出", host.log.get("1.0", "end"))
+        host.win.destroy()
+
+    def test_watermark_picker_across_pages_accept_cancel_and_preview(self):
+        source = self.folder / "水印.pdf"
+        stream_fixture(source, masks=True)
+        host = self.tool("pdf-remove-watermark")
+        host.vars["file"].set(str(source))
+        host.vars["preview"].set("0")
+        picker = host.choose_watermark_samples()
+        self.assertTrue(picker.checks[1, 4].image)
+        picker.checks[1, 4].invoke()
+        picker.next.invoke()
+        picker.checks[2, 1].invoke()
+        picker.apply.invoke()
+        self.assertTrue(picker.doc.is_closed)
+        self.assertEqual(host.vars["sample-index"].get(), "1:4,2:1")
+        self.assertEqual(host.vars["match"].get(), "stream-md5")
+        self.assertEqual(host.vars["preview"].get(), "1")
+        host.vars["sample-page"].set("2.0")  # Saved jobs used a numeric field.
+        again = host.choose_watermark_samples()
+        self.assertEqual(again.page, 2)
+        self.assertEqual(again.selected, {(1, 4), (2, 1)})
+        again.clear()
+        self.assertTrue(again.apply.instate(["disabled"]))
+        again.window.destroy()
+        self.assertEqual(host.vars["sample-index"].get(), "1:4,2:1")
+        self.execute(host)
+        self.assertIn("找到 5", host.log.get("1.0", "end"))
         host.win.destroy()
 
     def test_watermark_controls_preview_then_remove_stream_matches(self):

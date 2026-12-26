@@ -12,6 +12,28 @@ from officertools.engine.ocr_geometry import crops
 
 
 class CropBatchTests(unittest.TestCase):
+    def test_only_white_pixels_suppress_spurious_recognition(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            gray = Image.new("L", (40, 20), 255)
+            gray.putpixel((22, 12), 254)
+            detector = "tesseract", ["-l", "eng", "--psm", "6"]
+            boxes = [(0, 0, 20, 20), (20, 0, 40, 20)]
+            expected = [{"detected": "", "confidence": -1}, {"detected": "_", "confidence": 0}]
+
+            def false_positive(args, **kwargs):
+                folder = Path(kwargs.get("cwd", root))
+                count = len(boxes) if args[1] == "pages.txt" else 1
+                rows = ["level\tpage_num\tconf\ttext\n"]
+                for page in range(1, count+1):
+                    rows.append(f"1\t{page}\t-1\t\n5\t{page}\t0\t_\n")
+                (folder/args[2]).with_suffix(".tsv").write_text("".join(rows), "utf-8")
+
+            with patch.object(crops, "run_cmd", side_effect=false_positive):
+                single = [crops._crop_recognition(gray, box, detector, root, 10) for box in boxes]
+                self.assertEqual(single, expected)
+                self.assertEqual(crops._crop_recognitions(gray, boxes, detector, root, 10), expected)
+
     @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
     def test_real_pages_match_independent_crops_across_blank_pages_and_chunk_boundaries(self):
         fixture = Path(__file__).parent/"fixtures/ocr_official/phototest.tif"

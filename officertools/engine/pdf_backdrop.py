@@ -67,7 +67,7 @@ def _samples(polygons, text):
     return all_points
 
 
-def native_region_colors(page, paths, checkpoint=None):
+def native_region_colors(page, paths, checkpoint=None, *, verify_fill=False):
     """Use one display list and only 1x1 RGBA samples, never a page bitmap."""
     text = [fitz.Rect(box)+(-1, -1, 1, 1) for kind, box in page.get_bboxlog() if kind == "fill-text"]
     display = page.get_displaylist()
@@ -89,7 +89,18 @@ def native_region_colors(page, paths, checkpoint=None):
             values.append(pixmap.pixel(0, 0))
         if len(set(values)) != 1:
             raise ValueError("同一背景区域的原生颜色不一致，保留原合成")
-        colors.setdefault(values[0], []).extend(polygons)
+        color = values[0]
+        if verify_fill:
+            # An isolated knockout paint blends with a transparent backdrop.
+            # Keep the source opacity instead of quantizing it to a byte and
+            # then quantizing again on Office export. Check premultiplied
+            # components as well as alpha before accepting the source values.
+            alpha = path["fill_opacity"] * 255
+            expected = tuple(c * alpha for c in path["fill"]) + (alpha,)
+            if not color[3] or any(abs(round(v)-s) > 2 for v, s in zip(expected, color)):
+                raise ValueError("挖空组颜色或透明度与原生渲染不符，保留原合成")
+            color = expected
+        colors.setdefault(color, []).extend(polygons)
     result = []
     for (red, green, blue, alpha), polygons in colors.items():
         if not alpha:

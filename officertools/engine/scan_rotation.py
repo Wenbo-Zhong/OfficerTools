@@ -1,4 +1,5 @@
 """Original RGB/L scan rotation, independent of estimation and PDF encoding."""
+from decimal import Context, Decimal, localcontext
 from fractions import Fraction
 import math
 
@@ -7,6 +8,26 @@ from PIL import Image
 
 from . import scan_arithmetic as arithmetic
 from .scan_geometry import PI_EXTENDED, SMALL_ANGLE, _extended
+
+
+def _rotation_components(radians):
+    """Round sine and cosine of the stored binary64 angle consistently.
+
+    Platform libm results can differ by one ulp, enough to move a bicubic
+    sample across an integer. On [-pi/2, pi/2] the first omitted terms of
+    these series are below 1e-72. Compute them once per image.
+    """
+    with localcontext(Context(prec=64)):
+        angle = Decimal.from_float(radians)
+        square = -angle*angle
+        cosine = cos_term = Decimal(1)
+        sine = sin_term = angle
+        for n in range(2, 62, 2):
+            cos_term *= square/(n*(n-1))
+            sin_term *= square/(n*(n+1))
+            cosine += cos_term
+            sine += sin_term
+        return float(cosine), float(sine)
 
 
 def _weights(t):
@@ -65,7 +86,7 @@ def rotate_scan(image, angle, resample=Image.Resampling.BICUBIC, check=lambda: N
     radians = float(_extended(_extended(Fraction(abs(angle))*PI_EXTENDED)/180))
     if angle < 0:
         radians = -radians
-    c, s = math.cos(radians), math.sin(radians)
+    c, s = _rotation_components(radians)
     w, h = image.size
     # Original adds three white pixels on each edge, rotates pixel centers,
     # rounds the expanded dimensions to nearest/even, then removes six pixels.

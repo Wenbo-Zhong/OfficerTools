@@ -7,9 +7,68 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 from officertools.engine.ocr_geometry import cjk_edges as ocr_geometry
+from officertools.engine.ocr_geometry import cjk_anchored, cjk_refine
 
 
 class CjkWordEdgeTests(unittest.TestCase):
+    def test_split_initial_needs_continuous_ink_and_both_readings(self):
+        # The raw word holds two labels on the second glyph. An earlier,
+        # unmatched box ends inside the first connected stroke.
+        for case in ("valid", "separate", "extra", "occupied", "missing-model", "corrected", "blank", "outside",
+                     "wrong-glyph", "weak-glyph", "wrong-word", "weak-word", "not-line-start"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as folder:
+                image = Image.new("L", (40, 20), 255)
+                draw = ImageDraw.Draw(image)
+                draw.rectangle((4, 4, 13, 13), fill=0)
+                draw.rectangle((16, 4, 25, 13), fill=0)
+                if case == "separate":
+                    draw.line((9, 4, 9, 13), fill=255)
+                if case == "extra":
+                    draw.line((6, 4, 6, 13), fill=255)
+                path = Path(folder)/"initial.png"
+                image.save(path)
+                line, bounds = (1, 1, 1), (4, 2, 26, 16)
+                word = (16, 4, 26, 14)
+                text = "中方" if case == "corrected" else "中文"
+                prefix = "前" if case == "not-line-start" else ""
+                report = {"transcript": prefix+text, "matches": [
+                    dict(line=line, box=list(word), detected="中文", text=text)]}
+                chars = [dict(detected=ch, text=text[i], text_start=i+len(prefix),
+                              text_end=i+len(prefix)+1, word_index=0, box=[16+5*i, 4, 26, 14])
+                         for i, ch in enumerate("中文")]
+                if case == "occupied":
+                    report["matches"].append(dict(line=(2, 1, 1), box=[4, 4, 9, 14]))
+                    chars.append(dict(word_index=1, text_start=2, text_end=3, box=[4, 4, 9, 14], detected="x"))
+                before = copy.deepcopy(chars)
+                primary = ("primary", ["-l", "chi_sim", "--psm", "6"])
+                companion = (("alternate", primary[1]), "second model")
+
+                def recognize(gray, box, tool, workspace, mode, languages):
+                    token = ("中" if box[0] == 0 else "文") if mode == 10 else "中文"
+                    suffix = "glyph" if mode == 10 else "word"
+                    if case == "wrong-"+suffix and tool == companion[0]:
+                        token = "错"
+                    weak = case == "weak-"+suffix and tool == primary
+                    return dict(detected=token, confidence=79.99 if weak else 95)
+
+                with patch.object(cjk_refine, "_confirmation_detector",
+                                  return_value=None if case == "missing-model" else companion), \
+                        patch.object(cjk_refine, "_confirmed_partition", return_value=None), \
+                        patch.object(cjk_refine, "_alternate_partition", return_value=None), \
+                        patch.object(cjk_anchored, "_crop_recognition", side_effect=recognize), \
+                        patch.object(cjk_refine, "_crop_recognition", side_effect=recognize):
+                    earlier = {"blank": (4, 2, 9, 4), "outside": (4, 100, 9, 110)}.get(case, (4, 4, 9, 14))
+                    cjk_refine.refine_cjk(path, report, chars, {line: bounds}, primary, {bounds: [earlier, word]})
+                if case == "valid":
+                    self.assertEqual([ch["box"] for ch in chars], [[4, 4, 14, 14], list(word)])
+                    for old, char in zip(before, chars):
+                        self.assertEqual(char["original_box"], old["box"])
+                        self.assertEqual(char["geometry_verification"]["detected"], char["text"])
+                        self.assertEqual(char["geometry_verification"]["confirmation_confidence"], 95)
+                else:
+                    self.assertEqual([ch["box"] for ch in chars], [ch["box"] for ch in before])
+                    self.assertTrue(all("geometry_rejection" in ch for ch in chars[:2]))
+
     def test_complete_radical_group_rejects_ambiguity_and_preserves_other_glyphs(self):
         for invalid in ("", "low-primary", "low-companion", "wrong-character", "ambiguous",
                         "missing-model", "overlapping-neighbor", "other-line", "corrected-text",

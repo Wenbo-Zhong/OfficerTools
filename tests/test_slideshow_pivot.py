@@ -8,6 +8,8 @@ import unittest
 from functools import lru_cache
 from pathlib import Path
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_pivot import parameters
 from officertools.engine.slideshow_rules import EFFECTS, player_geometry
@@ -77,9 +79,7 @@ std::cout.write(reinterpret_cast<const char*>(before.data()),before.size());}}
             self.assertEqual(hashes, [row["sha256"] for row in rows])
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "pivot.cpp").write_text(cpp)
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "pivot.cpp"), "-o", str(root / "pivot")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "pivot.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout+compiled.stderr)
             output = subprocess.check_output([str(root / "pivot")],
                                              input="\n".join(" ".join(map(str, query))

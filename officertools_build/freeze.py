@@ -63,7 +63,9 @@ def spec_dependencies(platform):
         # Office packages open module-dir/../templates. Keep Python directories
         # as well as templates so those paths remain traversable after freezing.
         package_data, package_binaries, package_imports = collect_all(name)
-        datas.extend(package_data)
+        # Keep archive paths platform-independent. PyInstaller returns
+        # host separators even when collecting the same Office templates.
+        datas.extend((source, Path(destination).as_posix()) for source, destination in package_data)
         binaries.extend(package_binaries)
         hidden.extend(package_imports)
     return datas, binaries, list(dict.fromkeys(hidden))

@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.common import Job, run_cmd
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_layout import settings as layout_settings
@@ -142,9 +144,7 @@ number(plan.seed);number(copies.size());
 for(const auto& row:copies){number(int(row.left));number(int(row.top));number(int(row.right));number(int(row.bottom));}
 }}}
 """.replace("__UPDATE__", update))
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "uneven.cpp"), "-o", str(root / "uneven")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "uneven.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout+compiled.stderr)
             javascript = subprocess.check_output(["node", str(root / "uneven.js")])
             native = subprocess.run([str(root / "uneven")],

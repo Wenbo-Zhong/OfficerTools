@@ -10,6 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_rules import EFFECTS, PLAYER_FORMAT, player_geometry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,7 +70,8 @@ position=0;return access==GENERIC_READ?1:INVALID_HANDLE_VALUE;}
 bool GetFileSizeEx(HANDLE,LARGE_INTEGER* size){size->QuadPart=input.size();return true;}
 bool SetFilePointerEx(HANDLE,LARGE_INTEGER at,void*,int mode){
 int64_t next=(mode==FILE_END?int64_t(input.size()):0)+at.QuadPart;
-if(next<0||uint64_t(next)>input.size())return false;position=size_t(next);return true;}
+if(next<0||uint64_t(next)>input.size())return false;
+position=size_t(next);return true;}
 bool ReadFile(HANDLE,void* output,DWORD count,DWORD* read,void*){
 *read=UINT(std::min(size_t(count),input.size()-position));
 std::memcpy(output,input.data()+position,*read);position+=*read;return true;}
@@ -113,9 +116,7 @@ class NativePayloadTests(unittest.TestCase):
         (cls.root / "slideshow_rules.h").write_text(player_geometry("cpp"))
         timing = source[source.index("struct Timing {"):source.index("static std::vector<Timing>")]
         (cls.root / "loader.cpp").write_text(HARNESS.replace("__LOADER__", loader).replace("__TIMING__", timing))
-        compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                   str(cls.root / "loader.cpp"), "-o", str(cls.root / "loader")],
-                                  capture_output=True, text=True)
+        compiled = compile_harness(cls.root / "loader.cpp")
         if compiled.returncode:
             cls.temporary.cleanup()
             raise AssertionError(compiled.stdout + compiled.stderr)

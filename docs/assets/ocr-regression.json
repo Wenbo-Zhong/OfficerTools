@@ -1,0 +1,518 @@
+{
+  "date": "2026-12-26",
+  "platform": "Windows x64",
+  "base": "d340105 plus local changes",
+  "test_method_sha256_lf": {
+    "test_mixed_chinese_layer_confirms_individual_ink_bounds": "ab110dfab3c65b896be96608e765c54239028e652cfe108a4846b40ed6393b33",
+    "test_four_columns_recover_missing_lines_without_moving_existing_characters": "3ff2874242e2be413d9ca0c4adf375059376ac8ff0e71714417146b575bf1ef7"
+  },
+  "summary": {
+    "modules": 109,
+    "executed": 681,
+    "passed": 678,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 3
+  },
+  "groups": {
+    "base": {
+      "modules": 38,
+      "executed": 261,
+      "passed": 258,
+      "skipped": 3,
+      "log_sha256": "8244c432fbc9b54e86aef4918724a4470602145e7187d179a5acd38e21a09c8a"
+    },
+    "media": {
+      "modules": 31,
+      "executed": 192,
+      "passed": 192,
+      "skipped": 0,
+      "log_sha256": "addf097a7da2974f0197a1df95b2198a01d52e0f8479ad7a6b6bde4ebd15c4f4"
+    },
+    "ocr-final": {
+      "modules": 19,
+      "executed": 80,
+      "passed": 80,
+      "skipped": 0,
+      "log_sha256": "7ce3b480cce8aac752d4de47d49aa07b5b11f51d2d488cbe22d02143f4d8dc88"
+    },
+    "pdf-0": {
+      "modules": 3,
+      "executed": 18,
+      "passed": 18,
+      "skipped": 0,
+      "log_sha256": "5959703c63649fa8656c7820da16bf459abacdc54906f3378084aee0dfbf9899"
+    },
+    "pdf-1": {
+      "modules": 3,
+      "executed": 27,
+      "passed": 27,
+      "skipped": 0,
+      "log_sha256": "f25b6f733c05b0e265d2cd0503713b6fd6842af6565450b6c291ce281422316d"
+    },
+    "pdf-2": {
+      "modules": 3,
+      "executed": 24,
+      "passed": 24,
+      "skipped": 0,
+      "log_sha256": "46cc6578a77f04365862dcab3ffaad66c7bc775a791850d9c9894d4aae4238a8"
+    },
+    "pdf-3": {
+      "modules": 3,
+      "executed": 19,
+      "passed": 19,
+      "skipped": 0,
+      "log_sha256": "7c1dfebe23056c811088849b2ac7fa3b8f075e36aa018137704bbc45fa3a6c2c"
+    },
+    "pdf-4": {
+      "modules": 2,
+      "executed": 10,
+      "passed": 10,
+      "skipped": 0,
+      "log_sha256": "fe3fdb7b0a8e9b070f19633d8f242bdf9baed72b7eb22a5569c017c3c3c80fe4"
+    },
+    "pdf-5": {
+      "modules": 2,
+      "executed": 5,
+      "passed": 5,
+      "skipped": 0,
+      "log_sha256": "bc151096cc9275ed7396e48a3280e1b41e1fa6ff9670b8d7d241b00df7aaa0c1"
+    },
+    "pdf-6": {
+      "modules": 2,
+      "executed": 28,
+      "passed": 28,
+      "skipped": 0,
+      "log_sha256": "295a1c398b1b1686067b792ca324ba1528f85e545038184404503c53830ea8d9"
+    },
+    "pdf-7": {
+      "modules": 2,
+      "executed": 9,
+      "passed": 9,
+      "skipped": 0,
+      "log_sha256": "7922ccbecd77fccccbbc1796ec5fbccfeb9ca421d6f2d33f60c23ec19392bf87"
+    },
+    "pdf-8": {
+      "modules": 1,
+      "executed": 8,
+      "passed": 8,
+      "skipped": 0,
+      "log_sha256": "2d5736fedf7773f50af819b63b03994cb48bd16137c057d276b4c9b1cc7cfd35"
+    }
+  },
+  "skips": [
+    [
+      "test_build_support.PackagingPolicyTests.test_macos_pillow_dynamic_library_keeps_the_actual_dlopen_name_and_license",
+      "macOS dynamic layout library"
+    ],
+    [
+      "test_process_control.ProcessControlTests.test_signal_reaps_exited_zombie_leader_without_masking_cancellation",
+      "Darwin zombie-group signaling"
+    ],
+    [
+      "test_ui_features.FeatureUiTests.test_native_search_shortcuts_and_pdf_wheel_page_navigation",
+      "Native macOS navigation"
+    ]
+  ],
+  "retained_test_ids": 674,
+  "added_tests": [
+    "test_ocr_ligatures.LigatureGeometryTests.test_detached_verification_bounds_work_before_flood_fill",
+    "test_ocr_ligatures.LigatureGeometryTests.test_overlapping_rectangles_need_separate_complete_ink_and_both_recognitions",
+    "test_ocr_primary_captions.PrimaryCaptionTests.test_partial_or_ambiguous_evidence_places_nothing",
+    "test_ocr_primary_captions.PrimaryCaptionTests.test_primary_crops_preserve_raw_evidence_and_transcript_offsets",
+    "test_ocr_primary_captions.PrimaryCaptionTests.test_sparse_fallback_does_not_choose_between_identical_image_lines",
+    "test_ocr_primary_captions.PunctuationEvidenceTests.test_terminal_mark_keeps_strongest_exact_anchored_suffix",
+    "test_ocr_word_edges.CjkWordEdgeTests.test_split_initial_needs_continuous_ink_and_both_readings"
+  ],
+  "subsets": {
+    "baseline": {
+      "passed": 184,
+      "skipped": 1
+    },
+    "multiply-three": {
+      "passed": 3,
+      "skipped": 0
+    }
+  },
+  "inventory_sorted_lf_sha256": "b9c4d9bc87447c1b2314ee632a3d6ed62c340db59ab915a74b493ccbf7a32dc9",
+  "mixed": {
+    "changes": {
+      "counts": [
+        33,
+        37
+      ],
+      "removed": 0,
+      "moved_or_changed": 0,
+      "added": 4
+    },
+    "output": {
+      "size": [
+        1000,
+        400
+      ],
+      "rgb_sha256": "0901b9702a597ed79e9e2d2ed62249219ac1a50ea3d7e5d959ad609449017050",
+      "source_sha256": "684f8b263a6d85ddc3dfe4a99c852a2f9114520dcd2550e2225c1e82a50e6050",
+      "dpi": 300,
+      "render_matches_source": true,
+      "text_layer_chars": 37,
+      "text_layer_matches": true,
+      "coordinates_sha256": "8643f45a2c63a745f78fe768a4b7c2fe8baecadac301be2f57b22d369abeac1b",
+      "search_hits": {
+        "金额": 1,
+        "Total": 1,
+        "123.50": 1
+      }
+    },
+    "recovered": [
+      {
+        "text": "金",
+        "offset": 28,
+        "box": [
+          71,
+          226,
+          117,
+          270
+        ],
+        "method": "dual-model-line-initial-ink",
+        "confidence": 92.928146
+      },
+      {
+        "text": "额",
+        "offset": 29,
+        "box": [
+          119,
+          226,
+          165,
+          272
+        ],
+        "method": "dual-model-line-initial-ink",
+        "confidence": 89.932449
+      },
+      {
+        "text": "T",
+        "offset": 31,
+        "box": [
+          181,
+          229,
+          207,
+          266
+        ],
+        "method": "isolated-8-connected-ink",
+        "confidence": 88.24472
+      },
+      {
+        "text": "o",
+        "offset": 32,
+        "box": [
+          204,
+          239,
+          230,
+          266
+        ],
+        "method": "isolated-8-connected-ink",
+        "confidence": 89.777901
+      }
+    ],
+    "independent_ink_bounds": {
+      "金": [
+        71,
+        226,
+        117,
+        270
+      ],
+      "额": [
+        119,
+        226,
+        165,
+        272
+      ],
+      "T": [
+        181,
+        229,
+        207,
+        266
+      ],
+      "o": [
+        204,
+        239,
+        230,
+        266
+      ]
+    },
+    "font": [
+      "Microsoft YaHei",
+      "Regular"
+    ],
+    "font_sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f"
+  },
+  "four_columns": {
+    "primary_changes": {
+      "counts": [
+        2702,
+        2717
+      ],
+      "removed": 0,
+      "moved_or_changed": 0,
+      "added": 15
+    },
+    "supplement_changes": {
+      "counts": [
+        2717,
+        2787
+      ],
+      "removed": 0,
+      "moved_or_changed": 0,
+      "added": 70
+    },
+    "final_changes": {
+      "counts": [
+        2787,
+        2787
+      ],
+      "removed": 0,
+      "moved_or_changed": 0,
+      "added": 0
+    },
+    "supplement": {
+      "mode": 11,
+      "added_words": 21,
+      "added_lines": 6,
+      "reason": "unique-measured-line-in-transcript"
+    },
+    "primary_extra_positions": [
+      3765,
+      3766,
+      3770,
+      3771,
+      3772,
+      3774,
+      3775,
+      3776,
+      3777,
+      3778,
+      3779,
+      3781,
+      3782,
+      3783,
+      3784
+    ],
+    "primary_word_evidence": [
+      {
+        "text": "BY",
+        "detected": "By",
+        "text_start": 3765,
+        "text_end": 3767,
+        "box": [
+          914,
+          2012,
+          960,
+          2040
+        ],
+        "line": [
+          15,
+          1,
+          1
+        ],
+        "confidence": 93.265762,
+        "relation": "corrected",
+        "layout_source": "tesseract-primary-isolated-line",
+        "line_anchor": [
+          3765,
+          3788
+        ],
+        "crop_readings": [
+          {
+            "detected": "By",
+            "confidence": 96.623566
+          },
+          {
+            "detected": "By",
+            "confidence": 95.849564
+          }
+        ],
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      },
+      {
+        "text": "RALPH",
+        "detected": "RALpH",
+        "text_start": 3768,
+        "text_end": 3773,
+        "box": [
+          973,
+          2012,
+          1081,
+          2040
+        ],
+        "line": [
+          15,
+          1,
+          1
+        ],
+        "confidence": 16.240089,
+        "relation": "corrected",
+        "layout_source": "tesseract-primary-isolated-line",
+        "line_anchor": [
+          3765,
+          3788
+        ],
+        "crop_readings": [
+          {
+            "detected": "RALPH",
+            "confidence": 95.634872
+          },
+          {
+            "detected": "RALPH",
+            "confidence": 86.148384
+          }
+        ],
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "geometry_rejection": "词内字符的位置未全部确认",
+        "positioned": false
+      },
+      {
+        "text": "KINNEY",
+        "detected": "KINNEY",
+        "text_start": 3774,
+        "text_end": 3780,
+        "box": [
+          1096,
+          2012,
+          1219,
+          2040
+        ],
+        "line": [
+          15,
+          1,
+          1
+        ],
+        "confidence": 0.0,
+        "relation": "exact",
+        "layout_source": "tesseract-primary-isolated-line",
+        "line_anchor": [
+          3765,
+          3788
+        ],
+        "crop_readings": [
+          {
+            "detected": "KINNEY",
+            "confidence": 95.768867
+          },
+          {
+            "detected": "KINNEY",
+            "confidence": 94.786407
+          }
+        ],
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec"
+      },
+      {
+        "text": "BENNETT",
+        "detected": "BENNETT",
+        "text_start": 3781,
+        "text_end": 3788,
+        "box": [
+          1234,
+          2012,
+          1384,
+          2041
+        ],
+        "line": [
+          15,
+          1,
+          1
+        ],
+        "confidence": 96.291481,
+        "relation": "exact",
+        "layout_source": "tesseract-primary-isolated-line",
+        "line_anchor": [
+          3765,
+          3788
+        ],
+        "crop_readings": [
+          {
+            "detected": "BENNETT",
+            "confidence": 96.282188
+          },
+          {
+            "detected": "BENNETT",
+            "confidence": 96.503242
+          }
+        ],
+        "confirmation_model": "tessdata_best e12c65a915945e4c28e237a9b52bc4a8f39a0cec",
+        "positioned": false,
+        "geometry_rejection": "词内字符的位置未全部确认"
+      }
+    ],
+    "output": {
+      "size": [
+        3312,
+        2550
+      ],
+      "rgb_sha256": "32c3386a2ade9bef030a8e9bbc2aa687a5f88756bcb580fe6112515e37d1dd5d",
+      "source_sha256": "cd8581335dedd63bd54457a3431a5a20bf8cfd80aeca67a662fdc3b336372f88",
+      "dpi": 300,
+      "render_matches_source": true,
+      "text_layer_chars": 2787,
+      "text_layer_matches": true,
+      "coordinates_sha256": "8e2b1f74ba406e61021acb968989bc595a482197d315867d8fbf23ae2fe93075"
+    },
+    "primary_tsv_sha256": "ad4713caec72054236ce093a7bebcb595fc09f89c6708239ed2def8aa140e955",
+    "overlap_pairs": 0,
+    "contexts": {
+      "894": {
+        "box": [
+          1465,
+          828,
+          1473,
+          842
+        ],
+        "detected": "rp.,",
+        "confidence": 85.674149,
+        "context": "rp.,",
+        "anchor": "rp",
+        "mode": 7
+      },
+      "1424": {
+        "box": [
+          2023,
+          285,
+          2030,
+          299
+        ],
+        "detected": "ust,",
+        "confidence": 96.864082,
+        "context": "ust,",
+        "anchor": "ust",
+        "mode": 7
+      },
+      "1358": {
+        "box": [
+          2164,
+          182,
+          2177,
+          203
+        ],
+        "detected": "hows",
+        "confidence": 96.566704,
+        "context": "hows",
+        "anchor": "h",
+        "mode": 7
+      }
+    },
+    "non_whitespace_characters": 3144,
+    "changed_selection_boxes": 0,
+    "fixture_sha256": {
+      "8071_093.3B.tif": "d4f01cba19c99f8894d94a6d43eb8ed8013f8cf17fc08af9346bb9fb3697d452",
+      "8071_093.3B.txt": "29f290e47012a809f5139c796493b3c693e44e009dd8fb3dafe15420e8b4c7d5"
+    }
+  },
+  "runtime": {
+    "tesseract": "5.5.0",
+    "files_sha256": {
+      "bin/tesseract.exe": "7d0f2b7b872e0c1965f2cf3a56383d265ed139e9c8fc1226de2c3b5c0d7e7c67",
+      "tessdata/eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "tessdata/chi_sim.traineddata": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+      "confirmation/eng.traineddata": "8280aed0782fe27257a68ea10fe7ef324ca0f8d85bd2fd145d1c2b560bcb66ba",
+      "confirmation/chi_sim.traineddata": "4fef2d1306c8e87616d4d3e4c6c67faf5d44be3342290cf8f2f0f6e3aa7e735b"
+    }
+  }
+}

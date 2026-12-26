@@ -1,0 +1,285 @@
+{
+  "platform": "Windows x64",
+  "baseline_commit": "d340105",
+  "source": "working tree",
+  "initial": {
+    "failures": 145,
+    "errors": 56,
+    "skipped": 3,
+    "executed": 666,
+    "class_setup_errors": 1,
+    "affected_methods": 81,
+    "passed": 582,
+    "modules": 108
+  },
+  "intermediate": {
+    "failures": 4,
+    "skipped": 3,
+    "executed": 673,
+    "class_setup_errors": 0,
+    "affected_methods": 4,
+    "passed": 666,
+    "errors": 0,
+    "modules": 108
+  },
+  "final": {
+    "skipped": 3,
+    "executed": 674,
+    "failures": 2,
+    "class_setup_errors": 0,
+    "affected_methods": 2,
+    "passed": 669,
+    "errors": 0,
+    "modules": 108
+  },
+  "groups": {
+    "base": {
+      "modules": 38,
+      "executed": 261,
+      "passed": 258,
+      "skipped": 3,
+      "sha256": "b46f2cafbfdfaa46a04b2f60fad75f0d65039077bea3bef87b146ac0c0101e6e"
+    },
+    "media": {
+      "modules": 31,
+      "executed": 192,
+      "passed": 192,
+      "sha256": "7b9c27c2e33ed3e359857f8d864ed68d7e61d5277a7cefebcf20cef1a90ddb26"
+    },
+    "ocr": {
+      "modules": 18,
+      "executed": 73,
+      "passed": 71,
+      "failures": 2,
+      "sha256": "8d470f768c008a9f7aa78c5dc0842e65477a02760f586884ff12e7c1b03b43c4"
+    },
+    "pdf-0": {
+      "modules": 3,
+      "executed": 18,
+      "passed": 18,
+      "sha256": "cb9fd891969e1d6dc71ffbc9d30b6eed5b67af4ae67d8c6d0c343c9b43d8b053"
+    },
+    "pdf-1": {
+      "modules": 3,
+      "executed": 27,
+      "passed": 27,
+      "sha256": "440a305683765a82cc37eb0468006eacbf0f66a41cc06876fc7bcd89a6f50d56"
+    },
+    "pdf-2": {
+      "modules": 3,
+      "executed": 24,
+      "passed": 24,
+      "sha256": "0f4e3d65d13775ea4bd506994dfa9cb4d89277815762669c57aa0e2191180c3b"
+    },
+    "pdf-3": {
+      "modules": 3,
+      "executed": 19,
+      "passed": 19,
+      "sha256": "e7583e4fd1883b1ae290de78a90df34f6b5bf0b9771a4a3a44170786080271fd"
+    },
+    "pdf-4": {
+      "modules": 2,
+      "executed": 10,
+      "passed": 10,
+      "sha256": "858d097f94dafedf2252ba916a503e16db88c84f8b9b3cf1176ee46d9b110ab5"
+    },
+    "pdf-5": {
+      "modules": 2,
+      "executed": 5,
+      "passed": 5,
+      "sha256": "d8b6ed1fe16f5013954983e47fa1c277202d12a730ec1be213ab8a4a181f2aa4"
+    },
+    "pdf-6": {
+      "modules": 2,
+      "executed": 28,
+      "passed": 28,
+      "sha256": "7bd02cfdccf2f251d59757179417eddc79749115ce3e6f54ae6a3ad0976b4310"
+    },
+    "pdf-7": {
+      "modules": 2,
+      "executed": 9,
+      "passed": 9,
+      "sha256": "12052ac22fad9b3c9c41637d30cf3308cd91ae88f8cbde5863bf360651ed9a64"
+    },
+    "pdf-8": {
+      "modules": 1,
+      "executed": 8,
+      "passed": 8,
+      "sha256": "03e0edca0621bfeb8c832b73ce48be5e515a6a849ecc6948da1700afc6ce3dfe"
+    }
+  },
+  "inventory_sorted_lf_sha256": "b7b5fdc7561fe78d098e46b7ebe5ea61f406c38ec46e18677d5707436cd2f6ce",
+  "skips": [
+    [
+      "test_build_support.PackagingPolicyTests.test_macos_pillow_dynamic_library_keeps_the_actual_dlopen_name_and_license",
+      "macOS dynamic layout library"
+    ],
+    [
+      "test_process_control.ProcessControlTests.test_signal_reaps_exited_zombie_leader_without_masking_cancellation",
+      "Darwin zombie-group signaling"
+    ],
+    [
+      "test_ui_features.FeatureUiTests.test_native_search_shortcuts_and_pdf_wheel_page_navigation",
+      "Native macOS navigation"
+    ]
+  ],
+  "unresolved": [
+    [
+      "FAIL",
+      "test_ocr_alignment.AlignmentTests.test_mixed_chinese_layer_confirms_individual_ink_bounds",
+      "AssertionError: 0.8918918918918919 != 1"
+    ],
+    [
+      "FAIL",
+      "test_ocr_layout.RealSupplementalLayoutTests.test_four_columns_recover_missing_lines_without_moving_existing_characters",
+      "AssertionError: 85 != 70"
+    ]
+  ],
+  "special": {
+    "baseline": {
+      "executed": 185,
+      "skipped": 1,
+      "passed": 184
+    },
+    "multiply-three": {
+      "executed": 3,
+      "skipped": 0,
+      "passed": 3
+    }
+  },
+  "archive_sha256": {
+    "OfficerTools-Windows-x64-d340105-RC01.zip": "0064db40679476bf71f44407cb089c1a26ca6264ae73490b69d39485c48e623c",
+    "PDF-Multiply-Windows-evidence.zip": "414787be75a7b869e5bc05a459d83bb8a9709953ffeb98f63612110027801389"
+  },
+  "fonts": {
+    "input": "a1111b0a05422f614d2216f8755e89b3f61ba171cbf209272e2a798bec1d6769",
+    "docx": {
+      "fonts": [
+        "BAAAAA+DroidSansFallbacPDF9309e9e5-Regular"
+      ],
+      "text": "字体子集中文排版 Hgjy",
+      "media": 0
+    },
+    "pptx": {
+      "fonts": [
+        "BAAAAA+DroidSansFallbacPDF9309e9e5-Regular"
+      ],
+      "text": "字体子集中文排版 Hgjy",
+      "media": 0
+    }
+  },
+  "multiply": {
+    "inputs": {
+      "multiply.pdf": "fe7503061c0fb31557ce678548f5777102ca9b2a2062f35be1b0e2da994d8733",
+      "screen.pdf": "6d71cf5fcfc652e1e1880b207bc2df847dad152b8e4770b4d0f5da4379025924"
+    },
+    "main_sha256": "d6332786c91effcb00c3df7899f0d74cda3aae0c2aaf8ec88d8bc79a41bd4aa6",
+    "previous_sha256": "5fd0f0075a4085b1f3fbb504918f29d19681be19b6b7e614c0ea8082ce851cb8",
+    "docx": {
+      "previous": {
+        "media": 2
+      },
+      "fallback": {
+        "media": 2
+      },
+      "editable": {
+        "custom_shapes": 8,
+        "changed_shapes": 2,
+        "changed_titles": 2,
+        "media": 0
+      },
+      "roundtrip": [
+        {
+          "mupdf": {
+            "mean": 0.80859,
+            "one_pixel": 0.70083,
+            "interior": 1,
+            "interior_pixels": 99524
+          },
+          "poppler": {
+            "mean": 0.84569,
+            "one_pixel": 0.70644,
+            "interior": 1,
+            "interior_pixels": 99524
+          }
+        },
+        {
+          "mupdf": {
+            "mean": 0.38377,
+            "one_pixel": 0.28411,
+            "interior": 1,
+            "interior_pixels": 99524
+          },
+          "poppler": {
+            "mean": 0.81294,
+            "one_pixel": 0.68378,
+            "interior": 1,
+            "interior_pixels": 99524
+          }
+        }
+      ]
+    },
+    "pptx": {
+      "previous": {
+        "media": 2
+      },
+      "fallback": {
+        "media": 2
+      },
+      "editable": {
+        "custom_shapes": 8,
+        "changed_shapes": 2,
+        "changed_titles": 2,
+        "media": 0
+      },
+      "roundtrip": [
+        {
+          "mupdf": {
+            "mean": 0.75533,
+            "one_pixel": 0.67228,
+            "interior": 1,
+            "interior_pixels": 99524
+          },
+          "poppler": {
+            "mean": 0.8493,
+            "one_pixel": 0.67688,
+            "interior": 1,
+            "interior_pixels": 99524
+          }
+        },
+        {
+          "mupdf": {
+            "mean": 0.34902,
+            "one_pixel": 0.27591,
+            "interior": 1,
+            "interior_pixels": 99524
+          },
+          "poppler": {
+            "mean": 0.81852,
+            "one_pixel": 0.67492,
+            "interior": 1,
+            "interior_pixels": 99524
+          }
+        }
+      ]
+    }
+  },
+  "roundtrip_rgb_sha256_144dpi": {
+    "docx-current/edited.pdf": [
+      "3b92f0979a290a7ba19b710a56a3fbe64c3fb3b2da4ea408214ff5d68e804f59",
+      "86426f4b01fa49df15a322677e6e7f7dee7aa959448e3202103401ee91be4fee"
+    ],
+    "docx-current/multiply.pdf": [
+      "e8c4cb28bd288cc60ad2f262f9a8cfb7e13b5c2727c76cc90a6fec1cebd9ddc8",
+      "4d6872b62dfa567ecd0aba4323238bea244d7e9841043ee341931cbc00965458"
+    ],
+    "pptx-current/edited.pdf": [
+      "36fe00ac92989e9fa5aedffabbb65925ecfd4c541bd2504dab7b4376e8b6e7f1",
+      "83b624c485276c5d05374d4b11362427bce9bde353645f844f94068d373f5199"
+    ],
+    "pptx-current/multiply.pdf": [
+      "5025458c0b21d09da6955d8b984e0524857d03e450adac755e7ccdbd828d12de",
+      "ff040c6b1e39246c39fe4d1dbbe5b1151bd36cd3dd6c2551880b3e2092a0cff7"
+    ]
+  }
+}

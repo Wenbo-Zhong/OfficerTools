@@ -84,7 +84,7 @@ class OriginalPhotoTests(unittest.TestCase):
     def test_unsupported_decoding_is_reported_without_fallback(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            Image.new("RGB", (201, 1)).save(root / "large.png")
+            Image.new("RGB", (201, 1)).save(root / "large.png", icc_profile=b"invalid")
             Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(root / "alpha.png")
             Image.new("RGB", (8, 8), "red").save(root / "key-alpha.png", transparency=(255, 0, 0))
             exif = Image.Exif()
@@ -97,7 +97,7 @@ class OriginalPhotoTests(unittest.TestCase):
             self.assertEqual(list(similar_photo_groups(job, warnings)), [])
             self.assertEqual(len(warnings), 5)
             self.assertTrue(any("key-alpha.png" in warning and "透明度" in warning for warning in warnings))
-            for reason in ("200", "透明度", "EXIF", "多帧"):
+            for reason in ("ICC", "透明度", "EXIF", "多帧"):
                 self.assertTrue(any(reason in warning for warning in warnings))
             for value in ("0", "101", "95.5", "nan", "inf", "bad"):
                 job.opts["similarity"] = value

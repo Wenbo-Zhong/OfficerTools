@@ -1,7 +1,7 @@
 """Import the observed PhotoSlideshow ZIP/XML project format.
 
-Original timing and effect names are retained for review, never guessed.
-The caller explicitly supplies the new playback settings and effect mapping.
+Original timing and effect names are retained for review. Known percentage
+timing fields can be applied independently of the explicit effect mapping.
 """
 from dataclasses import dataclass
 import hashlib
@@ -19,9 +19,11 @@ from .slideshow_compression import DEFAULTS as COMPRESSION_DEFAULTS, settings as
 from .slideshow_effects import EFFECTS, settings as effect_settings
 from .slideshow_layout import DEFAULTS, settings as layout_settings
 from .slideshow_project import save_project
+from .slideshow_timing import settings as timing_settings
 
 MAX_TOTAL = 512 * 1024 * 1024
 MAX_MEMBER = 128 * 1024 * 1024
+MUSIC_EXTENSIONS = (".mp3", ".wav", ".wma", ".ogg", ".mid", ".midi", ".flac", ".aac", ".m4a")
 
 
 @dataclass
@@ -90,8 +92,10 @@ def read_project(path):
                     or any(node.tag != "Image" for node in root.findall("./Images/*"))):
                 raise ValueError("PSK 包含重复分组或尚未识别的图片记录。")
 
-            def member(reference):
+            def member(reference, *, optional=False):
                 if not reference:
+                    if optional:
+                        return None
                     raise ValueError("PSK 缺少素材引用。")
                 key = reference.replace("\\", "/").casefold()
                 if key in members:
@@ -100,6 +104,8 @@ def read_project(path):
                 # contains hashed basenames. Require an unambiguous basename.
                 name = PurePosixPath(key).name
                 matches = [item for key, item in members.items() if PurePosixPath(key).name == name]
+                if not matches and optional:
+                    return None
                 if len(matches) != 1:
                     raise ValueError("PSK 素材缺失或同名不唯一：" + reference)
                 return matches[0].filename
@@ -120,9 +126,18 @@ def read_project(path):
                 raise ValueError("PSK 需要包含 1～10000 张图片。")
             music = []
             for node in root.findall("./Musics/*"):
-                if node.tag != "Music" or not node.get("NewMusicName"):
+                if node.tag != "Music":
                     raise ValueError("PSK 包含尚未识别的音乐记录，无法完整导入。")
-                music.append(member(node.get("NewMusicName")))
+                # The editor reads NewMusicName, while ShowExecutor builds its
+                # playlist from the node text (SL6/SL8). Only use ZIP members.
+                reference = (node.get("NewMusicName") or "").strip()
+                track = member(reference, optional=True)
+                if track is None:
+                    text = (node.text or "").strip()
+                    if not text.lower().endswith(MUSIC_EXTENSIONS):
+                        raise ValueError("PSK 缺少可识别的音乐素材：" + (reference or text))
+                    track = member(text)
+                music.append(track)
             values = dict(DEFAULTS, **COMPRESSION_DEFAULTS)
 
             def integer(name, default, low, high):
@@ -155,9 +170,25 @@ def read_project(path):
     return Project(path, _digest(path), configs, images, music, background, values)
 
 
-def import_project(project, destination, effect_map, interval, duration, check=lambda: None):
+def original_timing(project):
+    """Return only complete PSK percentage settings accepted by our playback engine."""
+    step, delay, exact = (project.configs.get(key, "") for key in
+                          ("ProgressStep", "ProgressInterval", "ExactTiming"))
+    if not step.isdecimal() or not delay.isdecimal() or exact not in ("0", "-1", "1"):
+        return None
+    fields = {"transition-timing": "step", "transition-step": step,
+              "transition-delay": delay, "transition-exact": "0" if exact == "0" else "1"}
     try:
-        return _import_project(project, destination, effect_map, interval, duration, check)
+        timing_settings(Job("slideshow", fields, project.path.parent))
+    except ValueError:
+        return None
+    return fields
+
+
+def import_project(project, destination, effect_map, interval, duration, check=lambda: None, *,
+                   use_original_timing=False):
+    try:
+        return _import_project(project, destination, effect_map, interval, duration, check, use_original_timing)
     except (zipfile.BadZipFile, RuntimeError, NotImplementedError) as exc:
         from .common import Cancelled
         if isinstance(exc, Cancelled):
@@ -165,7 +196,7 @@ def import_project(project, destination, effect_map, interval, duration, check=l
         raise ValueError("无法导入 PSK 工程：" + str(exc)) from exc
 
 
-def _import_project(project, destination, effect_map, interval, duration, check):
+def _import_project(project, destination, effect_map, interval, duration, check, use_original_timing):
     """Materialize an explicitly mapped project into a new portable directory."""
     if set(effect_map) != set(project.effects) or any(value not in EFFECTS for value in effect_map.values()):
         raise ValueError("请为每一种原版效果选择导入后的转场。")
@@ -176,6 +207,11 @@ def _import_project(project, destination, effect_map, interval, duration, check)
         raise ValueError("原 PSK 文件已改变，请重新打开工程。")
     values = dict(project.values, title=project.path.stem, interval=str(interval),
                   transition="cut", **{"transition-duration": str(duration)})
+    if use_original_timing:
+        timing = original_timing(project)
+        if timing is None:
+            raise ValueError("PSK 的转场步进参数不完整或超出支持范围，请改用自定义时长。")
+        values.update(timing)
     # Job creates its output directory. Validation must use an existing directory,
     # otherwise a failed import would leave an empty destination behind.
     validation_dir = project.path.parent
@@ -231,7 +267,8 @@ def _import_project(project, destination, effect_map, interval, duration, check)
             {"source": project.path.name, "sha256": project.digest, "configs": project.configs,
              "images": project.images, "music": project.music, "effect_map": effect_map,
              "imported_interval": str(interval), "imported_duration": str(duration),
-             "scope": "素材和布局导入；时序与转场由用户重新指定，未复现原版计时/叠绘。"},
+             "transition_timing": values.get("transition-timing", "duration"),
+             "scope": "已导入素材和布局。每张时长和转场效果由用户指定，未复现原版线程与叠绘。"},
             ensure_ascii=False, indent=2), encoding="utf-8")
         check()
         stage.rename(destination)

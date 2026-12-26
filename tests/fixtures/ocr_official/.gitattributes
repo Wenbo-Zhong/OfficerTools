@@ -1,0 +1,4 @@
+# Keep byte-for-byte SHA-256 parity with the upstream OCR transcripts.
+phototest.txt text eol=lf
+8071_093.3B.txt text eol=lf
+8087_054.3B.txt text eol=lf

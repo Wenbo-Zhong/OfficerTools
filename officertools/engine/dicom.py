@@ -30,7 +30,7 @@ def convert(job):
         raise ValueError("DICOM 缩放后的边长超过 65,535 像素，请降低缩放比例。")
     size = tuple(max(1, int(value + .5)) for value in dimensions)
     profile = job.opt("display-profile", "standard")
-    if profile not in ("standard", "original-gray"):
+    if profile not in ("standard", "original-gray", "original-color"):
         raise ValueError("DICOM 显示兼容方式无效。")
     output_format = job.opt("fmt", "png")
     if output_format not in ("png", "jpeg"):
@@ -68,6 +68,9 @@ def convert(job):
         if not isinstance(original_intercept, int) and scale != 100:
             dicom_original.unsupported("全 16 位无符号路径的缩放尚未核实，请使用 100%")
         size = dicom_original.dimensions(cols, rows, scale)
+    elif profile == "original-color":
+        from . import dicom_original_color
+        original_palette = dicom_original_color.validate(ds, job, (cols, rows), scale, output_format)
     if size[0] * size[1] > 100_000_000:
         raise ValueError("DICOM 缩放后的图片超过一亿像素，请降低缩放比例。")
     if output_format == "jpeg" and max(size) > 65500:
@@ -116,7 +119,9 @@ def convert(job):
     output_count = len(enhanced.groups) if enhanced else count
     for n, (image, packet) in enumerate(rendered):
         job.checkpoint(n*100/output_count,"第 {} / {} 张影像".format(n+1,output_count))
-        if packet is not None:
+        if profile == "original-color":
+            image = dicom_original_color.render(*packet, (cols, rows), original_palette, job)
+        elif packet is not None:
             data, planar, photometric = packet
             from .dicom_supplemental import pixel_presentation, render as supplemental
             presentation = pixel_presentation(ds, n) if profile == "standard" else ""
@@ -175,6 +180,11 @@ def convert(job):
                        "逐帧窗口不参与此兼容显示；完整增强 IOD 尚未核实。").format(count, label)
         if output_format == "jpeg":
             message += " JPEG 使用已核实的原版灰度编码与量化取整。"
+    if profile == "original-color":
+        message = "已按存储顺序导出 {} 帧 8 位 PNG，使用原版彩色兼容的 {} 显示。".format(
+            count, ds.PhotometricInterpretation)
+        if original_palette is not None:
+            message += "普通调色板取高字节，使用首个文件窗口或首帧索引范围做定点映射。"
     if supplemental_frames:
         message += " {} 帧按补充调色板分流：灰度值应用显示设置，彩色索引直接查表。".format(supplemental_frames)
     if color_transform is not None:

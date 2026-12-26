@@ -1,6 +1,9 @@
+import gc
 import io
 import unittest
+import weakref
 import zipfile
+from unittest.mock import patch
 
 import fitz
 from PIL import Image, ImageChops, ImageFilter, ImageStat
@@ -22,6 +25,43 @@ class PdfShadingSamplingTests(unittest.TestCase):
 
     def tearDown(self):
         self.case.tearDown()
+
+    def test_shading_releases_input_on_success_and_appearance_fallback(self):
+        from reportlab.lib.colors import blue, red
+        from reportlab.pdfgen.canvas import Canvas
+        from officertools.engine.pdf_shading import editable_shadings
+
+        acquire = fitz.mupdf.pdf_document_from_fz_document
+
+        def track(document):
+            native = acquire(document)
+            handles.append(weakref.ref(native))
+            return native
+
+        for blended in (False, True):
+            with self.subTest(blended=blended):
+                canvas = Canvas(str(self.pdf), pagesize=(300, 400))
+                if blended:
+                    canvas.setBlendMode("Multiply")
+                canvas.linearGradient(30, 40, 240, 40, (red, blue))
+                canvas.save()
+                handles = []
+                enabled = gc.isenabled()
+                gc.disable()
+                try:
+                    with fitz.open(self.pdf) as document, patch.object(
+                            fitz.mupdf, "pdf_document_from_fz_document", track):
+                        output = editable_shadings(document[0])
+                        if blended:
+                            self.assertIsNone(output)
+                        else:
+                            self.assertTrue(output)
+                    self.assertTrue(handles)
+                    self.assertTrue(all(handle() is None for handle in handles))
+                    self.pdf.rename(self.root / f"closed-{blended}.pdf")
+                finally:
+                    if enabled:
+                        gc.enable()
 
     def shade(self, function, kind=2):
         return self.case.writer._add_object(functions.dictionary(

@@ -63,6 +63,7 @@ class Paint:
     native_group: bool = False
     group_blends: bool = False
     native_group_colors: bool = False
+    multiply_fills: bool = False
 
 
 @dataclass
@@ -150,6 +151,7 @@ class PaintTree:
                 native_group = False
                 group_blends = False
                 native_group_colors = False
+                multiply_fills = False
                 raster = masked or text_clip or state.get(b"cs") == "/Pattern" or state.get(b"CS") == "/Pattern"
                 reason = "软蒙版或文字/图案裁剪" if raster else ""
                 if op == b"Do":
@@ -180,11 +182,14 @@ class PaintTree:
                             native_group = group_blends
                             if group_blends and used_modes.intersection(NONSEPARABLE_MODES):
                                 self.backdrop = True
+                            used_modes.clear()
                             if (not native_group and _boolean(group.get("/I")) and _boolean(group.get("/K"))
                                     and compositable_group(form, form.get("/Resources", resources),
                                                            self.reader, state, depth+1, allow_backdrop=True,
-                                                           allow_knockout=True)):
+                                                           allow_knockout=True, sample_inner_multiply=True,
+                                                           used_modes=used_modes)):
                                 native_group = group_blends = native_group_colors = True
+                                multiply_fills = "Multiply" in used_modes
                             if not native_group and compositable_group(
                                     form, form.get("/Resources", resources), self.reader, state,
                                     depth+1, allow_backdrop=True):
@@ -203,6 +208,7 @@ class PaintTree:
                 paint.native_group = native_group
                 paint.group_blends = group_blends
                 paint.native_group_colors = native_group_colors
+                paint.multiply_fills = multiply_fills
         return stream
 
     def isolated(self, selected, extract=False, remove_mask=False):
@@ -409,11 +415,13 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
                         with BlendEvaluator() as evaluator:
                             group_paths = editable_group_regions(
                                 current, blends=evaluator, isolated_knockout=True,
-                                sample_knockout_colors=paint.native_group_colors)
+                                sample_knockout_colors=paint.native_group_colors,
+                                multiply_fills=paint.multiply_fills)
                         if group_paths and paint.native_group_colors:
                             from .pdf_backdrop import native_region_colors
                             try:
-                                group_paths = native_region_colors(current, group_paths, checkpoint)
+                                group_paths = native_region_colors(current, group_paths, checkpoint,
+                                                                  verify_fill=paint.multiply_fills)
                             except (ValueError, pyclipper.ClipperException):
                                 group_paths = None
                     else:
@@ -455,10 +463,14 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
                     for span in _spans(text):
                         span["appearance_preserved"] = True
                     reasons.add("文字与后续对象重叠")
+        report = {"scope": "objects", "count": sum(raster for *_, raster in layers), "reasons": sorted(reasons)}
+        sampled = sum(len(paths) for paint, _, paths, _, raster in layers if paint.multiply_fills and not raster)
+        if sampled:
+            report["composited_regions"] = sampled
         return ([block for _, text, _, _, _ in layers for block in text],
                 [path for _, _, paths, _, _ in layers for path in paths],
                 [image for _, _, _, images, _ in layers for image in images],
-                {"scope": "objects", "count": sum(raster for *_, raster in layers), "reasons": sorted(reasons)})
+                report)
     except (ValueError, KeyError, IndexError, TypeError, NotImplementedError) as error:
         # Render the real PDF, including clips/fonts/masks. SVG import does not
         # preserve all these semantics and can silently expose hidden content.

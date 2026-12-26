@@ -8,6 +8,8 @@ import unittest
 from functools import lru_cache
 from pathlib import Path
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_rules import EFFECTS, player_geometry
 from officertools.engine.slideshow_rounded import regions, rectangles
@@ -100,9 +102,7 @@ std::cout.write(reinterpret_cast<const char*>(out.data()),out.size());}}
                 self.assertEqual(result["hash"], row["sha256"], row)
             (root / "slideshow_rules.h").write_text(player_geometry("cpp"))
             (root / "rounded.cpp").write_text(cpp)
-            compilation = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                          str(root / "rounded.cpp"), "-o", str(root / "rounded")],
-                                         capture_output=True, text=True)
+            compilation = compile_harness(root / "rounded.cpp")
             self.assertEqual(compilation.returncode, 0, compilation.stdout+compilation.stderr)
             output = subprocess.check_output([str(root / "rounded")],
                                              input="\n".join(" ".join(map(str, query))

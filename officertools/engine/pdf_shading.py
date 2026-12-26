@@ -317,3 +317,7 @@ def editable_shadings(page, target_space="/DeviceRGB", intermediate_space=None):
         if isinstance(error, _NeedsAppearance):
             page._office_shading_reason = str(error)
         return None
+    finally:
+        # Recursive closure holds the native PDF (and the Windows file lock).
+        # Release it on both success and fallback, without waiting for cyclic GC.
+        del walk

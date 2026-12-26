@@ -48,7 +48,7 @@ class Contents(HTMLParser):
             self.items.append((max(1, self.depth), self.item.get("name", ""), self.item["local"]))
 
 
-def chapters(root):
+def chapters(root, missing=None, keep_missing=False):
     files = {path.relative_to(root).as_posix().casefold(): path for path in root.rglob("*") if path.is_file()}
     ordered, seen = [], set()
     for toc in sorted(root.rglob("*")):
@@ -65,12 +65,20 @@ def chapters(root):
                 key = relative.relative_to(root.resolve()).as_posix().casefold()
             except ValueError:
                 continue
+            if key in seen:
+                continue
             path = files.get(key)
-            if path and path not in seen:
+            if not path and relative.suffix.lower() in (".htm", ".html", ".txt"):
+                if missing is not None:
+                    missing.append(local)
+                if keep_missing:
+                    ordered.append((level, title or relative.stem, None))
+                seen.add(key)
+            elif path:
                 ordered.append((level, title or path.stem, path))
-                seen.add(path)
+                seen.add(key)
     for key, path in sorted(files.items()):
-        if path.suffix.lower() in (".html", ".htm", ".txt") and path not in seen:
+        if path.suffix.lower() in (".html", ".htm", ".txt") and key not in seen:
             ordered.append((1, path.stem, path))
     return ordered
 
@@ -89,10 +97,19 @@ def browser_executable(job=None):
 
 
 def local_target(root, source, href):
-    url = urlsplit(href.replace("\\", "/"))
+    href = href.replace("\\", "/")
+    # Chromium PDF annotations on Windows can be decoded by MuPDF as
+    # /D:/folder/file.htm#id or D:/folder/file.htm#id, without a URI scheme.
+    if sys.platform == "win32" and re.match(r"^/?[a-zA-Z]:/", href):
+        href = "file:///" + href.lstrip("/")
+    url = urlsplit(href)
     if url.scheme and url.scheme != "file" or url.netloc:
         return None
-    path = Path(unquote(url.path)) if url.scheme == "file" else source.parent/unquote(url.path)
+    if url.scheme == "file":
+        from urllib.request import url2pathname
+        path = Path(url2pathname(url.path))
+    else:
+        path = source.parent/unquote(url.path)
     if not url.path:
         path = source
     try:
@@ -102,7 +119,7 @@ def local_target(root, source, href):
     return key, unquote(url.fragment)
 
 
-def prepared_html(root, path):
+def prepared_html(root, path, files=None):
     text = decode_html(path)
     if path.suffix.lower() == ".txt":
         text = "<pre>"+escape(text)+"</pre>"
@@ -118,7 +135,8 @@ def prepared_html(root, path):
     for element in tree.xpath("//a[@name]"):
         if not element.get("id"):
             element.set("id", element.get("name"))
-    files = {p.relative_to(root).as_posix().casefold(): p for p in root.rglob("*") if p.is_file()}
+    if files is None:
+        files = {p.relative_to(root).as_posix().casefold(): p for p in root.rglob("*") if p.is_file()}
     for element in tree.xpath("//*[@src or @href]"):
         for attr in ("src", "href"):
             value = element.get(attr)
@@ -132,16 +150,46 @@ def prepared_html(root, path):
     return tree
 
 
+def _builtin_html(root, path, tree, files, styles):
+    """Resolve linked styles once, including older Word-generated CHM styles."""
+    for link in tree.xpath("//link[@href]"):
+        if "stylesheet" not in link.get("rel", "").lower().split():
+            continue
+        target = local_target(root, path, link.get("href"))
+        css = files.get(target[0]) if target else None
+        if not css:
+            link.drop_tree()
+            continue
+        if css not in styles:
+            styles[css] = decode_html(css)
+        link.tag = "style"
+        link.attrib.clear()
+        link.text = styles[css]
+    # Named @page and MS Office @list blocks interrupt Story's CSS parser.
+    # The document writer already supplies physical page dimensions.
+    for element in tree.xpath("//style"):
+        if element.text and "mso-" in element.text.lower():
+            element.text = re.sub(r"(?im)^[ \t]*@(?:page|list)\s+[\w:.-]+\s*\{[^{}]*\}",
+                                  "", element.text)
+    return html_parser.tostring(tree, encoding="unicode", method="html")
+
+
 def browser_chapter(job, root, path, tree, anchors, work, index):
     executable = browser_executable(job)
     if not executable:
         raise RuntimeError("Chromium 渲染需要 Chrome、Edge 或 Chromium；请安装后填写浏览器程序路径。")
-    marker = "OfficeToolsAnchorProbe"+uuid.uuid4().hex
+    # Some Edge fonts map the "ffi" in a textual probe to an ambiguous
+    # ligature in the PDF text layer. A decimal nonce survives extraction.
+    marker = str(uuid.uuid4().int)
     body = tree.find("body")
     if not job.flag("chm-scripts"):
         policy = etree.Element("meta", attrib={"http-equiv": "Content-Security-Policy",
                                                "content": "script-src 'none'; object-src 'none'"})
         tree.find("head").insert(0, policy)
+        # CSP blocks execution but Chromium still considers scripting enabled
+        # for <noscript>. Explicitly expose the chapter's fallback content.
+        for fallback in body.xpath(".//noscript"):
+            fallback.drop_tag()
     probe = etree.SubElement(body, "div", style="break-before:page;page-break-before:always;font:10pt sans-serif")
     etree.SubElement(probe, "p").text = marker
     for anchor in sorted(anchors):
@@ -167,7 +215,7 @@ def browser_chapter(job, root, path, tree, anchors, work, index):
             render_path.unlink(missing_ok=True)
     document = fitz.open(dest)
     names = document.resolve_names()
-    probe_page = next((p.number for p in document if marker in p.get_text().replace("\n", "")), None)
+    probe_page = next((p.number for p in document if marker in "".join(p.get_text().split())), None)
     if probe_page is None:
         document.close()
         raise RuntimeError("浏览器渲染未保留章节边界，请检查该章节脚本或选择内置渲染：" + path.name)
@@ -194,10 +242,52 @@ def browser_chapter(job, root, path, tree, anchors, work, index):
     return document, positions, links
 
 
+def _prepend_contents(job, output, toc):
+    """Lay out titles first, then add final PDF page numbers and clickable rows."""
+    title = job.opt("chm-toc-title") or "目录"
+    rows = ["<h1>" + escape(title) + "</h1>"]
+    for index, (level, text, _) in enumerate(toc):
+        indent = 16 * min(level - 1, 12)
+        rows.append('<p id="row{}" style="margin-left:{}pt">{}</p>'.format(
+            index, indent, escape(text)))
+    story = fitz.Story(html="".join(rows), user_css=(
+        "body{font:12pt sans-serif;color:#243249}h1{font-size:20pt;color:#164976}"
+        "p{line-height:1.4;margin:9pt 0;page-break-inside:avoid}"))
+    positions = []
+    stream = io.BytesIO()
+    writer = fitz.DocumentWriter(stream)
+
+    def rectfn(_index, _filled):
+        job.checkpoint()
+        return fitz.Rect(0, 0, 595, 842), fitz.Rect(36, 36, 500, 806), None
+
+    try:
+        story.write(writer, rectfn, positionfn=positions.append)
+    finally:
+        writer.close()
+    with fitz.open(stream=stream.getvalue(), filetype="pdf") as index_doc:
+        offset = len(index_doc)
+        output.insert_pdf(index_doc, start_at=0, links=False)
+    for pos in positions:
+        if not pos.id or not pos.open_close & 1:
+            continue
+        job.checkpoint()
+        page = output[pos.page_num-1]
+        target = toc[int(pos.id[3:])][2] + offset
+        box = fitz.Rect(pos.rect)
+        box.x1 = 547
+        number = str(target)
+        x = box.x1 - fitz.get_text_length(number, fontsize=11)
+        page.insert_text((x, box.y0+12), number, fontsize=11, color=(.09, .29, .46))
+        page.insert_link({"kind": fitz.LINK_GOTO, "from": box, "page": target-1, "to": fitz.Point(0, 0)})
+    return offset
+
+
 def chapters_to_pdf(job, root, destination):
     root = Path(root).resolve()
-    items = chapters(root)
-    if not items:
+    missing = []
+    items = chapters(root, missing, job.flag("chm-keep-missing"))
+    if not any(path for _, _, path in items):
         raise RuntimeError("CHM 中没有可转换的 HTML 正文。")
     renderer = job.opt("chm-renderer", "builtin")
     if renderer not in ("builtin", "chromium"):
@@ -205,7 +295,8 @@ def chapters_to_pdf(job, root, destination):
     wait = job.number("script-wait", 1)
     if not 0 <= wait <= 30:
         raise ValueError("脚本等待时长须为 0～30 秒。")
-    trees = {path: prepared_html(root, path) for _, _, path in items}
+    files = {p.relative_to(root).as_posix().casefold(): p for p in root.rglob("*") if p.is_file()}
+    trees = {path: prepared_html(root, path, files) for _, _, path in items if path is not None}
     wanted = {}
     for path, tree in trees.items():
         key = path.relative_to(root).as_posix().casefold()
@@ -214,14 +305,18 @@ def chapters_to_pdf(job, root, destination):
             target = local_target(root, path, href)
             if target and target[1]:
                 wanted.setdefault(target[0], set()).add(target[1])
-    targets, pending, unresolved = {}, [], []
+    targets, pending, unresolved, styles = {}, [], [], {}
     with fitz.open() as output, tempfile.TemporaryDirectory(prefix="chm-render-") as work:
         toc, previous_level = [], 0
         for index, (level, title, path) in enumerate(items):
             job.checkpoint(index*100/len(items), "转换章节："+title)
+            if path is None:
+                previous_level = min(level, previous_level+1)
+                output.new_page(width=595, height=842)
+                toc.append([previous_level, title, len(output)])
+                continue
             key = path.relative_to(root).as_posix().casefold()
             tree = trees[path]
-            text = html_parser.tostring(tree, encoding="unicode", method="html")
             if renderer == "chromium":
                 chapter, positions, links = browser_chapter(job, root, path, tree, wanted.get(key, set()), Path(work), index)
                 offset = len(output)
@@ -240,25 +335,8 @@ def chapters_to_pdf(job, root, destination):
             stream = io.BytesIO()
             writer = fitz.DocumentWriter(stream)
             archive = fitz.Archive(str(path.parent))
-            # Linked local stylesheets are read explicitly; scripts never execute.
-            styles = []
-            class Styles(HTMLParser):
-                def handle_starttag(self, tag, attrs):
-                    attrs = dict(attrs)
-                    if tag != "link" or attrs.get("rel", "").lower() != "stylesheet":
-                        return
-                    url = urlsplit(attrs.get("href", ""))
-                    if url.scheme or url.netloc:
-                        return
-                    css = (path.parent/unquote(url.path)).resolve()
-                    try:
-                        css.relative_to(root.resolve())
-                    except ValueError:
-                        return
-                    if css.is_file():
-                        styles.append(decode_html(css))
-            Styles().feed(text)
-            css = "\n".join(styles)+"\nbody{font-size:11pt}img{max-width:100%}pre{white-space:pre-wrap}table{border-collapse:collapse}"
+            text = _builtin_html(root, path, tree, files, styles)
+            css = "body{font-size:11pt}img{max-width:100%}pre{white-space:pre-wrap}table{border-collapse:collapse}"
             story = fitz.Story(html=text, user_css=css, archive=archive)
             positions = []
             def rectfn(rect_num, filled):
@@ -280,13 +358,15 @@ def chapters_to_pdf(job, root, destination):
                             continue
                         if position.id:
                             targets.setdefault((key, position.id), (offset+position.page_num-1, fitz.Rect(position.rect).tl))
-                        if position.href:
+                        if position.href and not fitz.Rect(position.rect).is_empty:
                             pending.append((offset+position.page_num-1, fitz.Rect(position.rect), path, position.href))
                     output.insert_pdf(chapter, links=False)
         if not len(output):
             raise RuntimeError("CHM 没有生成任何 PDF 页面。")
-        output.set_toc(toc)
+        front = _prepend_contents(job, output, toc) if job.flag("chm-toc") else 0
+        output.set_toc([[level, title, start + front] for level, title, start in toc])
         for number, box, source, href in pending:
+            number += front
             if isinstance(href, tuple):
                 target = (href[1], href[2])
             else:
@@ -299,7 +379,7 @@ def chapters_to_pdf(job, root, destination):
                     if urlsplit(href).scheme in ("http", "https", "mailto"):
                         output[number].insert_link({"kind": fitz.LINK_URI, "from": box, "uri": href})
                     continue
-            output[number].insert_link({"kind": fitz.LINK_GOTO, "from": box, "page": target[0], "to": target[1]})
+            output[number].insert_link({"kind": fitz.LINK_GOTO, "from": box, "page": target[0]+front, "to": target[1]})
         output.save(destination, garbage=4, deflate=True)
-    return {"renderer": renderer, "unresolved": unresolved,
+    return {"renderer": renderer, "unresolved": unresolved, "missing": missing, "toc_pages": front,
             "script_chapters": sum(bool(tree.xpath("//script")) for tree in trees.values())}

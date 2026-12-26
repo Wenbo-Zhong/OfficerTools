@@ -9,6 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_rules import player_geometry
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -196,9 +198,7 @@ class NativeTimingTests(unittest.TestCase):
         (cls.root / "native.cpp").write_text(
             HARNESS.replace("__TIMING__", timing).replace("__FUNCTIONS__", functions)
             .replace("__TIMER__", timer).replace("__UNEVEN_UPDATE__", uneven_update))
-        compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                   str(cls.root / "native.cpp"), "-o", str(cls.root / "native")],
-                                  capture_output=True, text=True)
+        compiled = compile_harness(cls.root / "native.cpp")
         if compiled.returncode:
             cls.temporary.cleanup()
             raise AssertionError(compiled.stdout+compiled.stderr)

@@ -3,10 +3,61 @@ import tempfile
 import unicodedata
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
+from .cjk_anchored import _unique_gap_partition
 from .confirmation import _alternate_partition, _confirmation_detector, _confirmed_partition
-from .ink import _bounded_region, cjk
+from .crops import _crop_recognition
+from .ink import _bounded_region, _components, _ink, cjk
+
+
+def _split_initial(image, report, characters, run, bounds, boundaries, detector, companion, workspace):
+    """Retry a line-initial word only if the omitted box cuts through its first glyph."""
+    number = run[0]["word_index"]
+    word = report["matches"][number]
+    expected = "".join(c["detected"] for c in run)
+    if (not companion or len(run) < 2 or not all(cjk(c) for c in expected)
+            or any(c["word_index"] != number for c in run)
+            or expected != word.get("detected") or expected != word.get("text")
+            or report["transcript"][:run[0]["text_start"]].rsplit("\n", 1)[-1].strip()
+            or run[0]["box"][2] <= run[1]["box"][0]):
+        return None
+    boxes = sorted(boundaries)
+    if len(boxes) < 2 or boxes[1] != tuple(word["box"]):
+        return None
+    left, top, right, bottom = bounds
+    prefix = boxes[0]
+    if len(boxes) > 2:
+        right = min(right, boxes[2][0])
+    if not (0 <= left == prefix[0] < prefix[2] < boxes[1][0] < boxes[1][2] <= right <= image.width
+            and 0 <= top <= prefix[1] < prefix[3] <= bottom <= image.height
+            and top <= boxes[1][1] < boxes[1][3] <= bottom):
+        return None
+    if any(c["word_index"] != number and left < c["box"][2] and c["box"][0] < right
+           and top < c["box"][3] and c["box"][1] < bottom for c in characters):
+        return None
+    gray, mask = _ink(image.crop((left, top, right, bottom)))
+    runs = _components(mask)
+    cut = prefix[2]-left
+    y0, y1 = prefix[1]-top, prefix[3]-top
+    if (len(runs) != len(expected) or not runs[0][0] < cut < runs[0][2] <= boxes[1][0]-left
+            or runs[1][0]+left != boxes[1][0] or runs[-1][2]+left != boxes[1][2]
+            or not ImageChops.darker(mask.crop((cut-1, y0, cut, y1)),
+                                     mask.crop((cut, y0, cut+1, y1))).getbbox()):
+        return None
+    languages = "+".join(name for name in detector[1][detector[1].index("-l")+1].split("+")
+                         if name.startswith(("chi_", "jpn", "kor")))
+    proof = _unique_gap_partition(gray, runs, expected, detector, companion, workspace, languages, exact=True)
+    if not proof:
+        return None
+    # A real extra word must not be absorbed. Confirm the original Unicode
+    # sequence independently as a whole, in addition to each measured glyph.
+    for tool in (detector, companion[0]):
+        result = _crop_recognition(gray, mask.getbbox(), tool, workspace, 7, languages)
+        if result["detected"] != expected or not 80 <= result["confidence"] <= 100:
+            return None
+    return [dict(item, detected=char, split_prefix=list(prefix),
+                 method="dual-model-line-initial-ink") for item, char in zip(proof, expected)]
 
 
 def refine_cjk(image_path, report, characters, line_boxes, detector, word_boundaries=None):
@@ -107,6 +158,12 @@ def refine_cjk(image_path, report, characters, line_boxes, detector, word_bounda
                 elif confirmed is None:
                     confirmed = _alternate_partition(image.crop(region), "".join(c["detected"] for c in run),
                                                      companion, workspace)
+            if boundaries and not any(confirmed or ()):
+                bounds = line_boxes[line]
+                recovered = _split_initial(image, report, characters, run, bounds, boundaries,
+                                           detector, companion, workspace)
+                if recovered:
+                    region, confirmed = bounds, recovered
             for offset, item in enumerate(run):
                 if confirmed is None or confirmed[offset] is None:
                     item["geometry_rejection"] = "无法用独立字符识别确认该中文片段的完整笔画位置"

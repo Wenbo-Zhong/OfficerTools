@@ -12,6 +12,22 @@ def _float(value):
         raise ValueError("PDF mesh number exceeds single precision") from error
 
 
+def _point_transform(matrix):
+    """Transform float32 samples in the pinned renderer's operation order.
+
+    Point * matrix depends on the host build's multiply-add contraction.
+    Round the y product first, accumulate the x product before rounding
+    the dot product, then apply the translation separately.
+    """
+    a, b, c, d, e, f = map(_float, matrix)
+
+    def transform(x, y):
+        return fitz.Point(_float(_float(x*a+_float(y*c))+e),
+                          _float(_float(x*b+_float(y*d))+f))
+
+    return transform
+
+
 def _integer(value):
     number = float(value)
     if not math.isfinite(number) or number != int(number):
@@ -108,6 +124,7 @@ def _triangles(shading, matrix):
     if len(decode) != 4+2*channels or not all(map(math.isfinite, decode)):
         raise ValueError("Invalid PDF mesh Decode")
     data, position = shading.get_data(), 0
+    transform = _point_transform(matrix)
     if len(data) > 16*1024*1024:
         raise ValueError("PDF mesh stream exceeds editable limit")
     record_bits = flags+coordinates*2+components*channels
@@ -128,8 +145,7 @@ def _triangles(shading, matrix):
         return _float(low+_float(_float(read(bits))*_float(high-low))*scale)
 
     def point():
-        value = fitz.Point(sample(coordinates, *decode[:2]),
-                           sample(coordinates, *decode[2:4]))*matrix
+        value = transform(sample(coordinates, *decode[:2]), sample(coordinates, *decode[2:4]))
         if not all(map(math.isfinite, value)) or max(map(abs, value)) > 1e7:
             raise ValueError("PDF mesh coordinate out of range")
         return value

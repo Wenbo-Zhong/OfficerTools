@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import fitz
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from lxml import html as html_parser
 
 from officertools.engine import ocr
@@ -201,11 +201,23 @@ class AlignmentTests(unittest.TestCase):
 
     @unittest.skipUnless(find_tool(["tesseract"]), "Tesseract unavailable")
     def test_rejected_amount_line_recovers_confirmed_cjk_and_punctuation(self):
+        font = _cjk_font(48)
+        simhei = Path(r"C:\Windows\Fonts\simhei.ttf")
+        if os.name == "nt" and simhei.is_file():
+            # The bundled detector reads YaHei 48 on the first pass. Check
+            # that path too, then use a real row that its noise filter drops.
+            if font.getname()[0] == "Microsoft YaHei":
+                with self.subTest(font="YaHei", recovery=False):
+                    self._check_amount_line(font, expect_retry=False)
+            font = ImageFont.truetype(str(simhei), 38)
+        self._check_amount_line(font, expect_retry=True)
+
+    def _check_amount_line(self, font, expect_retry):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             stage = Path(os.environ.get("OFFICERTOOLS_OCR_STAGE",
                                         str(Path(__file__).resolve().parents[1]/".toolchain/test-ocr")))
-            text, font = "金额：一百零一元。", _cjk_font(48)
+            text = "金额：一百零一元。"
             image = Image.new("L", (1000, 120), 255)
             ImageDraw.Draw(image).text((30, 25), text, font=font, fill=0)
             path = root/"amount.png"
@@ -216,7 +228,11 @@ class AlignmentTests(unittest.TestCase):
                 recognizer.return_value.__enter__.return_value.transcribe.return_value = text
                 result = ocr.recognize(Job("ocr-image", options, root), [(path, "amount")], root, selected="qwen")
             report = json.loads(next(p for p in result.files if p.suffix == ".json").read_text())
-            self.assertEqual(report["layout_recovery"]["textord_noise_rejrows"], 0)
+            if expect_retry:
+                self.assertEqual(report["layout_recovery"]["reason"], "standard-layout-empty")
+                self.assertEqual(report["layout_recovery"]["textord_noise_rejrows"], 0)
+            else:
+                self.assertNotIn("layout_recovery", report)
             self.assertEqual(report["character_coverage"], 1)
             self.assertFalse(report["rejected_characters"])
             for index, char in enumerate(report["characters"]):

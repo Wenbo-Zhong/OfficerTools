@@ -59,8 +59,8 @@ class Comparison:
 
     def score(self, first, second):
         if self.mode == "original-pixels":
-            from .photo_original import similarity
-            return similarity(first, second)
+            from .photo_original import comparison_score
+            return comparison_score(first, second)
         return structure_similarity(first, second)
 
     def matches(self, first, second, checkpoint=lambda: None):
@@ -74,8 +74,8 @@ class Comparison:
     def description(self):
         if self.mode == "original-pixels":
             return ("原版亮度差评分 · 阈值 {}% · 按文件名排序，以首张未入组图片作代表；"
-                    "限同尺寸、边长不超过 200 的单帧 RGB/灰度，未核实输入单列说明。"
-                    "分数按未舍入值判定，不代表可安全删除。").format(self.threshold)
+                    "单帧 RGB/灰度图长边超过 200 时采样为 200×200，仅比较采样后尺寸相同的图片。"
+                    "评分按 0.1% 舍入，100% 也可能有差异，清理前请核对原图。").format(self.threshold)
         return "安全筛选 · 同组任意两张均需通过画面、颜色、比例及各帧检查。"
 
 

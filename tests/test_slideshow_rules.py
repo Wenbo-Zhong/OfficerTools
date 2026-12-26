@@ -9,6 +9,8 @@ from pathlib import Path
 
 from PIL import Image
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.common import Job, run_cmd
 from officertools.engine.slideshow_layout import settings as layout_settings
@@ -79,9 +81,7 @@ out.push_back(char(transitionFadeChannel(a*17%256,b*31%256,weight)));}
 std::cout.write(out.data(),out.size());}}
 """.replace("__PERCENTAGES__", ",".join(map(str, percentages)))
             (root / "fade.cpp").write_text(source)
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "fade.cpp"), "-o", str(root / "fade")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "fade.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             for command in (["node", str(root / "fade.js")], [str(root / "fade")]):
                 output = subprocess.check_output(command)
@@ -234,9 +234,7 @@ for(const auto& area:copies)std::cout<<' '<<area.left<<' '<<area.top<<' '<<area.
 std::cout<<'\\n';}}
 """
             (root / "probe.cpp").write_text(source)
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "probe.cpp"), "-o", str(root / "probe")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "probe.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             result = subprocess.run([str(root / "probe")], input="\n".join(
                 " ".join(map(str, query)) for query in queries), text=True, capture_output=True, check=True)

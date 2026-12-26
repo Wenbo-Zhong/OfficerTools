@@ -104,6 +104,9 @@ def _confirm_components(gray, runs, expected, detector, workspace, languages, co
     for index, valid in enumerate(independent):
         if valid:
             continue
+        # Several suffixes can confirm the same isolated terminal mark.
+        # Compare the anchored readings instead of keeping the first hit.
+        best_suffix = partial and index == len(expected)-1 and expected[index] in ".,"
         for count in range(2, context_length+1):
             for first in range(max(0, index-count+1), min(index+1, len(runs)-count+1)):
                 last = first+count
@@ -120,7 +123,9 @@ def _confirm_components(gray, runs, expected, detector, workspace, languages, co
                             cache[key] = _crop_recognition(
                                 gray, box, detector, workspace, mode, languages, **arguments)
                         result = cache[key]
-                        if result["confidence"] >= 80 and comparable(result["detected"]) == comparable(expected[first:last]):
+                        if (80 <= result["confidence"] <= 100
+                                and comparable(result["detected"]) == comparable(expected[first:last])
+                                and (not confirmed[index] or result["confidence"] > verification[index]["confidence"])):
                             verification[index] = dict(result, context=expected[first:last],
                                                        anchor="".join(expected[n] for n in anchors), mode=mode)
                             if padding is not None:
@@ -131,7 +136,7 @@ def _confirm_components(gray, runs, expected, detector, workspace, languages, co
                         break
                 if confirmed[index]:
                     break
-            if confirmed[index]:
+            if confirmed[index] and not best_suffix:
                 break
     if not partial and not all(confirmed):
         return None

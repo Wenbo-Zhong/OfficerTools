@@ -1,4 +1,5 @@
 import io
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -23,8 +24,8 @@ class CliOutputTests(unittest.TestCase):
             stderr.write("中文错误")
             stdout.flush()
             stderr.flush()
-        self.assertEqual(output.getvalue().decode("utf-8"),
-                         "已导出 1 页。\n中文目录/扫描.pdf\n")
+        expected = os.linesep.join(("已导出 1 页。", str(Path("中文目录") / "扫描.pdf"), ""))
+        self.assertEqual(output.getvalue(), expected.encode("utf-8"))
         self.assertEqual(errors.getvalue().decode("utf-8"), "中文错误")
 
     def test_windows_cli_accepts_in_memory_output(self):

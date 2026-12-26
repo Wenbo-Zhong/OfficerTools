@@ -18,7 +18,11 @@ def _options(detector, mode, languages):
     return executable, options
 
 
-def _result(words):
+def _result(words, blank):
+    # Tesseract may report an underscore on a completely white PSM 10
+    # crop. Keep that page in the batch, but never use it as ink evidence.
+    if blank:
+        return {"detected": "", "confidence": -1}
     return {"detected": "".join(row["text"].strip() for row in words),
             "confidence": min((float(row["conf"]) for row in words), default=-1)}
 
@@ -30,16 +34,18 @@ def _words(text):
 
 def _save(gray, box, path, padding):
     pad = max(8, round(gray.height*.3)) if padding is None else padding
-    ImageOps.expand(gray.crop(box), pad, 255).save(path)
+    crop = gray.crop(box)
+    ImageOps.expand(crop, pad, 255).save(path)
+    return crop.getextrema() == (255, 255)
 
 
 def _crop_recognition(gray, box, detector, workspace, mode, languages=None, padding=None):
     executable, options = _options(detector, mode, languages)
     path, base = workspace/"glyph.png", workspace/"glyph"
-    _save(gray, box, path, padding)
+    blank = _save(gray, box, path, padding)
     checkpoint()
     run_cmd([executable, str(path), str(base)]+options+["--dpi", "300", "tsv"])
-    return _result(_words(base.with_suffix(".tsv").read_text("utf-8")))
+    return _result(_words(base.with_suffix(".tsv").read_text("utf-8")), blank)
 
 
 def _crop_recognitions(gray, boxes, detector, workspace, mode, languages=None, padding=None):
@@ -60,10 +66,11 @@ def _crop_recognitions(gray, boxes, detector, workspace, mode, languages=None, p
             root = Path(temporary).resolve()
             group = boxes[first:first+32]
             names = []
+            blanks = []
             for index, box in enumerate(group):
                 checkpoint()
                 name = "glyph-{:02d}.png".format(index)
-                _save(gray, box, root/name, padding)
+                blanks.append(_save(gray, box, root/name, padding))
                 names.append(name)
             (root/"pages.txt").write_text("".join(name+"\n" for name in names), "utf-8")
             run_cmd([executable, "pages.txt", "batch"]+options+["--dpi", "300", "tsv"],
@@ -80,5 +87,5 @@ def _crop_recognitions(gray, boxes, detector, workspace, mode, languages=None, p
                     if not 1 <= page <= len(group):
                         raise RuntimeError("OCR 字形批量识别返回了无效页码。")
                     words[page-1].append(row)
-            results.extend(_result(page) for page in words)
+            results.extend(_result(page, blank) for page, blank in zip(words, blanks))
     return results

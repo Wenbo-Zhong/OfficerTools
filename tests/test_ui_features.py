@@ -1,3 +1,4 @@
+import _tkinter
 import tempfile
 import time
 import sys
@@ -483,8 +484,10 @@ class FeatureUiTests(unittest.TestCase):
         editor.play_preview()
         deadline = time.monotonic() + 2
         while editor.progress.get() == 0 and time.monotonic() < deadline:
-            self.root.update()
-            time.sleep(.005)
+            # update() drains the entire queue. A slow repaint can let the
+            # second timer fire before we get a chance to pause the first.
+            if not self.root.tk.dooneevent(_tkinter.DONT_WAIT):
+                time.sleep(.005)
         self.assertEqual(editor.progress.get(), 25)
         editor.stop_preview()
         paused_pixel = editor.rendered.getpixel((80, 45))

@@ -33,8 +33,8 @@ source changes.
 | fonttools | 4.61.1 | MIT | https://github.com/fonttools/fonttools |
 | PyCryptodome (Cryptodome namespace) | 3.24.2 | BSD / public domain; see per-file terms | https://www.pycryptodome.org/ |
 | Tesseract | 5.5.0 (Windows), 5.5.3 (macOS) | Apache-2.0 | https://github.com/tesseract-ocr/tesseract |
-| tessdata_fast (eng, chi_sim, osd) | 4.1.0 | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_fast |
-| tessdata_best (eng, chi_sim; rejected character crop confirmation only) | e12c65a915945e4c28e237a9b52bc4a8f39a0cec | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_best |
+| tessdata_fast (eng, chi_sim, chi_tra, osd) | 4.1.0 | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_fast |
+| tessdata_best (eng, chi_sim, chi_tra, character and word crop confirmation) | e12c65a915945e4c28e237a9b52bc4a8f39a0cec | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_best |
 | llama.cpp | b11669, v0.7.0 source commit 620d2225c | MIT and bundled dependency notices | https://github.com/ggml-org/llama.cpp |
 | Qwen3.5-2B, Q4_K_M GGUF + F16 visual projector | Unsloth conversion revision f6d5376be1edb4d416d56da11e5397a961aca8ae | Apache-2.0 | https://huggingface.co/unsloth/Qwen3.5-2B-GGUF |
 
@@ -56,9 +56,11 @@ writer. This software is based in part on the work of the Independent JPEG
 Group. The complete unaltered IJG 6b README, copyright and terms are supplied
 in `licenses/jpeg-6b/README` and the accompanying application source archive.
 OCR engine/library sources, original build recipes and notices are in
-`sources/ocr/` and `licenses/ocr/`. The unmodified English, Simplified Chinese and orientation
-trained model files are included directly in `vendor/tesseract/tessdata/`;
-their hashes and versioned upstream links are in `sources/ocr/MODELS.json`.
+`sources/ocr/` and `licenses/ocr/`. The unmodified English, Simplified Chinese,
+Traditional Chinese and orientation models are in `vendor/tesseract/tessdata/`.
+Their hashes and versioned upstream links are in `sources/ocr/MODELS.json`.
+The three language models for crop confirmation, their manifest and license
+are in `vendor/tesseract/confirmation/`.
 The release does not contain the other languages from the training-data archive.
 llama.cpp source and build files are in `sources/llama.cpp/`. Its MIT license,
 vendored dependency notices and the binary distribution's LLVM OpenMP notice

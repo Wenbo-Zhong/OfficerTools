@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from tests.slideshow_cpp import compile_harness
+
 from officertools.engine.common import Job
 from officertools.engine.slideshow_effects import preview_frame
 from officertools.engine.slideshow_layout import settings as layout_settings
@@ -67,9 +69,7 @@ class SlideshowRandomTests(unittest.TestCase):
 int main(){uint32_t seed;uint64_t count;while(std::cin>>seed>>count)
 std::cout<<transitionRandomAdvance(seed,count)<<'\\n';}
 """)
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "jump.cpp"), "-o", str(root / "jump")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "jump.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout+compiled.stderr)
             native = subprocess.run([str(root / "jump")], input="\n".join(
                 " ".join(map(str, row)) for row in queries), capture_output=True, text=True, check=True)
@@ -95,9 +95,7 @@ const state={seed};const value=transitionRandomNext(state,range);return [value,s
 int main(){uint32_t seed;unsigned range;while(std::cin>>seed>>range){
 auto value=transitionRandomNext(seed,range);std::cout<<value<<' '<<seed<<'\\n';}}
 """)
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "states.cpp"), "-o", str(root / "states")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "states.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             result = subprocess.run([str(root / "states")], input="\n".join(
                 " ".join(map(str, q)) for q in queries), text=True, capture_output=True, check=True)
@@ -198,9 +196,7 @@ rgb.push_back(char(o0[y*stride+x*4+(red==2?2-c:c)]));
 std::cout.write(rgb.data(),rgb.size());}}
 """
             (root / "random.cpp").write_text(source)
-            compiled = subprocess.run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
-                                       str(root / "random.cpp"), "-o", str(root / "random")],
-                                      capture_output=True, text=True)
+            compiled = compile_harness(root / "random.cpp")
             self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
             results = [subprocess.check_output(["node", str(root / "random.js")]),
                        subprocess.run([str(root / "random")], input="\n".join(

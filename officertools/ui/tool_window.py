@@ -184,6 +184,9 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                 else:
                     tk.Entry(frm, textvariable=var, show="•" if "password" in field.key else "", font=app.font, bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK).pack(fill="x", ipady=app.px(3))
                 self.vars[field.key] = var
+                if self.tool.id == "pdf-remove-watermark" and field.key == "sample-password":
+                    pill(frm, "查看并勾选 PDF 中的图片", self.choose_watermark_samples, app,
+                         primary=True).pack(anchor="w", pady=6)
                 if field.key == "display" and sys.platform == "darwin":
                     pill(frm, "检测显示器", self.detect_displays, app).pack(anchor="w", pady=4)
                 if field.key == "bbox":

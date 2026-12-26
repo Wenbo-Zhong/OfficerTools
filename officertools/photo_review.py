@@ -209,8 +209,8 @@ class PhotoReview:
         score = self.policy.score(a, b)
         if self.policy.mode == "original-pixels":
             self.comparison.configure(text=(
-                "原版亮度差评分 {:.4f}% · 当前两张{}达到 {}% · 同组仅保证与代表图匹配 · 清理前请核对画面"
-            ).format(score, "已" if self.policy.matches(a, b) else "未", self.policy.threshold))
+                "原版亮度差评分 {:.1f}% · 当前两张{}达到 {}% · 同组仅保证与代表图匹配 · 清理前请核对画面"
+            ).format(score, "已" if score >= self.policy.threshold else "未", self.policy.threshold))
         else:
             self.comparison.configure(text="结构相似度 {:.1f}% · 颜色、比例及各帧已校验 · 清理前请核对画面".format(score))
 
