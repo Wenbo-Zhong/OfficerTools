@@ -15,6 +15,9 @@ class ScrollArea(object):
         self._animation = None
         self._target = None
         self._last_frame = 0.0
+        self._inner_size = None
+        self.dragging = False
+        self.on_drag_end = None
         self.canvas = tk.Canvas(parent, bg=bg, highlightthickness=0, bd=0)
         self.bar = ttk.Scrollbar(
             parent, orient="vertical", command=self._scrollbar,
@@ -25,13 +28,22 @@ class ScrollArea(object):
         self.win = self.canvas.create_window((0, 0), window=self.inner, anchor="nw")
         self.inner.bind("<Configure>", self._on_inner)
         self.canvas.bind("<Configure>", self._on_canvas)
-        self.canvas.bind("<Destroy>", lambda e: self._stop())
+        self.canvas.bind("<Destroy>", self._destroy)
+        for button in (1, 2):
+            self.bar.bind(f"<ButtonPress-{button}>", self._press)
+            self.bar.bind(f"<ButtonRelease-{button}>", self._release)
         self.bar.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
         self.canvas._scroll_area = self
         self.inner._scroll_area = self
 
-    def _on_inner(self, _event):
+    def _on_inner(self, event):
+        # Moving a canvas window also sends Configure events. Only a resize
+        # changes the scroll region, and setting it again repaints the canvas.
+        size = event.width, event.height
+        if size == self._inner_size:
+            return
+        self._inner_size = size
         self._update_region()
 
     def _update_region(self):
@@ -46,10 +58,25 @@ class ScrollArea(object):
         self.canvas.itemconfigure(self.win, width=event.width)
         self._update_region()
 
+    def _press(self, event):
+        self._stop()
+        part = self.bar.identify(event.x, event.y)
+        self.dragging = part.endswith(("thumb", "grip")) or (event.num == 2 and part.endswith("trough"))
+
+    def _release(self, _event):
+        if self.dragging and self.on_drag_end is not None:
+            self.on_drag_end()
+        self._stop()
+
+    def _destroy(self, _event):
+        self.on_drag_end = None
+        self._stop()
+
     def _stop(self):
         if self._animation is not None:
             self.canvas.after_cancel(self._animation)
             self._animation = None
+        self.dragging = False
         self._target = None
 
     def reset(self):
@@ -57,15 +84,15 @@ class ScrollArea(object):
         self.canvas.yview_moveto(0)
 
     def _scrollbar(self, *args):
-        self._stop()
+        if not self.dragging or args[0] != "moveto":
+            self._stop()
         self.canvas.yview(*args)
 
     def _frame(self):
         self._animation = None
-        bounds = self.canvas.bbox("all")
-        if not bounds or self._target is None:
+        if self._target is None:
             return
-        height = max(bounds[3], self.canvas.winfo_height())
+        height = max(self.inner.winfo_height(), self.canvas.winfo_height())
         self._target = max(0, min(self._target, height - self.canvas.winfo_height()))
         position = self.canvas.yview()[0] * height
         now = time.perf_counter()
@@ -74,27 +101,32 @@ class ScrollArea(object):
         remaining = self._target - position
         if abs(remaining) <= 1:
             self.canvas.yview_moveto(self._target / height)
-            self._target = None
+            self._stop()
             return
         step = remaining * (1 - math.exp(-elapsed / 0.055))
         # Canvas positions are integral pixels; avoid rounding away the last steps.
         if abs(step) < 1:
             step = math.copysign(1, remaining)
         self.canvas.yview_moveto((position + step) / height)
-        self._animation = self.canvas.after(16, self._frame)
+        # A 16 ms timeout can take two timer ticks on Windows. Movement is
+        # still based on elapsed time, independent of the callback frequency.
+        self._animation = self.canvas.after(12, self._frame)
 
     def wheel(self, event):
         distance = platform_profile().wheel_distance(event)
-        if not distance:
+        if not distance or self.dragging:
             return
         height = max(self.inner.winfo_height(), self.canvas.winfo_height())
         scale = float(self.canvas.tk.call("tk", "scaling")) * 72 / 96
         position = self.canvas.yview()[0] * height
         origin = self._target if self._target is not None else position
         self._target = max(0, min(origin + distance * scale, height - self.canvas.winfo_height()))
+        if self._target == position:
+            self._stop()
+            return
         if self._animation is None:
             self._last_frame = time.perf_counter()
-            self._animation = self.canvas.after(16, self._frame)
+            self._animation = self.canvas.after(12, self._frame)
 
     def touchpad(self, _event, delta_x, delta_y):
         self._stop()

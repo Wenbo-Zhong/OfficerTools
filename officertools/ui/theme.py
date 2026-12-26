@@ -34,6 +34,8 @@ class ThemeSupport:
         name = "dark" if name == "dark" else "light"
         if name == self.theme:
             return
+        if hasattr(self, "motion"):
+            self.motion.restore()
         previous = self.colors
         old_categories = category_colors(self.theme == "dark")
         self.theme = name

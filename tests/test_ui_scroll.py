@@ -74,6 +74,21 @@ class ScrollTests(unittest.TestCase):
         area.wheel(SimpleNamespace(delta=-120, num=None))
         self.root.update_idletasks()
 
+    def test_moving_without_resizing_preserves_region_and_does_not_relayout(self):
+        area = self.app.area
+        bounds = area.canvas.cget("scrollregion")
+        with patch.object(area, "_update_region", wraps=area._update_region) as update:
+            for position in (0.01, 0.02, 0.9, 1):
+                area._scrollbar("moveto", position)
+                self.root.update()
+                self.assertEqual(area.canvas.cget("scrollregion"), bounds)
+            update.assert_not_called()
+        area.wheel(SimpleNamespace(delta=-120, num=None))
+        self.assertIsNone(area._animation)
+        self.root.geometry(self.app._geo(1180, 760))
+        self.root.update()
+        self.assertNotEqual(area.canvas.cget("scrollregion"), bounds)
+
 
 if __name__ == "__main__":
     unittest.main()

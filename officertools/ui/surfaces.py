@@ -2,6 +2,14 @@
 import tkinter as tk
 
 
+def rounded_box(x, y, width, height, radius):
+    right, bottom = x + width - 1, y + height - 1
+    r = min(radius, (width-1) / 2, (height-1) / 2)
+    return (x+r, y+1, right-r, y+1, right, y+1, right, y+r,
+            right, bottom-r, right, bottom, right-r, bottom, x+r, bottom,
+            x+1, bottom, x+1, bottom-r, x+1, y+r, x+1, y+1)
+
+
 class RoundedSurface(tk.Canvas):
     def __init__(self, parent, *, background, fill, border, radius=12, inset=12, **options):
         super().__init__(parent, bg=background, bd=0, highlightthickness=0, **options)
@@ -22,15 +30,13 @@ class RoundedSurface(tk.Canvas):
             self.configure(height=height)
 
     def _layout(self, event):
-        width, height = event.width - 1, event.height - 1
-        r = min(self.radius, width / 2, height / 2)
-        self.coords(self.shape, r, 1, width-r, 1, width, 1, width, r,
-                    width, height-r, width, height, width-r, height, r, height,
-                    1, height, 1, height-r, 1, r, 1, 1)
+        self.coords(self.shape, *rounded_box(0, 0, event.width, event.height, self.radius))
         self.itemconfigure(self.window, width=max(1, event.width - 2*self.inset),
                            height=max(1, event.height - 2*self.inset))
 
     def set_border(self, color):
+        if self.border == color:
+            return
         self.border = color
         self.itemconfigure(self.shape, outline=color)
 

@@ -16,6 +16,7 @@ from .tool_window import ToolWindow
 from .widgets import ScrollArea, install_wheel, pill
 from .surfaces import RoundedSurface
 from .catalog_grid import CatalogPage
+from .catalog_motion import CatalogMotion
 
 
 class App(ThemeSupport):
@@ -183,6 +184,7 @@ class App(ThemeSupport):
         self._catalog_page = self.cards = CatalogPage(self)
         self._search_page = CatalogPage(self)
         self.cards.pack(fill="x")
+        self.motion = CatalogMotion(self)
         self.canvas.configure(yscrollcommand=self._on_view)
         self.canvas.bind("<Configure>", self._on_canvas_configure, add="+")
 
@@ -201,6 +203,7 @@ class App(ThemeSupport):
         pill(bar, "查看源码", lambda: open_folder(root / "sources" if (root / "sources").is_dir() else root), self).pack(side="left", padx=self.px(10))
 
     def _on_canvas_configure(self, event):
+        self.motion.clear()
         self._cols = 3 if event.width >= self.px(760) else (2 if event.width >= self.px(520) else 1)
         self._queue_refresh()
 
@@ -216,7 +219,8 @@ class App(ThemeSupport):
 
     def _on_view(self, first, last):
         self.area.bar.set(first, last)
-        self.cards.show_rows()
+        if not self.motion.draw():
+            self.cards.show_rows()
 
     def _paint_nav(self):
         for name, btn in self.nav_buttons.items():
@@ -252,6 +256,7 @@ class App(ThemeSupport):
             self.root.after_cancel(self._refresh_job)
             self._refresh_job = None
         result_key = (self.selected_bucket(), self.query.get().strip().lower())
+        self.motion.clear()
         if result_key != getattr(self, "_result_key", None):
             self._result_key = result_key
             self.area.reset()

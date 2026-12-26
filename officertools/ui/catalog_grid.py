@@ -7,11 +7,11 @@ from . import theme
 from .surfaces import RoundedSurface
 
 
-class _CardSlot(tk.Frame):
+class _CardSlot(tk.Canvas):
     """A result with a measured location and an optional reusable card body."""
 
     def __init__(self, parent):
-        super().__init__(parent, bg=theme.PAGE)
+        super().__init__(parent, bg=theme.PAGE, highlightthickness=0, bd=0, cursor="hand2")
         self.surface = self.drawn = self.favorite = self.wrap = None
 
     @property
@@ -127,7 +127,7 @@ class CatalogPage(tk.Frame):
         arrow = tk.Label(footer, text="打开  →", font=self.app.font_small, bg=theme.CARD, fg=theme.ACCENT)
         arrow.pack(side="right")
         shell.surface, shell.name, shell.summary = surface, name, summary
-        shell.icon, shell.category, shell.mark = icon, category, mark
+        shell.icon, shell.category, shell.mark, shell.arrow = icon, category, mark, arrow
         shell.drawn, shell.favorite = tool, star == "★"
 
         def open_tool(_event=None):
@@ -150,9 +150,9 @@ class CatalogPage(tk.Frame):
         for slot in self._visible:
             self._paint_star(slot)
 
-    def show_rows(self, reflow=False):
+    def show_rows(self, reflow=False, incremental=False):
         if not self._slots:
-            return
+            return True
         # Stagger the cards in the two overscan rows so normal wheel scrolling
         # only needs to populate one new card per step, not an entire row.
         cols = self._cols
@@ -167,7 +167,7 @@ class CatalogPage(tk.Frame):
         start = max(0, min(start, len(self._slots)-count))
         visible = self._slots[start:start+count]
         if not reflow and len(visible) == len(self._visible) and self._visible.issuperset(visible):
-            return
+            return True
         # A Tk window cannot change parent. Exchange the positions of whole
         # card frames so scrolling keeps reusing the same native controls.
         free = [s for s in self._slots if s.surface is not None and s not in visible]
@@ -178,15 +178,20 @@ class CatalogPage(tk.Frame):
         for i, slot in enumerate(visible):
             if not reflow and slot in self._visible:
                 continue
+            self.app.motion.discard(slot)
             if slot.surface is None and free:
                 other = free.pop()
                 self._slots[slot.index], self._slots[other.index] = other, slot
                 slot.cell, other.cell = other.cell, slot.cell
                 visible[i] = slot = other
             self._show_card(slot)
+            if incremental:
+                self._visible.add(slot)
+                return False
         for slot in self._visible.difference(visible):
             slot.place_forget()
         self._visible = set(visible)
+        return True
 
     def _show_card(self, slot):
         if slot.surface is None:
@@ -197,7 +202,8 @@ class CatalogPage(tk.Frame):
             slot.icon.configure(image=tool_icon(self.app, tool))
             slot.name.configure(text=tool.name)
             slot.summary.configure(text=tool.summary)
-            slot.category.configure(text=tool.category)
+            if slot.drawn.category != tool.category:
+                slot.category.configure(text=tool.category)
             slot.drawn = tool
         self._paint_star(slot)
         if slot.wrap != self._wrap:
@@ -212,6 +218,7 @@ class CatalogPage(tk.Frame):
             slot.favorite = favorite
 
     def _focus_neighbor(self, slot, delta):
+        self.app.motion.restore()
         target = slot.index + delta
         if not 0 <= target < len(self._slots):
             return None
