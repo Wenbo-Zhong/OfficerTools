@@ -162,11 +162,15 @@ def editable_group_regions(page, *, blends=False, isolated_knockout=False, sampl
                 if frames[-1]["knockout"]:
                     return None
                 if knockout:
+                    # A group blend applies to the completed group, not to
+                    # its siblings. Use its real backdrop for the final color.
+                    if mode != "Normal" and not sample_knockout_colors:
+                        return None
                     if path.get("isolated", True):
-                        if not isolated_knockout or mode != "Normal":
+                        if not isolated_knockout:
                             return None
                         knockout = "isolated"
-                    elif backdrop_knockout and mode == "Normal":
+                    elif backdrop_knockout:
                         # A compositor-generated combined fill/stroke wrapper
                         # also enters here; it is dealt with as one paint below.
                         knockout = "backdrop"

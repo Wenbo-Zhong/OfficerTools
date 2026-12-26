@@ -16,6 +16,7 @@ def _overlaps(left, right):
 
 
 _QUOTES = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
+_SPACED_HEADING = re.compile(r"(?m)^[ \t]*([A-Za-z](?:[ \t]+[A-Za-z]){5,23})[ \t]*$")
 
 
 def comparable_quotes(text):
@@ -189,6 +190,63 @@ def recover_detached_blocks(report, tsv):
                                              "added_lines": len({tuple(match["line"]) for match in added})}
 
 
+def _spaced_headings(report, lines, measured, occupied):
+    """Match an isolated letter-spaced heading with independently measured glyphs."""
+    from .ocr_alignment import normalized
+
+    text = report["transcript"]
+    query, _ = normalized(text)
+    headings = {}
+    for match in _SPACED_HEADING.finditer(text):
+        heading = match[1]
+        token = "".join(heading.split()).lower()
+        if query.count(token) == 1:
+            headings[token] = match
+    candidates = []
+    for number, rows in enumerate(lines, 1):
+        if len(rows) != 1 or not re.fullmatch(r"[A-Za-z]{6,24}", rows[0]["text"]):
+            continue
+        row = rows[0]
+        heading = headings.get(row["text"].lower())
+        if heading is None or "".join(heading[1].split()) != row["text"]:
+            continue
+        try:
+            x, y, w, h = map(int, (row[key] for key in ("left", "top", "width", "height")))
+            confidence = float(row["conf"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        box = (x, y, x+w, y+h)
+        evidence = measured.get(box)
+        if (not evidence or len(evidence[1].find_class("ocrx_word")) != 1
+                or not 85 <= confidence <= 100
+                or not (0 <= x < box[2] <= report["width"] and 0 <= y < box[3] <= report["height"])):
+            continue
+        chars, boxes = [], []
+        for glyph in evidence[0].find_class("ocrx_cinfo"):
+            title = glyph.get("title", "")
+            bounds = re.search(r"\bx_bboxes\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", title)
+            score = re.search(r"\bx_conf\s+([\d.]+)", title)
+            if not bounds or not score or not 95 <= float(score[1]) <= 100:
+                break
+            a, b, c, d = map(int, bounds.groups())
+            if not (x <= a < c <= box[2] and y <= b < d <= box[3]) or boxes and boxes[-1][2] >= a:
+                break
+            boxes.append((a, b, c, d))
+            chars.append(glyph.text_content())
+        else:
+            begin, end = heading.span(1)
+            if chars != list(row["text"]) or any(
+                    _overlaps(box, old["box"]) or max(begin, old["text_start"]) < min(end, old["text_end"])
+                    for old in occupied):
+                continue
+            candidates.append((number, dict(text=heading[1], detected=row["text"], box=list(box),
+                               text_start=begin, text_end=end, confidence=confidence, relation="corrected",
+                               similarity=1., layout_source="tesseract-sparse-spaced-heading"), evidence))
+    return [(number, match, evidence) for number, match, evidence in candidates
+            if not any(other is not match and (_overlaps(match["box"], other["box"])
+                       or match["text_start"] == other["text_start"]) for _, other, _ in candidates)]
+
+
 def supplement_lines(report, hocr, tsv, alternate_hocr):
     """Require a complete, unique multiword line in the unchanged transcript."""
     from .ocr_alignment import align, normalized
@@ -243,13 +301,21 @@ def supplement_lines(report, hocr, tsv, alternate_hocr):
             for _, (word, _) in selected:
                 wrapper.append(copy.deepcopy(word))
             wrappers.append(html.tostring(wrapper, encoding="unicode"))
-    if not added:
+    headings = _spaced_headings(report, lines.values(), measured, report["matches"]+added)
+    if not added and not headings:
         return hocr
-    report["matches"].extend(added)
-    report["layout_supplement"] = {
-        "mode": 11, "added_words": len(added), "added_lines": len(wrappers),
-        "reason": "unique-measured-line-in-transcript",
-    }
+    if added:
+        report["matches"].extend(added)
+        report["layout_supplement"] = {
+            "mode": 11, "added_words": len(added), "added_lines": len(wrappers),
+            "reason": "unique-measured-line-in-transcript",
+        }
+    for number, match, (word, parent) in headings:
+        match["line"] = [block+1, 1, number]
+        report["matches"].append(match)
+        wrapper = html.Element("div", {"class": "ocr_line", "title": parent.get("title", "")})
+        wrapper.append(copy.deepcopy(word))
+        wrappers.append(html.tostring(wrapper, encoding="unicode"))
     return "<div>"+hocr+"".join(wrappers)+"</div>"
 
 
@@ -260,7 +326,8 @@ def recover_layout(image_path, report, hocr, detector, dpi):
     executable, options = detector
     if "--psm" not in options or options[options.index("--psm")+1] != "3":
         return hocr
-    if not any(re.search(r"[A-Za-z]{3,}", item["text"]) for item in report["unplaced"]):
+    if (not any(re.search(r"[A-Za-z]{3,}", item["text"]) for item in report["unplaced"])
+            and not _SPACED_HEADING.search(report["transcript"])):
         return hocr
     options = list(options)
     options[options.index("--psm")+1] = "11"

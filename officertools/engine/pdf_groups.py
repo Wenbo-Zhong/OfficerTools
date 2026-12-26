@@ -101,7 +101,7 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
         # blending space cannot be replaced by independent RGB arithmetic.
         spaces = UNIFORM_COLOR_SPACES if allow_backdrop else ("/DeviceRGB",)
         if (group.get("/S") != "/Transparency"
-                or knockout and (not allow_knockout or not _normal(state)
+                or knockout and (not allow_knockout or not (allow_backdrop or _normal(state))
                                  or not (_boolean(group.get("/I")) or allow_backdrop_knockout))
                 or str(group.get("/CS", "/DeviceRGB")) not in spaces
                 or not safe(state, allow_backdrop)):

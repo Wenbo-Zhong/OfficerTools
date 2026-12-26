@@ -12,11 +12,35 @@ from PIL import Image
 from officertools.engine import ocr
 from officertools.engine.common import Job, find_tool
 from officertools.engine.ocr_alignment import write_outputs
-from officertools.engine.ocr_alignment import align
+from officertools.engine.ocr_alignment import align, measured_characters
 from officertools.engine.ocr_layout import recover_detached_blocks, recover_quoted_words, supplement_lines
 
 
 class DetachedLayoutTests(unittest.TestCase):
+    def test_spaced_heading_requires_unique_source_and_separate_measured_glyphs(self):
+        text = "d a t e l i n e\n\nThe article begins here."
+        tsv = ("level\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+               "5\t1\t1\t1\t0\t10\t96\t20\t87\tdateline\n")
+        boxes = [[i*12, 10, i*12+7, 30] for i in range(8)]
+        glyphs = "".join(f'<span class="ocrx_cinfo" title="x_bboxes {" ".join(map(str, box))}; '
+                         f'x_conf 99">{char}</span>' for char, box in zip("dateline", boxes))
+        hocr = ('<div class="ocr_line" title="bbox 0 10 96 30">'
+                '<span class="ocrx_word" title="bbox 0 10 96 30">' + glyphs + '</span></div>')
+        for transcript, proof, layout, expected in (
+                (text, hocr, tsv, 8),
+                (text+"\nThe dateline was repeated.", hocr, tsv, 0),
+                (text, hocr.replace("12 10 19", "5 10 19"), tsv, 0),
+                (text, hocr.replace("x_conf 99", "x_conf 94", 1), tsv, 0),
+                (text, hocr, tsv+"5\t2\t1\t1\t0\t10\t96\t20\t87\tdateline\n", 0)):
+            with self.subTest(transcript=transcript, proof=proof, layout=layout):
+                report = {"transcript": transcript, "matches": [], "width": 200, "height": 100}
+                combined = supplement_lines(report, "<div></div>", layout, proof)
+                measured_characters(report, combined)
+                self.assertEqual(len(report["characters"]), expected)
+                if expected:
+                    self.assertEqual([(c["text_start"], c["text"], c["box"]) for c in report["characters"]],
+                                     [(i*2, char, box) for i, (char, box) in enumerate(zip("dateline", boxes))])
+
     def test_lower_word_confidence_needs_separate_confident_glyphs_and_three_anchors(self):
         text = '"I\'ve never forgotten that'
         words = ("“I’ve", "never", "forgotten", "that")

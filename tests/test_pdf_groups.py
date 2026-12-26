@@ -18,9 +18,10 @@ class PdfGroupTests(unittest.TestCase):
         self.source.tearDown()
 
     def group_page(self, *, isolated=True, external=1, internal=.5,
-                   colorspace=None, knockout=False, blend="/Normal", transform=None, second=None):
+                   colorspace=None, knockout=False, blend="/Normal", transform=None, second=None,
+                   outer_blend="/Normal"):
         source = self.source
-        outer = source.writer._add_object(dictionary(ca=FloatObject(external)))
+        outer = source.writer._add_object(dictionary(ca=FloatObject(external), BM=NameObject(outer_blend)))
         inner = source.writer._add_object(dictionary(ca=FloatObject(internal), BM=NameObject(blend)))
         group = dictionary(S=NameObject("/Transparency"), I=BooleanObject(isolated),
                            K=BooleanObject(knockout))
@@ -82,6 +83,32 @@ class PdfGroupTests(unittest.TestCase):
         def check(tool, xml, archive):
             self.assertFalse(any(name.startswith(("word/media/", "ppt/media/")) for name in archive.namelist()))
         self.source.roundtrip(check, [(15, 75, 210, 230)]*3)
+
+    def test_knockout_group_blends_as_a_unit_with_its_page_backdrop(self):
+        from test_pdf_blend import native_regions
+
+        for isolated in (True, False):
+            for mode in ("/Multiply", "/Screen"):
+                self.group_page(isolated=isolated, knockout=True, outer_blend=mode,
+                                colorspace="/DeviceRGB", external=.6, second=.8)
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                _, paths, images, report = page_objects(page)
+                self.assertEqual(report["count"], 0)
+                self.assertFalse(images)
+                with native_regions(paths) as native:
+                    source = page.get_pixmap(dpi=144)
+                    restored = native[0].get_pixmap(dpi=144)
+                    for x, y in ((40, 200), (100, 150), (175, 115), (60, 115), (220, 230)):
+                        delta = max(abs(a-b) for a, b in zip(
+                            source.pixel(x*2, y*2), restored.pixel(x*2, y*2)))
+                        self.assertLessEqual(delta, 2, (page.number, x, y))
+
+        def check(tool, xml, archive):
+            self.assertFalse(any(name.startswith(("word/media/", "ppt/media/"))
+                                 for name in archive.namelist()))
+        self.source.roundtrip(check, [(15, 75, 210, 230)]*4)
 
     def test_unverified_knockout_groups_keep_local_appearance(self):
         for options in (dict(knockout=True, blend="/Multiply"),
