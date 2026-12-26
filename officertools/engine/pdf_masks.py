@@ -2,6 +2,8 @@
 import math
 
 import fitz
+import pyclipper
+from pypdf.generic import ContentStream
 
 from .pdf_groups import DEFAULT_COLOR_SPACES, UNIFORM_COLOR_SPACES
 from .pdf_path_geometry import contained, converted, filled
@@ -74,6 +76,62 @@ def _remap_gradient(mask, bounds, color, opacity, table=None, mask_opacity=1):
             "opacities": [value*opacity for value in values]}
 
 
+def _solid_mask_regions(tree, paint, form, current, mode):
+    """Partition a bounded union of constant alpha paints before clipping.
+
+    With a black luminosity backdrop and white paints the coverage is also
+    the luminosity. Never apply this reduction to a general luminosity mask.
+    """
+    from .pdf_backdrop import native_region_colors
+    from .pdf_group_composite import editable_group_regions
+
+    resources = form.get("/Resources", paint.mask_resources)
+    if not resources or paint.mask_alpha != 1:
+        return None
+    resources = resources.get_object()
+    ops = ContentStream(form, tree.reader).operations
+    if len(ops) > 1024:
+        return None
+    for i, (args, op) in enumerate(ops):
+        if op == b"gs":
+            gs = resources["/ExtGState"][args[0]].get_object()
+            if any(key not in ("/Type", "/ca") for key in gs) or not 0 < float(gs.get("/ca", 1)) <= 1:
+                return None
+        elif op == b"g":
+            if len(args) != 1 or not 0 <= float(args[0]) <= 1:
+                return None
+            if mode == "/Luminosity" and float(args[0]) != 1:
+                return None
+        elif op == b"re":
+            if (i == 0 or ops[i-1][1] != b"g" or i+1 == len(ops) or ops[i+1][1] != b"f"):
+                return None
+        elif op == b"f":
+            if i == 0 or ops[i-1][1] != b"re":
+                return None
+        elif op not in (b"q", b"Q"):
+            return None
+
+    fields = editable_group_regions(current)
+    if not fields:
+        return None
+    with tree.isolated(paint.number, remove_mask=True) as unmasked:
+        paths = editable_paths(unmasked[0], image_clips=True)
+    if not paths or len(paths) != 1 or paths[0].get("type") != "f":
+        return None
+    source = paths[0]
+    commands = path_commands(source)
+    result = []
+    for field in fields:
+        for item in converted(source, commands, [filled(path_commands(field))]):
+            # As for a single alpha mask, coverage is an eight-bit field.
+            item["fill_opacity"] *= int(field["fill_opacity"]*255)/255
+            result.append(item)
+    if not result:
+        return None
+    with tree.isolated(paint.number) as masked:
+        return native_region_colors(masked[0], result, verify_fill=True)
+
+
 def editable_mask(tree, paint, page):
     """Return checked fills, or None when the original mask must be rendered.
 
@@ -81,8 +139,8 @@ def editable_mask(tree, paint, page):
     It is not measured from ICC-converted display RGB. The
     outer mask group renders against black. Its alpha comes from the source
     paint's nonstroking graphics state; the mask's internal alpha is separate.
-    Alpha masks may contain one constant-alpha fill. Arbitrary masks, images,
-    text, transfers with jumps and overlapping mask paints keep their image.
+    Alpha masks may contain a constant-alpha fill or verified rectangular
+    layers. Arbitrary masks, images, text and abrupt transfers keep their image.
     A nonzero transferred background is supported only when all source paint
     lies inside the mask footprint. Transfers run after internal/group alpha.
     """
@@ -107,8 +165,14 @@ def editable_mask(tree, paint, page):
             current = document[0]
             from .pdf_layers import PaintTree
             mask_tree = PaintTree(current)
-            if mask_tree.backdrop or len(mask_tree.paints) != 1 or mask_tree.paints[0].raster:
+            if mask_tree.backdrop or not mask_tree.paints or any(p.raster for p in mask_tree.paints):
                 return None
+            if len(mask_tree.paints) > 1:
+                if (table is not None or len(mask_tree.paints) > 32
+                        or str(group.get("/CS")) != "/DeviceGray"
+                        or any(p.kind != "graphic" for p in mask_tree.paints)):
+                    return None
+                return _solid_mask_regions(tree, paint, form, current, mode)
             if mode == "/Luminosity":
                 if mask_tree.paints[0].kind != "shading":
                     return None
@@ -160,5 +224,6 @@ def editable_mask(tree, paint, page):
                             item["fill_opacity"] *= alpha
                         result.append(item)
                 return result
-    except (ValueError, KeyError, IndexError, TypeError, ZeroDivisionError, fitz.mupdf.FzErrorBase):
+    except (ValueError, KeyError, IndexError, TypeError, ZeroDivisionError,
+            pyclipper.ClipperException, fitz.mupdf.FzErrorBase):
         return None

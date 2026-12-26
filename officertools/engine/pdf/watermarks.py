@@ -165,26 +165,50 @@ def _pdf_watermark_overlay(template, opacity, sw, sh, x, y, angle, width, height
 
 
 def remove_image_watermark(job):
+    if job.opt("match") == "scan-repair":
+        from .scan_repair import repair_scans
+        return repair_scans(job)
     from pypdf.generic import ContentStream, DictionaryObject, NameObject, DecodedStreamObject
     from officertools.engine.image_match import similarity
-    from .image_streams import decoded_image, page_images, sample_keys, stream_key
+    from .image_streams import decoded_image, page_images, sample_keys, sample_pixels, stream_key
 
     reader = _reader(job.file(), job.opt("password"))
     writer = PdfWriter()
     selected = set(parse_ranges(job.opt("ranges"), len(reader.pages)))
     preview = job.flag("preview") if job.opt("preview") else True
     mode = job.opt("match", "exact")
-    threshold = job.number("similarity", 97) if mode == "similar" else 100
-    if mode not in ("exact", "similar", "stream-md5") or (
+    approximate = mode in ("similar", "pdf-similar")
+    from_pdf = mode in ("stream-md5", "pdf-exact", "pdf-similar")
+    threshold = job.number("similarity", 97) if approximate else 100
+    if mode not in ("exact", "similar", "stream-md5", "pdf-exact", "pdf-similar") or (
             mode != "stream-md5" and not 80 <= threshold <= 100):
         raise ValueError("请选择有效匹配方式，相似度须为 80～100。")
     log = []
-    if mode == "stream-md5":
+    if from_pdf:
         samples, log = sample_keys(job)
         match_mask = job.flag("match-mask")
     else:
         with Image.open(job.file("sample")) as source:
-            sample = ImageOps.exif_transpose(source).convert("RGBA")
+            samples = [("", ImageOps.exif_transpose(source).convert("RGBA"))]
+    scored = {}
+
+    def best_match(doc, xref, mask, width, height):
+        candidates = [(label, image) for label, image in samples
+                      if approximate or image.size == (width, height)]
+        if not candidates:
+            return None
+        image = (sample_pixels(doc, xref, mask, match_mask) if from_pdf
+                 else decoded_image(doc, xref, mask))
+        best = None
+        for label, sample in candidates:
+            job.checkpoint()
+            if image.size == sample.size and image.tobytes() == sample.tobytes():
+                return 100., label
+            if approximate:
+                score = similarity(sample, image)
+                if score >= threshold and (best is None or score > best[0]):
+                    best = score, label
+        return best
     total = 0
 
     def prune(stream, resources, matches, depth=0):
@@ -246,14 +270,13 @@ def remove_image_watermark(job):
                         if matched:
                             matches.add(xref)
                         continue
-                    if mode == "exact" and (width, height) != sample.size:
-                        continue
-                    image = decoded_image(source_doc, xref, mask)
-                    exact = image.size == sample.size and image.tobytes() == sample.tobytes()
-                    score = 100. if exact else similarity(sample, image) if mode == "similar" else 0.
-                    if exact or mode == "similar" and score >= threshold:
+                    if (xref, mask) not in scored:
+                        scored[xref, mask] = best_match(source_doc, xref, mask, width, height)
+                    if scored[xref, mask] is not None:
+                        score, label = scored[xref, mask]
                         matches.add(xref)
-                        log.append("第 {} 页 · 图片 {} · 匹配分数 {:.2f}%".format(index+1, xref, score))
+                        log.append("第 {} 页 · 图片 {} · 匹配分数 {:.2f}%{}".format(
+                            index+1, xref, score, " · 匹配样本 " + label if label else ""))
                 if matches and page.get_contents() is not None:
                     content, resources, removed = prune(page.get_contents(), page["/Resources"], matches)
                     if not preview:
@@ -269,6 +292,6 @@ def remove_image_watermark(job):
         return Result("找到 {} 个图片水印，原文件未修改。\n".format(total) + "\n".join(log), [report])
     dest = unique(job.outdir / (safe_stem(job.file()) + "_no_watermark.pdf"))
     message = "已移除 {} 个匹配图片水印，原文件保留。".format(total)
-    if mode == "stream-md5":
+    if from_pdf:
         message += " 仅移除图片绘制指令，不用于清除文件中的敏感数据。"
     return Result(message, [_write(writer, dest), report])

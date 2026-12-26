@@ -11,6 +11,8 @@ from pathlib import Path
 from officertools.engine.common import Job, Result, unique
 from officertools.runtime import child_launch_options
 from .common import _ffmpeg
+from .desktop import check_region, windows_monitors
+from ..capture import parse_bbox
 from .recording_devices import audio_devices, audio_input, selected_audio, video_input, mac_record_args, mac_display
 from .recording_output import probe_media, finalize_capture, finish_command
 
@@ -69,7 +71,7 @@ def _record_args(job: Job, gif: bool):
     fps = int(job.number("fps", 12 if gif else 30))
     if seconds < 0 or not 1 <= fps <= 120:
         raise ValueError("录制秒数不能小于 0，帧率需为 1～120。")
-    dest = job.outdir / ("capture.gif" if gif else "capture.mp4")
+    dest = unique(job.outdir / ("capture.gif" if gif else "capture.mp4"))
     source, _ = video_input(job, fps)
     cmd = [ffmpeg, "-hide_banner", "-y", *source]
     devices = selected_audio(job, gif)
@@ -83,9 +85,30 @@ def _record_args(job: Job, gif: bool):
         cmd += ["-map", "0:v:0"]
         for index in range(len(devices)):
             cmd += ["-map", f"{index + 1}:a:0"]
-        cmd += ["-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2", "-c:v", "libx264", "-tune", "zerolatency",
+        # Preserve absolute desktop pixels. An odd edge needs one padding
+        # pixel for 4:2:0, not a resize of both displays.
+        cmd += ["-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2:0:0:black", "-c:v", "libx264", "-tune", "zerolatency",
                 "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "-f", "matroska", str(dest)]
     return cmd, dest, seconds
+
+
+def _desktop_layout(job, cmd):
+    if sys.platform == "win32" and "gdigrab" in cmd:
+        layout = windows_monitors()
+        if job.opt("bbox"):
+            selected = getattr(job, "selected_layout", None)
+            if selected is not None and selected != layout:
+                raise ValueError("选择区域后显示器布局已变化，请重新选择录制区域。")
+            check_region(layout, parse_bbox(job.opt("bbox")))
+        return layout
+    return None
+
+
+def _layout_changed(layout):
+    try:
+        return windows_monitors() != layout
+    except (OSError, RuntimeError):
+        return True
 
 
 def screen_record(job: Job) -> Result:
@@ -96,9 +119,11 @@ def screen_record(job: Job) -> Result:
     if sys.platform == "darwin":
         job.opts["display-id"] = str(mac_display(job)["id"])
     cmd = None
+    layout = None
     dest = job.outdir / "capture.mp4"
     if sys.platform != "darwin":
         cmd, dest, seconds = _record_args(job, False)
+        layout = _desktop_layout(job, cmd)
     # Restart capture at resume so the paused interval never enters the output.
     # Keep the finalized fragments on failure so a muxing error cannot erase the recording.
     dest = unique(dest)
@@ -106,6 +131,7 @@ def screen_record(job: Job) -> Result:
     segments = []
     remaining = float(seconds)
     saved = False
+    changed = False
     sequence = 0
     try:
         while not job.cancel.is_set():
@@ -122,8 +148,15 @@ def screen_record(job: Job) -> Result:
                 if seconds > 0:
                     command[command.index("-t") + 1] = format(max(.05, remaining), ".3f")
                 command = [*command, str(part)]
+            if layout and _layout_changed(layout):
+                if not segments:
+                    raise RuntimeError("显示器布局已变化，请重新选择录制区域。")
+                changed = True
+                break
             job.progress(0, "正在录制。" if not segments else "已继续录制。")
-            reason = _capture_segment(job, command)
+            reason = (_capture_segment(job, command, layout=layout) if layout
+                      else _capture_segment(job, command))
+            changed = reason == "display-change"
             if not part.is_file() or part.stat().st_size == 0:
                 raise RuntimeError("没有采集到有效片段。")
             duration = finalize_capture(part, final, expected_audio, limit=remaining if seconds else None)
@@ -152,7 +185,8 @@ def screen_record(job: Job) -> Result:
                 recovery = f"\n已确认片段合并未完成：{salvage_error}"
         raise RuntimeError("{}{}\n已生成的片段保存在：{}".format(exc, recovery, folder)) from exc
     else:
-        return Result("录像已保存。", [dest])
+        return Result("显示器布局已变化，已停止并保存录像。请重新选择区域。" if changed
+                      else "录像已保存。", [dest])
     finally:
         if saved or not any(folder.iterdir()):
             shutil.rmtree(folder)
@@ -177,12 +211,13 @@ def _publish_segments(segments, dest, folder, preserve=False):
     combined.replace(dest)
 
 
-def _capture_segment(job, cmd, startup_timeout=30):
+def _capture_segment(job, cmd, startup_timeout=30, layout=None):
     with tempfile.TemporaryFile() as log:
         options=child_launch_options(cmd[0])
         proc=subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=log,stderr=log,**options)
         reason = "complete"
         started = time.monotonic()
+        next_display_check = started + .5
         native = cmd[0] != _ffmpeg()
         ready = not native
         try:
@@ -198,8 +233,13 @@ def _capture_segment(job, cmd, startup_timeout=30):
                             proc.kill()
                             proc.wait(timeout=5)
                             raise RuntimeError("录制启动超时，请检查屏幕、麦克风权限及设备连接。")
-                    if job.cancel.is_set() or job.pause.is_set():
-                        reason = "stop" if job.cancel.is_set() else "pause"
+                    if layout and time.monotonic() >= next_display_check:
+                        next_display_check = time.monotonic() + .5
+                        if _layout_changed(layout):
+                            reason = "display-change"
+                    if reason == "display-change" or job.cancel.is_set() or job.pause.is_set():
+                        if reason != "display-change":
+                            reason = "stop" if job.cancel.is_set() else "pause"
                         try:
                             proc.communicate(input=b"q\n", timeout=15)
                         except subprocess.TimeoutExpired as exc:
@@ -247,7 +287,11 @@ def gif_record(job: Job) -> Result:
             shutil.rmtree(folder)
         return Result("GIF 已保存。", [dest])
     cmd, dest, seconds = _record_args(job, True)
-    _capture_segment(job, cmd)
+    reason = _capture_segment(job, cmd, layout=_desktop_layout(job, cmd))
+    if reason == "display-change":
+        if not dest.is_file() or not dest.stat().st_size:
+            raise RuntimeError("显示器布局已变化，未能生成 GIF。")
+        return Result("显示器布局已变化，已停止并保存 GIF。", [dest])
     return Result("GIF 已保存。", [dest])
 
 

@@ -62,7 +62,7 @@ button{padding:9px 16px;cursor:pointer}body{display:flex;align-items:center;just
 <span id="position"></span><span id="status" role="status"></span></nav><script>
 const config=__CONFIG__, slides=config.slides;
 __GEOMETRY__
-let i=0, timer=null, playing=false, ended=false, animations=[], pending=0;
+let i=0, timer=null, playing=false, ended=false, animations=[], pending=0, pendingAuto=null;
 let remaining=slides[0].interval, deadline=0, musicIndex=0, musicFinished=false;
 const img=document.getElementById('p'), old=document.getElementById('old'), audio=document.getElementById('music');
 const status=document.getElementById('status');
@@ -238,7 +238,9 @@ activeTransition=a;animations.push(a);paintTransition(effect,0);if(playing)a.pla
 }
 function playMusic(){if(config.music.length&&!musicFinished)audio.play().catch(error=>{
 if(playing&&error.name!=='AbortError')status.textContent='音乐无法播放，请检查浏览器支持的格式。';});}
-audio.onended=()=>{musicIndex++;if(musicIndex>=config.music.length){if(config.musicLoop)musicIndex=0;else{musicFinished=true;return;}}
+audio.onended=()=>{if(musicFinished||!config.music.length)return;
+if(musicIndex+1>=config.music.length){if(config.musicLoop)musicIndex=0;else{musicFinished=true;return;}}
+else musicIndex++;
 audio.src=config.music[musicIndex];if(playing)playMusic();};
 audio.onerror=()=>{status.textContent='音乐加载失败：'+config.music[musicIndex];};
 async function step(n,automatic=false){
@@ -246,8 +248,10 @@ let next=i+n;
 if(next<0||next>=slides.length){if(config.loop)next=(next+slides.length)%slides.length;
 else{if(automatic&&next>=slides.length){ended=true;setPlaying(false);}return;}}
 const ticket=++pending, loaded=new Image();loaded.src=slides[next].image||slides[next].file;
+pendingAuto=automatic?ticket:null;
 try{await loaded.decode();}catch(e){if(ticket===pending){status.textContent='图片加载失败：'+slides[next].file;setPlaying(false);}return;}
 if(ticket!==pending)return;
+pendingAuto=null;
 clearTimeout(timer);animations.forEach(a=>a.cancel());animations=[];
 activeTransition=null;
 previousImage=currentImage;currentImage=loaded;redraw();i=next;ended=false;remaining=slides[i].interval;
@@ -259,8 +263,12 @@ function setPlaying(value){
 playing=value;
 if(playing){animations.forEach(a=>a.play());schedule();playMusic();}
 else{if(timer!==null)remaining=Math.max(0,deadline-performance.now());
+// A timer may have fired while the next image is still decoding. Do not
+// advance under Pause. Manual page changes while paused are still allowed.
+if(pendingAuto===pending){pending++;pendingAuto=null;remaining=0;}
 clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());audio.pause();}
 update();}
+window.addEventListener('pagehide',()=>{setPlaying(false);pending++;});
 async function toggle(){
 if(ended){const ticket=++pending,first=new Image();first.src=slides[0].image||slides[0].file;
 try{await first.decode();}catch(e){status.textContent='首张图片加载失败。';return;}

@@ -11,6 +11,24 @@ from officertools.engine.slideshow_rules import player_geometry
 
 
 
+def verify_player(target):
+    """Reject stale source archives and players copied from a different build."""
+    target = Path(target)
+    try:
+        with zipfile.ZipFile(target.parent / "source.zip") as archive:
+            cpp = "packaging/windows/slideshow_player.cpp"
+            if archive.read(cpp) != (ROOT / cpp).read_bytes():
+                raise ValueError("player source changed")
+            header = archive.read("packaging/windows/slideshow_rules.h").decode("utf-8")
+            if header.replace("\r\n", "\n") != player_geometry("cpp").replace("\r\n", "\n"):
+                raise ValueError("generated transition rules changed")
+            metadata = archive.read("BUILD.txt").decode("utf-8").splitlines()
+            if "Template SHA256: " + sha256(target) not in metadata:
+                raise ValueError("player.exe and source.zip do not match")
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile) as exc:
+        raise RuntimeError(f"Run python -m officertools_build.prepare_slideshow before packaging ({exc})") from exc
+
+
 def build(target):
     compiler = shutil.which("x86_64-w64-mingw32-g++") or shutil.which("g++")
     if not compiler:
@@ -68,6 +86,7 @@ def build(target):
             "MinGW-w64 and winpthreads retain the notices in licenses/.\n"
             "Compiler: " + subprocess.check_output([compiler, "--version"], text=True).splitlines()[0] + "\n"
             "Template SHA256: " + sha256(target) + "\n")
+    verify_player(target)
     return target
 
 

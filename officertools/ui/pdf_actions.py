@@ -11,6 +11,14 @@ from tkinter import messagebox, ttk
 from officertools.engine.common import Job
 
 class PdfActions:
+    def choose_scan_repair(self):
+        from pypdf.errors import PdfReadError
+        from .watermark_picker import RepairPicker
+        try:
+            return RepairPicker(self)
+        except (OSError, ValueError, RuntimeError, PdfReadError) as exc:
+            messagebox.showerror("框选扫描修补区", str(exc), parent=self.win)
+
     def choose_watermark_samples(self):
         from .watermark_picker import WatermarkPicker
         try:

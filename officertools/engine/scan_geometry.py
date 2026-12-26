@@ -98,18 +98,23 @@ def hough_votes(image, maximum, threshold, check=lambda: None):
     maximum = float(maximum)
     if not math.isfinite(maximum) or not .2 <= maximum <= 90:
         raise ValueError("最大倾斜角度须为 0.2～90°。")
+    import numpy as np
     gray = image.convert("L")
     cutoff = threshold(gray)
-    data = gray.tobytes()
-    rows = []
-    for y in range(gray.height):
-        check()
-        xs = [x for x, value in enumerate(data[y*gray.width:(y+1)*gray.width]) if value <= cutoff]
-        if xs:
-            rows.append((y, xs))
-    black = sum(len(xs) for _, xs in rows)
+    check()
+    mask = np.asarray(gray) <= cutoff
+    black = np.count_nonzero(mask)
     if black < 8 or black > gray.width * gray.height * .98:
         return 0.
+    ys, xs = np.nonzero(mask)
+    x_axis = np.arange(gray.width, dtype=np.int64) - gray.width // 2
+    y_axis = np.arange(gray.height, dtype=np.int64) - gray.height // 2
+
+    def project(axis, component):
+        # Match fixed_round for each signed term *before* adding x and y.
+        values = axis * component
+        return np.sign(values) * ((np.abs(values) + FIXED_SCALE // 2) // FIXED_SCALE)
+
     radius = math.trunc(math.hypot(*gray.size)/2) + 2
     best_votes, best_angle = 0, 0.
     steps = int(maximum * 10)
@@ -120,13 +125,9 @@ def hough_votes(image, maximum, threshold, check=lambda: None):
         check()
         angle = (index-900) / 10
         c, s = components[index]
-        xp = [fixed_round((x-gray.width//2)*c) for x in range(gray.width)]
-        votes = [0] * (radius*2 + 1)
-        for y, xs in rows:
-            yp = fixed_round((y-gray.height//2)*s) + radius
-            for x in xs:
-                votes[xp[x] + yp] += 1
-        count = max(votes)
+        xp = project(x_axis, c)
+        yp = project(y_axis, s)
+        count = np.bincount(xp[xs] + yp[ys] + radius).max()
         if count > best_votes:
             best_votes, best_angle = count, angle
     return best_angle if abs(best_angle) > SMALL_ANGLE else 0.

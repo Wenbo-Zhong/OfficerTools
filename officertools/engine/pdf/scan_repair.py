@@ -1,0 +1,161 @@
+"""Explicit local inpainting on simple full-page scans. Never infer a mask."""
+import tempfile
+from pathlib import Path
+
+import fitz
+from PIL import Image, ImageChops, ImageOps
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from officertools.engine.common import Result, run_cmd, safe_stem, unique
+from officertools.engine.media.common import _ffmpeg
+from .basic import _reader, _write, parse_ranges
+from .document import open_pdf
+
+
+def _mask(job, size):
+    area = job.opt("repair-rect")
+    if area and job.opt("repair-mask"):
+        raise ValueError("修补矩形和蒙版只能选一种。")
+    if area:
+        from officertools.engine.capture import parse_bbox
+        try:
+            x, y, w, h = parse_bbox(area)
+        except (ValueError, RuntimeError) as exc:
+            raise ValueError("请按左,上,宽,高填写矩形，宽高须为正数。") from exc
+        if min(x, y) < 0 or x+w > size[0] or y+h > size[1]:
+            raise ValueError("修补矩形超出扫描图片范围。")
+        mask = Image.new("L", size)
+        mask.paste(255, (x, y, x+w, y+h))
+    elif job.opt("repair-mask"):
+        with Image.open(job.file("repair-mask")) as source:
+            if source.size != size or source.mode not in ("1", "L") or "transparency" in source.info:
+                raise ValueError(f"请使用同尺寸 {size[0]}×{size[1]} 的黑白蒙版，白色为修补区。")
+            mask = source.convert("L")
+        if sum(mask.histogram()[1:255]):
+            raise ValueError("蒙版只接受纯黑和纯白，请关闭抗锯齿。")
+    else:
+        raise ValueError("请指定修补矩形或提供黑白蒙版，无法自动判断被遮挡的内容。")
+    bounds = mask.getbbox()
+    if not bounds or 0 in bounds[:2] or bounds[2] >= size[0] or bounds[3] >= size[1]:
+        raise ValueError("修补区不能为空，四周须保留未选中的背景像素。")
+    # Limit the radius of the local interpolation, including on supplied
+    # masks. A long thin stroke is fine. A solid 128×128 hole is not.
+    if min(bounds[2]-bounds[0], bounds[3]-bounds[1]) >= 128:
+        solid = mask.crop(bounds)
+        for step in (1, 2, 4, 8, 16, 32, 64):
+            w, h = solid.size
+            solid = ImageChops.darker(solid.crop((0, 0, w-step, h)), solid.crop((step, 0, w, h)))
+            solid = ImageChops.darker(solid.crop((0, 0, w-step, h-step)), solid.crop((0, step, w-step, h)))
+            if not solid.getbbox():
+                break
+        else:
+            raise ValueError("连续修补范围过大，请缩小矩形，或用细致的黑白蒙版仅选中水印笔画。")
+    return mask
+
+
+def _repair(job, image, mask):
+    # Restrict FFmpeg to fixed local names, and paste back only masked pixels.
+    # The filter converts to subsampled YUV, which would otherwise change
+    # even distant text and edge pixels on the page.
+    x0, y0, x1, y1 = mask.getbbox()
+    box = (max(0, x0-64), max(0, y0-64), min(image.width, x1+64), min(image.height, y1+64))
+    patch = image.crop(box)
+    stencil = mask.crop(box)
+    pad = (0, 0, patch.width % 2, patch.height % 2)
+    with tempfile.TemporaryDirectory(prefix="officertools-repair-") as temp:
+        folder = Path(temp)
+        ImageOps.expand(patch.convert("RGB"), pad, "white").save(folder/"source.png")
+        ImageOps.expand(stencil, pad).save(folder/"mask.png")
+        job.checkpoint()
+        run_cmd([_ffmpeg(), "-nostdin", "-v", "error", "-i", "source.png", "-vf",
+                 "removelogo=mask.png", "-frames:v", "1", "repaired.png"], cwd=temp)
+        with Image.open(folder/"repaired.png") as output:
+            if output.size != (patch.width+pad[2], patch.height+pad[3]):
+                raise ValueError("修补结果尺寸不符，已停止导出。")
+            patch.paste(output.convert(image.mode).crop((0, 0, *patch.size)), mask=stencil)
+    return patch, box
+
+
+def _scan(page, original):
+    entries = page.get_images(full=True)
+    uses = page.get_image_info(xrefs=True)
+    if (page.rotation or len(entries) != 1 or len(uses) != 1 or entries[0][-1]
+            or entries[0][1] or not entries[0][0] or entries[0][0] != uses[0]["xref"]
+            or any(abs(a-b) > .05 for a, b in zip(uses[0]["transform"],
+                                                   (page.rect.width, 0, 0, page.rect.height, 0, 0)))):
+        raise ValueError("仅支持整页单张、未旋转且未翻转的独立扫描底图。")
+    name = NameObject("/" + entries[0][7])
+    obj = original["/Resources"]["/XObject"][name]
+    mode = {"/DeviceGray": "L", "/DeviceRGB": "RGB"}.get(str(obj.get("/ColorSpace")))
+    if (not mode or obj.get("/BitsPerComponent") != 8 or
+            any(k in obj for k in ("/Decode", "/ImageMask", "/Mask", "/SMask", "/SMaskInData"))):
+        raise ValueError("仅支持不带蒙版的 8 位灰度或 RGB 扫描底图。")
+    pix = fitz.Pixmap(page.parent, entries[0][0])
+    if pix.alpha or pix.n != len(mode):
+        raise ValueError("扫描图片颜色通道不受支持。")
+    return name, Image.frombytes(mode, (pix.width, pix.height), pix.samples)
+
+
+def _replace(writer, page, name, image):
+    # A scan may be shared between selected and unselected pages. Detach
+    # this resource dictionary rather than replacing a document-wide xref.
+    resources = DictionaryObject(page["/Resources"])
+    objects = DictionaryObject(resources["/XObject"])
+    original = objects[name]
+    replacement = DecodedStreamObject()
+    for key in ("/Type", "/Subtype", "/Width", "/Height", "/BitsPerComponent", "/ColorSpace",
+                "/Interpolate", "/Intent"):
+        if key in original:
+            replacement[NameObject(key)] = original[key]
+    replacement.set_data(image.tobytes())
+    objects[name] = writer._add_object(replacement.flate_encode())
+    resources[NameObject("/XObject")] = objects
+    page[NameObject("/Resources")] = resources
+
+
+def selection_image(job):
+    """Use exactly the same coordinates and eligibility checks as export."""
+    reader = _reader(job.file(), job.opt("password"))
+    if not reader.pages:
+        raise ValueError("PDF 中没有可选页面。")
+    index = parse_ranges(job.opt("ranges"), len(reader.pages))[0]
+    with open_pdf(job) as doc:
+        _, image = _scan(doc[index], reader.pages[index])
+    return index + 1, image
+
+
+def repair_scans(job):
+    reader = _reader(job.file(), job.opt("password"))
+    selected = set(parse_ranges(job.opt("ranges"), len(reader.pages)))
+    preview = not job.opt("preview") or job.flag("preview")
+    writer = PdfWriter()
+    outputs = []
+    stem = safe_stem(job.file())
+    with open_pdf(job) as doc:
+        for index, page in enumerate(reader.pages):
+            job.checkpoint(index * 100 / len(reader.pages))
+            target = None if preview else writer.add_page(page)
+            if index not in selected:
+                continue
+            try:
+                name, image = _scan(doc[index], page)
+                patch, box = _repair(job, image, _mask(job, image.size))
+            except ValueError as exc:
+                raise ValueError(f"第 {index+1} 页无法修补。{exc}") from exc
+            job.checkpoint()
+            if preview:
+                pair = Image.new(image.mode, (2 * patch.width, patch.height))
+                pair.paste(image.crop(box))
+                pair.paste(patch, (patch.width, 0))
+                path = unique(job.outdir / f"{stem}_repair_preview_{index+1}.png")
+                pair.save(path)
+                outputs.append(path)
+            else:
+                image.paste(patch, box)
+                _replace(writer, target, name, image)
+    if not preview:
+        job.checkpoint()
+        outputs.append(_write(writer, unique(job.outdir / (stem + "_repaired.pdf"))))
+    detail = "仅预览，左侧为原图，右侧为近似修补。" if preview else "已另存修补后的 PDF。"
+    return Result(detail + "原文件保留。选区内仅推算背景，不能还原遮挡的内容或用于脱敏。", outputs)

@@ -333,12 +333,14 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
     report = align(text, tsv, width, height, regions=transcription_regions)
     if hocr is not None:
         if transcription_regions is None:
-            from .ocr_layout import recover_detached_blocks, recover_layout, recover_primary_captions, recover_quoted_words
+            from .ocr_layout import (recover_detached_blocks, recover_display_lines, recover_layout,
+                                     recover_primary_captions, recover_quoted_words)
             recover_primary_captions(image_path, report, tsv, hocr, detector)
             hocr = recover_layout(image_path, report, hocr, detector, dpi)
             if detector is not None:
                 recover_detached_blocks(report, tsv)
                 recover_quoted_words(report, tsv, hocr)
+                recover_display_lines(image_path, report, tsv, hocr, detector)
         measured_characters(report, hocr, image_path, detector)
     report["granularity"] = granularity
     if layout_recovery:

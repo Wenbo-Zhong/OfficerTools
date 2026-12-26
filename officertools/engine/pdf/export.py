@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import base64
 import io
+from pathlib import Path
 import re
+import tempfile
 import fitz
 from PIL import Image
 from officertools.engine.common import Result, safe_stem, unique
@@ -107,6 +109,24 @@ def _reading_sections(elements, width, height):
 
 
 def to_docx(job):
+    fmt = job.opt("word-format", "docx").lower()
+    if fmt not in ("docx", "doc"):
+        raise ValueError("Word 输出格式须为 docx 或 doc。")
+    dest = job.outdir / (safe_stem(job.file()) + "." + fmt)
+    if fmt == "docx":
+        return _export_docx(job, unique(dest))
+
+    from officertools.engine.office import convert_office_file
+    with tempfile.TemporaryDirectory(prefix="officertools-word-") as temp:
+        source = Path(temp) / "layout.docx"
+        intermediate = _export_docx(job, source)
+        job.checkpoint(99, "正在转换为旧版 DOC。")
+        output = convert_office_file(job, source, "doc", dest)
+    return Result("已导出旧版 DOC。请核对字体、表格及浮动对象的位置。"
+                  + "转换前的排版报告：" + intermediate.message, [output])
+
+
+def _export_docx(job, dest):
     from docx import Document
     from docx.shared import Pt
     from docx.enum.section import WD_SECTION_START
@@ -118,7 +138,6 @@ def to_docx(job):
         if job.opt("word-mode", "flow") == "positioned":
             from officertools.engine.pdf_layout import positioned_word
             document = positioned_word(job, doc, indexes)
-            dest = unique(job.outdir/(safe_stem(job.file())+".docx"))
             document.save(str(dest))
             warning = ("第 {} 页含依赖背景的混合或未知结构，保留整页外观及隐藏可编辑文字。".format(
                 "、".join(document._pdf_fallback_pages)) if document._pdf_fallback_pages else "")
@@ -131,7 +150,7 @@ def to_docx(job):
                 warning += "第 {} 页的背景混合已转换为可编辑的可见区域，编辑单位是交叠后的色块。".format(
                     "、".join(document._pdf_composited_pages))
             if document._pdf_rotated_pages:
-                warning += "第 {} 页保留原生旋转文本框；LibreOffice 目前会忽略框内文字旋转，请在 Microsoft Word 中核对。".format(
+                warning += "第 {} 页保留原生旋转文本框，部分阅读器会忽略框内文字旋转，请在 Microsoft Word 中核对。".format(
                     "、".join(map(str, document._pdf_rotated_pages)))
             return Result("已按页面位置导出可编辑文本框、矢量裁剪/镂空/虚线、原生轴向渐变、径向色带与独立图片。"
                           +warning+document._pdf_font_report, [dest])
@@ -235,7 +254,6 @@ def to_docx(job):
                     for _, kind, block in sorted(band, key=lambda item: (item[0][1], item[0][0])):
                         write_element(kind, block, available)
         fonts.word(document)
-        dest=job.outdir/(safe_stem(job.file())+".docx")
         document.save(str(dest))
     return Result("已导出可编辑文字、图片和检测到的表格、多栏及重复页眉页脚。"
                   "文字推断表格与复杂版式需校对。"+fonts.report(), [dest])

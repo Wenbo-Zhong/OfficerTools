@@ -64,8 +64,10 @@ def splittable_group(form, resources, reader, inherited, depth=0, allow_alpha=Fa
     return not stack
 
 
-def _multiply_rectangles(operations, resources):
-    """Accept only explicit RGB rectangle fills under a single Multiply mode."""
+def _blended_rectangles(operations, resources):
+    """Restrict knockout blend wrappers to explicit solid RGB rectangles."""
+    from .pdf_blend import SUPPORTED_MODES
+
     mode, stack = "/Normal", []
     for index, (args, op) in enumerate(operations):
         if op == b"q":
@@ -79,7 +81,8 @@ def _multiply_rectangles(operations, resources):
             if any(key not in ("/Type", "/BM", "/ca", "/CA") for key in gs):
                 return False
             mode = gs.get("/BM", mode)
-            if mode != "/Multiply" or not 0 < float(gs.get("/ca", 1)) <= 1:
+            if (not isinstance(mode, str) or not mode.startswith("/") or mode[1:] not in SUPPORTED_MODES
+                    or not 0 < float(gs.get("/ca", 1)) <= 1):
                 return False
         elif op == b"rg":
             if len(args) != 3 or not all(0 <= float(c) <= 1 for c in args):
@@ -89,7 +92,7 @@ def _multiply_rectangles(operations, resources):
                     or index+1 == len(operations) or operations[index+1][1] != b"f"):
                 return False
         elif op == b"f":
-            if mode != "/Multiply" or index == 0 or operations[index-1][1] != b"re":
+            if mode == "/Normal" or index == 0 or operations[index-1][1] != b"re":
                 return False
         else:
             return False
@@ -98,7 +101,7 @@ def _multiply_rectangles(operations, resources):
 
 def compositable_group(form, resources, reader, inherited, depth=0, isolated=False,
                        allow_backdrop=False, used_modes=None, allow_knockout=False,
-                       allow_backdrop_knockout=False, sample_inner_multiply=False):
+                       allow_backdrop_knockout=False, sample_inner_blends=False):
     """Compose uniform paths only when their backdrop is fully known.
 
     A plain Form inherits its parent's isolation. A transparency Form starts a
@@ -149,10 +152,10 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
         return False
     # Only the isolated-object path samples this Form on transparent black.
     # Never opt in a nested Form or a group that depends on the page backdrop.
-    multiply_rects = (sample_inner_multiply and allow_backdrop and knockout and isolated
-                      and group.get("/CS") == "/DeviceRGB"
-                      and inherited.get("/BM", "/Normal") == "/Normal"
-                      and _multiply_rectangles(operations, resources))
+    blended_rects = (sample_inner_blends and allow_backdrop and knockout and isolated
+                     and group.get("/CS") == "/DeviceRGB"
+                     and inherited.get("/BM", "/Normal") == "/Normal"
+                     and _blended_rectangles(operations, resources))
     allowed = {b"q", b"Q", b"cm", b"w", b"J", b"j", b"M", b"d", b"ri", b"i",
                b"m", b"l", b"c", b"v", b"y", b"h", b"re", b"S", b"s", b"f", b"F",
                b"f*", b"B", b"B*", b"b", b"b*", b"n", b"W", b"W*", b"rg", b"RG",
@@ -167,7 +170,7 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
             state.update({key: values[key] for key in (
                 "/BM", "/SMask", "/AIS", "/ca", "/CA", "/OP", "/op", "/TR", "/TR2") if key in values})
             if (not safe(state, isolated or allow_backdrop)
-                    or knockout and not _normal(state) and not multiply_rects):
+                    or knockout and not _normal(state) and not blended_rects):
                 return False
             if used_modes is not None:
                 mode = state.get("/BM", "/Normal")

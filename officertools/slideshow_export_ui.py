@@ -8,7 +8,7 @@ from tkinter import filedialog, messagebox, ttk
 from .engine.common import Cancelled, Job
 from .engine.slideshow_effects import EFFECTS, EFFECT_LABELS, slides
 from .engine.slideshow_psk import read_project
-from .engine.slideshow_psk_export import export_project, extraction_directory, TIMING_FIELDS
+from .engine.slideshow_psk_export import export_project, extraction_directory, shared_steps, TIMING_FIELDS
 
 
 class ExportDialog:
@@ -40,13 +40,21 @@ class ExportDialog:
         timing = ttk.Frame(body)
         timing.pack(fill="x", pady=10)
         self.timing = {}
+        steps = shared_steps(self.items)
+        initial = {**self.template.configs, **steps}
         for column, (name, label) in enumerate(zip(
                 TIMING_FIELDS, ("显示间隔（原版值）", "转场步长（%）", "步进间隔（毫秒）"))):
             ttk.Label(timing, text=label).grid(row=0, column=column, sticky="w", padx=5)
-            var = tk.StringVar(master=self.window, value=self.template.configs.get(name, ""))
+            var = tk.StringVar(master=self.window, value=initial.get(name, ""))
             ttk.Entry(timing, textvariable=var, width=16).grid(row=1, column=column, sticky="ew", padx=5)
             self.timing[name] = var
             timing.columnconfigure(column, weight=1)
+        self.exact = tk.BooleanVar(master=self.window, value=initial.get("ExactTiming") in ("1", "-1"))
+        self.exact_button = ttk.Checkbutton(timing, text="精确计时", variable=self.exact)
+        self.exact_button.grid(row=2, column=0, sticky="w", padx=5)
+        explanation = ("已沿用当前工程的统一步进设置。" if steps else
+                       "PSK 只保存一组步进参数，当前按样板填写。")
+        ttk.Label(timing, text=explanation).grid(row=2, column=1, columnspan=2, sticky="w", padx=5)
         listing = ttk.Frame(body)
         listing.pack(fill="both", expand=True)
         canvas = tk.Canvas(listing, highlightthickness=0)
@@ -105,6 +113,7 @@ class ExportDialog:
             return
         directory = self.directory.get()
         timing = {key: var.get() for key, var in self.timing.items()}
+        timing["ExactTiming"] = "-1" if self.exact.get() else "0"
         effects = [selected[item["effect"]] for item in self.items]
         self.busy = True
         self.cancel.clear()

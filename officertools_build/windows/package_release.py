@@ -12,6 +12,7 @@ STAGE = ROOT / ".toolchain/release-vendor"
 TARGET = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "dist") / "OfficerTools"
 
 from officertools_build.build_support import copy_python_notices, sha256 as digest
+from officertools_build.prepare_slideshow import verify_player
 
 
 def assemble():
@@ -36,11 +37,10 @@ def assemble():
     lock = lock_path("windows/vendor-lock.json")
     if not (STAGE / "READY").exists() or (STAGE / "READY").read_text() != hashlib.sha256(lock.read_bytes()).hexdigest():
         raise RuntimeError("Run python -m officertools_build.windows.prepare_vendor successfully before assembling a release")
+    player = ROOT / ".toolchain/slideshow/player.exe"
+    verify_player(player)
     for name in ("vendor", "sources", "licenses"):
         shutil.copytree(str(STAGE / name), str(TARGET / name), dirs_exist_ok=True)
-    player = ROOT / ".toolchain/slideshow/player.exe"
-    if not player.is_file() or not (player.parent / "source.zip").is_file():
-        raise RuntimeError("Run python -m officertools_build.prepare_slideshow before assembling a release")
     shutil.copytree(player.parent, TARGET / "vendor/slideshow", dirs_exist_ok=True)
     python_sources=ROOT / ".toolchain/python-sources"
     if not (python_sources / "python-source-components.json").is_file():

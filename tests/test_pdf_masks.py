@@ -87,6 +87,53 @@ class PdfMaskTests(unittest.TestCase):
             self.assertIn(b'<a:alpha val="0"', xml)
         self.source.roundtrip(check, [(15, 75, 210, 230)]*5)
 
+    def solid_mask(self, mode, first, second, *, colors=(1, 1), right=80, extra=b"", alpha=1):
+        source = self.source
+        group = dictionary(S=NameObject("/Transparency"), CS=NameObject("/DeviceGray"),
+                           I=BooleanObject(True))
+        states = dictionary(A=dictionary(ca=FloatObject(first)), B=dictionary(ca=FloatObject(second)))
+        body = (f"/A gs {colors[0]} g 20 180 120 100 re f "
+                f"/B gs {colors[1]} g {right} 220 120 100 re f").encode()
+        form = source.stream(body+extra, dictionary(Type=NameObject("/XObject"), Subtype=NameObject("/Form"),
+            BBox=array([20, 180, 200, 320]), Group=group, Resources=dictionary(ExtGState=states)))
+        mask = dictionary(S=NameObject(mode), G=form)
+        state = dictionary(SMask=mask, ca=FloatObject(alpha))
+        source.page(b"q /M gs 1 0 0 rg 20 180 180 140 re f Q", {"ExtGState": dictionary(M=state)})
+
+    def test_overlapping_rectangular_soft_masks_keep_editable_alpha_regions(self):
+        for mode, colors in (("/Alpha", (0, .25)), ("/Luminosity", (1, 1))):
+            for a, b in ((.5, .5), (.5, .75), (.8, .4), (.5, 1)):
+                self.solid_mask(mode, a, b, colors=colors)
+        self.source.save()
+        expected = ([127, 191], [127, 191, 223], [102, 204, 224], [127, 255])
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                for word in (False, True):
+                    _, paths, images, report = page_objects(page, word=word)
+                    self.assertEqual(images, [], (page.number, report))
+                    self.assertEqual(report["count"], 0)
+                    opacity = sorted(round(item["fill_opacity"]*255) for item in paths[1:-1])
+                    self.assertEqual(opacity, expected[page.number % 4])
+
+        def check(tool, xml, archive):
+            self.assertFalse(any(n.startswith(("word/media/", "ppt/media/")) for n in archive.namelist()))
+            self.assertEqual(xml.count(b"<a:custGeom"), 36, tool)
+        self.source.roundtrip(check, [(15, 75, 210, 230)]*8)
+
+    def test_unverified_multiple_masks_stay_local(self):
+        self.solid_mask("/Luminosity", .5, .5, colors=(.3, 1))
+        self.solid_mask("/Alpha", .5, .75, right=139.75)
+        self.solid_mask("/Alpha", .5, .5, extra=b" 0 g 30 190 50 80 re S")
+        self.solid_mask("/Alpha", .5, .5, alpha=.3)
+        self.source.save()
+        with fitz.open(self.source.pdf) as document:
+            for page in document:
+                _, paths, images, report = page_objects(page)
+                self.assertEqual(len(images), 1, page.number)
+                self.assertEqual(len(paths), 2, page.number)
+                self.assertEqual(report["count"], 1)
+                self.assertEqual(report["scope"], "objects")
+
     def test_mask_ctm_is_captured_at_gs_and_keeps_form_matrix_and_source_clip(self):
         for options in (
                 dict(matrix=(.8, .15, -.1, .8, 35, 20)),

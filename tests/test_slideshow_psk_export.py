@@ -18,7 +18,7 @@ from PIL import Image
 
 from officertools.engine.common import Cancelled
 from officertools.engine.slideshow_project import load_project
-from officertools.engine.slideshow_psk import import_project, read_project
+from officertools.engine.slideshow_psk import import_project, read_project, original_timing
 from officertools.engine.slideshow_psk_export import export_project, extraction_directory
 from test_slideshow_psk import fixture
 
@@ -131,6 +131,40 @@ class PskExportTests(unittest.TestCase):
                 self.assertEqual(node.get("NewMusicName"), node.text)
                 self.assertEqual(archive.read(name), track.read_bytes())
 
+    def test_current_step_settings_survive_template_export_and_reimport(self):
+        self.plan.configs["ExactTiming"] = "-1"
+        for exact in ("0", "1"):
+            settings = {"transition-timing": "step", "transition-step": "7",
+                        "transition-delay": "51", "transition-exact": exact}
+            self.values.update(settings)
+            self.export()
+            project = read_project(self.output)
+            self.assertEqual(original_timing(project), settings)
+            self.assertEqual(project.configs["DisplayInterval"], "1")
+            values = import_project(project, self.root / ("恢复" + exact), {self.effects[0]: "fade"},
+                                    "3", ".4", use_original_timing=True)
+            self.assertEqual({k: values[k] for k in settings}, settings)
+        self.export(timing={"ProgressStep": "5", "ExactTiming": "0"})
+        self.assertEqual(original_timing(read_project(self.output)),
+                         dict(settings, **{"transition-step": "5", "transition-exact": "0"}))
+        before = self.output.read_bytes()
+        with self.assertRaisesRegex(ValueError, "精确计时"):
+            self.export(timing={"ExactTiming": "maybe"})
+        self.assertEqual(self.output.read_bytes(), before)
+
+    def test_individual_steps_keep_template_instead_of_using_first_slide(self):
+        other = self.root / "另一个.png"
+        shutil.copyfile(self.photo, other)
+        self.plan.configs["ExactTiming"] = "0"
+        self.values.update({"files": str(self.photo) + "|" + str(other),
+                            "transition-timing": "step", "transition-step": "8",
+                            "transition-delay": "50", "transition-exact": "1",
+                            "slide-settings": json.dumps([{"file": str(other), "transition-step": "5"}])})
+        self.export(original_effects=self.effects * 2)
+        self.assertEqual(original_timing(read_project(self.output)),
+                         {"transition-timing": "step", "transition-step": "3",
+                          "transition-delay": "30", "transition-exact": "0"})
+
     def test_cancel_during_archive_write_preserves_destination_and_removes_temporary_files(self):
         self.output.write_bytes(b"previous project")
         def check():
@@ -207,11 +241,19 @@ class PskExportTests(unittest.TestCase):
         host.win.withdraw()
         for key, value in self.values.items():
             host.vars[key].set(value)
+        host.vars["transition-timing"].set("step")
+        host.vars["transition-step"].set("7")
+        host.vars["transition-delay"].set("51")
+        host.vars["transition-exact"].set("1")
         before = host.values()
         with patch("tkinter.filedialog.askopenfilename", return_value=str(self.template)):
             host.slideshow_export_psk()
         dialog = host.slideshow_export_dialog
         dialog.window.withdraw()
+        self.assertEqual(dialog.timing["ProgressStep"].get(), "7")
+        self.assertEqual(dialog.timing["ProgressInterval"].get(), "51")
+        self.assertTrue(dialog.exact.get())
+        dialog.exact_button.invoke()
         with patch("officertools.slideshow_export_ui.messagebox.showerror") as error:
             dialog.export_button.invoke()
             error.assert_called_once()
@@ -228,6 +270,7 @@ class PskExportTests(unittest.TestCase):
         self.assertFalse(dialog.busy)
         self.assertTrue(self.output.is_file())
         self.assertEqual(read_project(self.output).effects, self.effects)
+        self.assertEqual(original_timing(read_project(self.output))["transition-exact"], "0")
         self.assertEqual(host.values(), before)
         self.assertEqual(dialog.window.winfo_exists(), 0)
 

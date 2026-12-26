@@ -1,6 +1,6 @@
-"""Run the actual native playback functions with declared Win32 timer I/O.
+"""Run the actual native playback functions with declared Win32 timer and MCI I/O.
 
-Does not exercise Windows timers, GDI, music or screen-saver integration.
+Does not exercise Windows timers, GDI, audio devices or screen-saver integration.
 """
 import shutil
 import json
@@ -38,7 +38,7 @@ static TransitionPixelatePlan pixelatePlan;
 static std::unique_ptr<Bitmap> pixelateIncoming;
 static UINT unevenId=0,unevenSeed=0,unevenFirst=0,unevenSecond=0,unevenThird=0;
 static bool preview=false,audioOpen=false,paused=false,musicFinished=false,
-finished=false,loopSlides=false;
+finished=false,loopSlides=false,loopMusic=false;
 static std::wstring title=L"fixture";
 static HWND buttons[5]={1,2,3,4,5};
 static std::vector<Timing> timings;
@@ -56,7 +56,10 @@ void DestroyWindow(HWND){++destroyed;}
 void SetWindowTextW(HWND,const wchar_t*){}
 void InvalidateRect(HWND,void*,bool){}
 void MessageBoxW(HWND,const wchar_t*,const wchar_t*,int){}
-void mciSendStringW(const wchar_t*,void*,int,...){}
+constexpr UINT MCI_NOTIFY_SUCCESSFUL=1;
+std::vector<std::wstring> audioCommands;
+UINT mciSendStringW(const wchar_t* command,void*,int,...){
+audioCommands.emplace_back(command);return 0;}
 bool decodeImage(std::pair<const BYTE*,UINT>,std::unique_ptr<Bitmap>& output,IStream*&){
 output=std::make_unique<Bitmap>();return true;}
 bool updateUnevenFrame(HWND,double progress){
@@ -79,6 +82,9 @@ __FUNCTIONS__
 LRESULT dispatchTimer(HWND hwnd,UINT wp){
 __TIMER__
 return 0;}
+LRESULT dispatchMusic(HWND hwnd,UINT wp){
+__MUSIC__
+return 0;}
 void check(bool condition,const char* label){if(!condition){std::cerr<<label<<'\n';std::exit(1);}}
 void printPixels(){
 std::cout<<"pixels:";
@@ -96,6 +102,23 @@ if(scenario=="uneven" || scenario=="uneven-duration")timings[1].effect=unevenId;
 if(scenario=="pixelate" || scenario=="pixelate-duration")timings[1].effect=172;
 check(loadFrame(),"load first");schedule(1);
 check(timers[1]==500 && !previousBitmap,"initial hold");
+if(scenario=="music"){
+const std::wstring start=L"play officebox_music from 0 notify";
+const std::wstring hold=L"pause officebox_music",resume=L"resume officebox_music notify";
+audioOpen=true;preview=true;playAudio(1);check(audioCommands.empty(),"silent preview");
+preview=false;loopMusic=true;playAudio(1);
+toggle(1);toggle(1);
+check(audioCommands==std::vector<std::wstring>{start,hold,resume},"normal pause preserves position");
+dispatchMusic(1,2);check(audioCommands.size()==3,"interrupted notification ignored");
+dispatchMusic(1,1);check(audioCommands.size()==4 && audioCommands.back()==start,"queue loops from start");
+toggle(1);dispatchMusic(1,1);
+check(audioCommands.size()==5 && audioCommands.back()==hold,"late completion stays silent while paused");
+toggle(1);check(audioCommands.size()==6 && audioCommands.back()==start,"resume starts next loop");
+loopMusic=false;toggle(1);dispatchMusic(1,1);toggle(1);
+check(musicFinished && audioCommands.size()==7,"completed queue stays silent when not looping");
+toggle(1);finished=true;toggle(1);
+check(!musicFinished && !paused && audioCommands.size()==8 && audioCommands.back()==start,"replay resets queue");
+return 0;}
 now=500;dispatchTimer(1,1);
 check(current==1 && previousBitmap && timers[2]==(mode?100U:16U),"start incoming transition");
 if(scenario=="pixelate" || scenario=="pixelate-duration"){
@@ -174,6 +197,8 @@ class NativeTimingTests(unittest.TestCase):
         functions = source[source.index("static bool loadFrame()"):source.index("static void drawFrame(")]
         timer = source[source.index("    case WM_TIMER:")+len("    case WM_TIMER:"):
                        source.index("    case MM_MCINOTIFY:")]
+        music = source[source.index("    case MM_MCINOTIFY:")+len("    case MM_MCINOTIFY:"):
+                       source.index("    case WM_COMMAND:")]
         (cls.root / "slideshow_rules.h").write_text(player_geometry("cpp"))
         from officertools.engine.slideshow_rules import EFFECTS
         sequences = []
@@ -197,7 +222,7 @@ class NativeTimingTests(unittest.TestCase):
                                source.index("    return true;\n}", source.index("static bool updateUnevenFrame("))]
         (cls.root / "native.cpp").write_text(
             HARNESS.replace("__TIMING__", timing).replace("__FUNCTIONS__", functions)
-            .replace("__TIMER__", timer).replace("__UNEVEN_UPDATE__", uneven_update))
+            .replace("__TIMER__", timer).replace("__MUSIC__", music).replace("__UNEVEN_UPDATE__", uneven_update))
         compiled = compile_harness(cls.root / "native.cpp")
         if compiled.returncode:
             cls.temporary.cleanup()
@@ -214,6 +239,9 @@ class NativeTimingTests(unittest.TestCase):
 
     def test_original_step_pause_hold_end_and_replay(self):
         self.run_scenario("step")
+
+    def test_music_completion_racing_pause_and_replay(self):
+        self.run_scenario("music")
 
     def test_exact_callbacks_use_actual_elapsed_time(self):
         self.run_scenario("jitter-exact")

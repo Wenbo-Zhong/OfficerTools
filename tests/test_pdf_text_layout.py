@@ -75,7 +75,9 @@ class PdfTextLayoutTests(unittest.TestCase):
         # do not quietly turn all rotated text into uneditable page images.
         result = run(Job("pdf-to-word", {"file": str(self.pdf), "word-mode": "positioned"},
                          self.root/"rotated-word"))
-        self.assertIn("LibreOffice 目前会忽略框内文字旋转", result.message)
+        self.assertIn("第 1 页保留原生旋转文本框，部分阅读器会忽略框内文字旋转，请在 Microsoft Word 中核对。",
+                      result.message)
+        self.assertNotIn("LibreOffice", result.message)
         with zipfile.ZipFile(result.files[0]) as archive:
             xml = archive.read("word/document.xml")
             self.assertIn(b"Rotate 90", xml)

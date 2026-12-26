@@ -28,6 +28,9 @@ def chm_to_pdf(job: Job) -> Result:
         action = "已保留对应空白页和书签" if job.flag("chm-keep-missing") else "已跳过"
         message += "\n目录中有 {} 个章节文件缺失，{}。\n{}".format(
             len(report["missing"]), action, "\n".join(report["missing"][:20]))
+    if report["missing_anchors"]:
+        message += "\n目录中有 {} 个锚点未定位，已指向对应章节开头。\n{}".format(
+            len(report["missing_anchors"]), "\n".join(report["missing_anchors"][:20]))
     if report["unresolved"]:
         message += "\n以下 {} 个链接未找到目标，已跳过：\n{}".format(len(report["unresolved"]), "\n".join(report["unresolved"][:20]))
     if report["script_chapters"] and (report["renderer"] != "chromium" or not job.flag("chm-scripts")):

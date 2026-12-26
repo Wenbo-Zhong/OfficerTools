@@ -94,6 +94,43 @@ class PskImportTests(unittest.TestCase):
             manual = import_project(plan, directory, self.mapping, "4", ".5")
             self.assertEqual(manual["transition-timing"], "duration")
 
+    def test_relocated_nested_assets_resolve_by_complete_archive_path_only(self):
+        def configure(root):
+            first, second = root.findall("./Images/Image")
+            first.set("NewImageName", r"C:\失效\不存在.png")
+            first.set("NewImage", r"C:\旧工程\相册\甲\透明.png")
+            second.set("NewImageName", r"D:\另一个路径\相册\乙\透明.png")
+            track = root.find("./Musics/Music")
+            track.set("NewMusicName", r"X:\失效\甲\同名.wav")
+            track.text = r"D:\迁移后\乙\同名.wav"
+            ET.SubElement(root.find("Musics"), "Music").text = r"D:\迁移后\乙\同名.wav"
+            root.find("./Configs/BackgroundImage").text = r"X:\旧目录\相册\乙\透明.png"
+
+        def png(color):
+            stream = io.BytesIO()
+            Image.new("RGBA", (8, 9), color).save(stream, "PNG")
+            return stream.getvalue()
+
+        left, right = png((10, 20, 30, 64)), png((20, 30, 40, 128))
+        extra = {"相册/甲/透明.png": left, "相册/乙/透明.png": right,
+                 "乙/同名.wav": b"second", "甲/同名.wav": b"first"}
+        fixture(self.source, extra, configure=configure)
+        plan = read_project(self.source)
+        self.assertEqual(plan.music, ["甲/同名.wav", "乙/同名.wav"])
+        folder = self.root / "导入"
+        import_project(plan, folder, self.mapping, "4", ".5")
+        moved = folder.rename(self.root / "移动后")
+        values = load_project(moved / "project.json")
+        self.assertEqual([Path(p).read_bytes() for p in values["files"].split("|")], [left, right])
+        self.assertEqual(Path(values["background-image"]).read_bytes(), right)
+        self.assertEqual([Path(p).read_bytes() for p in values["music"].split("|")], [b"first", b"second"])
+        # Matching only the leaf folder cannot disambiguate a partial path.
+        extra["另一个相册/甲/透明.png"] = right
+        del extra["相册/甲/透明.png"]
+        fixture(self.source, extra, configure=configure)
+        with self.assertRaisesRegex(ValueError, "同名不唯一"):
+            read_project(self.source)
+
     def test_partial_or_invalid_timing_requires_manual_choice(self):
         plan = read_project(self.source)
         self.assertIsNone(original_timing(plan))

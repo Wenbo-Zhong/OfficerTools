@@ -66,6 +66,8 @@ def sample_keys(job):
                            "password": job.opt("sample-password")}, job.outdir,
                  cancel=job.cancel)
     match_mask = job.flag("match-mask")
+    pixel_mode = job.opt("match") in ("pdf-exact", "pdf-similar")
+    pixels = 0
     keys, pages, log = {}, {}, []
     with open_pdf(source) as doc:
         for page, index in pairs:
@@ -79,17 +81,36 @@ def sample_keys(job):
                 raise ValueError("样本第 {} 页有 {} 个独立图片对象，图片序号 {} 超出范围。".format(
                     page, len(images), index))
             xref, mask, width, height = images[index-1]
+            label = "{}:{}".format(page, index)
+            if pixel_mode:
+                if xref not in keys:
+                    pixels += width * height
+                    if pixels > 64_000_000:
+                        raise ValueError("选中的样本图片过大，请分批选择或改用原始流匹配。")
+                    keys[xref] = (label, sample_pixels(doc, xref, mask, match_mask))
+                log.append("样本 {} · 对象 {} · {}×{} · 解码像素".format(label, xref, width, height))
+                continue
             key, size = stream_key(doc, xref, mask, match_mask)
             if not key:
                 raise ValueError("样本第 {} 页图片 {} 没有可读取的非空原始流。".format(page, index))
-            label = "{}:{}".format(page, index)
             keys.setdefault(key, []).append(label)
             log.append("样本 {} · 对象 {} · {}×{} · {} 字节 · MD5 {}{}".format(
                 label, xref, width, height, size, key[0],
                 " · 软蒙版 " + (key[1] or "无") if match_mask else ""))
+    if pixel_mode:
+        log.append("共 {} 个样本，按解码后的图片匹配。{}".format(
+            len(pairs), "核对透明度。" if match_mask else "忽略独立软蒙版。"))
+        return list(keys.values()), log
     log.append("共 {} 个样本，{} 种匹配内容。按原始图片流匹配，不比较坐标、矩阵或对象号。{}".format(
         len(pairs), len(keys), "同时核对独立软蒙版。" if match_mask else "忽略独立软蒙版。"))
     return keys, log
+
+
+def sample_pixels(doc, xref, mask, match_mask):
+    image = decoded_image(doc, xref, mask if match_mask else 0)
+    if not match_mask:
+        image.putalpha(255)
+    return image
 
 
 def decoded_image(doc, xref, mask):

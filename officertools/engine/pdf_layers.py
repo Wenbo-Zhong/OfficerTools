@@ -63,7 +63,7 @@ class Paint:
     native_group: bool = False
     group_blends: bool = False
     native_group_colors: bool = False
-    multiply_fills: bool = False
+    knockout_modes: frozenset = frozenset()
 
 
 @dataclass
@@ -151,7 +151,7 @@ class PaintTree:
                 native_group = False
                 group_blends = False
                 native_group_colors = False
-                multiply_fills = False
+                knockout_modes = frozenset()
                 raster = masked or text_clip or state.get(b"cs") == "/Pattern" or state.get(b"CS") == "/Pattern"
                 reason = "软蒙版或文字/图案裁剪" if raster else ""
                 if op == b"Do":
@@ -174,7 +174,7 @@ class PaintTree:
                             form, form.get("/Resources", resources), self.reader, state, depth+1,
                             allow_alpha=True)
                         if not native_group and not raster:
-                            from .pdf_blend import NONSEPARABLE_MODES
+                            from .pdf_blend import NONSEPARABLE_MODES, SUPPORTED_MODES
                             used_modes = set()
                             group_blends = compositable_group(
                                 form, form.get("/Resources", resources), self.reader, state, depth+1,
@@ -186,10 +186,10 @@ class PaintTree:
                             if (not native_group and _boolean(group.get("/I")) and _boolean(group.get("/K"))
                                     and compositable_group(form, form.get("/Resources", resources),
                                                            self.reader, state, depth+1, allow_backdrop=True,
-                                                           allow_knockout=True, sample_inner_multiply=True,
+                                                           allow_knockout=True, sample_inner_blends=True,
                                                            used_modes=used_modes)):
                                 native_group = group_blends = native_group_colors = True
-                                multiply_fills = "Multiply" in used_modes
+                                knockout_modes = frozenset(used_modes.intersection(SUPPORTED_MODES))
                             if not native_group and compositable_group(
                                     form, form.get("/Resources", resources), self.reader, state,
                                     depth+1, allow_backdrop=True):
@@ -208,7 +208,7 @@ class PaintTree:
                 paint.native_group = native_group
                 paint.group_blends = group_blends
                 paint.native_group_colors = native_group_colors
-                paint.multiply_fills = multiply_fills
+                paint.knockout_modes = knockout_modes
         return stream
 
     def isolated(self, selected, extract=False, remove_mask=False):
@@ -416,12 +416,12 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
                             group_paths = editable_group_regions(
                                 current, blends=evaluator, isolated_knockout=True,
                                 sample_knockout_colors=paint.native_group_colors,
-                                multiply_fills=paint.multiply_fills)
+                                knockout_modes=paint.knockout_modes)
                         if group_paths and paint.native_group_colors:
                             from .pdf_backdrop import native_region_colors
                             try:
                                 group_paths = native_region_colors(current, group_paths, checkpoint,
-                                                                  verify_fill=paint.multiply_fills)
+                                                                  verify_fill=bool(paint.knockout_modes))
                             except (ValueError, pyclipper.ClipperException):
                                 group_paths = None
                     else:
@@ -464,7 +464,7 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
                         span["appearance_preserved"] = True
                     reasons.add("文字与后续对象重叠")
         report = {"scope": "objects", "count": sum(raster for *_, raster in layers), "reasons": sorted(reasons)}
-        sampled = sum(len(paths) for paint, _, paths, _, raster in layers if paint.multiply_fills and not raster)
+        sampled = sum(len(paths) for paint, _, paths, _, raster in layers if paint.knockout_modes and not raster)
         if sampled:
             report["composited_regions"] = sampled
         return ([block for _, text, _, _, _ in layers for block in text],

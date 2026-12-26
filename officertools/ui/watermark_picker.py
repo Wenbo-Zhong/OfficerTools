@@ -13,6 +13,75 @@ from officertools.engine.pdf.image_streams import decoded_image, page_images, sa
 from .widgets import pill
 
 
+class RepairPicker:
+    """Drag in the scan's own coordinate system, without page overlays."""
+
+    def __init__(self, host):
+        from officertools.engine.pdf.scan_repair import selection_image
+        self.host = host
+        options = host.values()
+        options["file"] = options["file"].split("|")[0]
+        if not options["file"]:
+            raise ValueError("请先添加扫描 PDF。")
+        page, scan = selection_image(Job(host.tool.id, options, host.outdir()))
+        self.size = scan.size
+        scan.thumbnail((int(host.win.winfo_screenwidth() * .75), int(host.win.winfo_screenheight() * .65)),
+                       Image.Resampling.LANCZOS)
+        self.display = scan.size
+        self.start = self.rect = None
+        self.window = tk.Toplevel(host.win)
+        self.window.title(f"框选修补区 · {Path(options['file']).name} · 第 {page} 页")
+        self.window.transient(host.win)
+        self.window.bind("<Escape>", lambda _: self.window.destroy())
+        body = ttk.Frame(self.window, padding=host.app.px(12))
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text="拖动框选水印，四周留出背景。队列中所有选定页将使用同一像素区域。").pack(anchor="w")
+        self.photo = ImageTk.PhotoImage(scan, master=self.window)
+        self.canvas = tk.Canvas(body, width=scan.width, height=scan.height, borderwidth=0,
+                                highlightthickness=0, cursor="crosshair")
+        self.canvas.pack(pady=8)
+        self.canvas.create_image(0, 0, image=self.photo, anchor="nw")
+        self.canvas.bind("<Button-1>", self.begin)
+        self.canvas.bind("<B1-Motion>", self.drag)
+        self.canvas.bind("<ButtonRelease-1>", self.drag)
+        self.apply = ttk.Button(body, text="使用选区并启用预览", command=self.accept, state="disabled")
+        self.apply.pack(side="right")
+        ttk.Button(body, text="取消", command=self.window.destroy).pack(side="right", padx=8)
+        self.status = ttk.Label(body, text="仅推算背景，无法还原被遮挡文字。")
+        self.status.pack(side="left")
+        self.window.grab_set()
+
+    def begin(self, event):
+        self.start = event.x, event.y
+        self.drag(event)
+
+    def drag(self, event):
+        if self.start is None:
+            return
+        x0, x1 = sorted((self.start[0], event.x))
+        y0, y1 = sorted((self.start[1], event.y))
+        self.canvas.delete("selection")
+        w, h = self.display
+        width, height = self.size
+        left, top = x0*width//w, y0*height//h
+        right, bottom = (x1*width+w-1)//w, (y1*height+h-1)//h
+        self.rect = None
+        if (x0 < x1 and y0 < y1 and 0 < left and 0 < top and right < width and bottom < height
+                and min(right-left, bottom-top) < 128):
+            self.rect = f"{left},{top},{right-left},{bottom-top}"
+        self.canvas.create_rectangle(x0, y0, x1, y1, outline="#128763" if self.rect else "#e74660",
+                                     width=2, tags="selection")
+        self.status.configure(text=self.rect or "请避开边缘，短边小于 128 个原图像素。")
+        self.apply.configure(state="normal" if self.rect else "disabled")
+
+    def accept(self):
+        if self.rect:
+            for key, value in (("repair-rect", self.rect), ("repair-mask", ""),
+                               ("match", "scan-repair"), ("preview", "1")):
+                self.host.vars[key].set(value)
+            self.window.destroy()
+
+
 class WatermarkPicker:
     page_size = 6
 
@@ -20,6 +89,7 @@ class WatermarkPicker:
         self.host = host
         app = host.app
         options = host.values()
+        self.match = options["match"] if options["match"] in ("pdf-exact", "pdf-similar") else "stream-md5"
         path = options["sample-pdf"] or options["file"].split("|")[0]
         if not path:
             raise ValueError("请先选择样本 PDF，或在输入队列中添加 PDF。")
@@ -33,7 +103,7 @@ class WatermarkPicker:
             self.page = 1
             try:
                 self.page = min(len(self.doc), sample_number(options["sample-page"]))
-                if options["match"] == "stream-md5" and options["sample-pdf"]:
+                if options["match"] == self.match and options["sample-pdf"]:
                     self.selected.update(sample_selection(str(self.page), options["sample-index"]))
             except ValueError:
                 pass  # The dialog can replace an invalid manual selection.
@@ -160,7 +230,7 @@ class WatermarkPicker:
         if not self.selected:
             return
         options = {"sample-pdf": str(self.path), "sample-password": self.password,
-                   "sample-page": str(self.page), "match": "stream-md5", "preview": "1",
+                   "sample-page": str(self.page), "match": self.match, "preview": "1",
                    "sample-index": ",".join("{}:{}".format(*pair) for pair in sorted(self.selected))}
         for key, value in options.items():
             self.host.vars[key].set(value)

@@ -25,11 +25,16 @@ def otsu(image):
 
 
 def estimate_angle(image, maximum=10, check=lambda: None, method="projection", trim_sample=True):
+    if method == "hough-vertical":
+        # A quarter turn is lossless. Estimate from columns while keeping the
+        # original output axes and the same sign convention for correction.
+        image = image.transpose(Image.Transpose.ROTATE_90)
+        method = "hough"
     if method == "hough":
         from officertools.engine.scan_geometry import hough_angle
         return hough_angle(image, maximum, otsu, check, trim_sample)
     if method != "projection":
-        raise ValueError("请选择 hough 或 projection 纠偏算法。")
+        raise ValueError("请选择 hough、hough-vertical 或 projection 纠偏算法。")
     maximum = max(0.2, min(90, float(maximum)))
     small = image.convert("L")
     small.thumbnail((900, 900))
@@ -142,8 +147,35 @@ def detect_orientation(image, job):
     return 0, reason + "，保留原朝向"
 
 
-def scan_orientation(image, job):
+def page_angles(spec, count, *, quarter_turns=False):
+    """Use one-based source page numbers, before blank-page removal."""
+    from .basic import parse_ranges
+    if not spec.strip():
+        return {}
+    result = {}
+    for entry in spec.replace("，", ",").replace("：", ":").split(","):
+        pages, _, raw = entry.partition(":")
+        if not re.fullmatch(r"\s*\d+(?:\s*-\s*\d+)?\s*", pages):
+            raise ValueError("逐页角度请按 页码:角度 填写，例如 1:0,2-3:90。")
+        if quarter_turns:
+            if raw.strip() not in ("0", "90", "180", "270"):
+                raise ValueError("逐页顺时针转向只接受 0、90、180 或 270。")
+            value = int(raw)
+        else:
+            if not re.fullmatch(r"[+-]?\d+(?:\.\d)?", raw.strip()) or abs(float(raw)) > 90:
+                raise ValueError("逐页纠偏角度须在 -90 至 90 度之间，最多一位小数。")
+            value = float(raw)
+        for index in parse_ranges(pages, count):
+            if index in result:
+                raise ValueError(f"第 {index+1} 页重复指定了角度，请合并设置。")
+            result[index] = value
+    return result
+
+
+def scan_orientation(image, job, override=None):
     """An explicit correction applies only to the selected scan pages/images."""
+    if override is not None:
+        return -override, f"逐页指定顺时针转向 {override}°"
     manual = job.opt("orientation-rotate", "0")
     if manual not in ("0", "90", "180", "270"):
         raise ValueError("手动顺时针旋转请选择 0、90、180 或 270 度。")

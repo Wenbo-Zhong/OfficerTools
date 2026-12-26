@@ -74,6 +74,8 @@ class TaskActions:
         job = Job(self.tool.id, self.values(), self.outdir(),
                   progress=lambda value, text: self.events.put(("progress", (value, text))),
                   cancel=self.cancel_event)
+        if job.tool in ("screen-record", "gif-record") and sys.platform == "win32":
+            job.selected_layout = getattr(self, "selected_layout", None)
         self.active_job = job
         if job.tool == "screen-record" or (job.tool == "autocopy" and job.opt("watch-source")
                                             and not job.flag("watch-preview")):

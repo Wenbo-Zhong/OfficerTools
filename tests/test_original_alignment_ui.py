@@ -106,6 +106,40 @@ class OriginalAlignmentUiTests(unittest.TestCase):
         self.assertIn("按存储顺序导出", host.log.get("1.0", "end"))
         host.win.destroy()
 
+    def test_scan_picker_cancel_reverse_drag_and_preview(self):
+        source = self.folder / "含水印的扫描件.pdf"
+        stream = io.BytesIO()
+        Image.new("L", (301, 199), 230).save(stream, "PNG")
+        with fitz.open() as document:
+            document.new_page()
+            page = document.new_page(width=602, height=398)
+            page.insert_image(page.rect, stream=stream.getvalue())
+            document.save(source)
+        host = self.tool("pdf-remove-watermark")
+        for key, value in (("file", str(source)), ("ranges", "2"), ("preview", "0"),
+                           ("repair-mask", "keep.png")):
+            host.vars[key].set(value)
+        before = host.values()
+        picker = host.choose_scan_repair()
+        picker.window.destroy()
+        self.assertEqual(host.values(), before)
+        host.win.deiconify()
+        host.win.update()
+        picker = host.choose_scan_repair()
+        picker.window.update()
+        picker.canvas.event_generate("<Button-1>", x=91, y=72)
+        picker.canvas.event_generate("<B1-Motion>", x=0, y=37)
+        self.assertIsNone(picker.rect)
+        picker.canvas.event_generate("<ButtonRelease-1>", x=32, y=37)
+        self.assertEqual(picker.rect, "32,37,59,35")
+        picker.apply.invoke()
+        self.assertEqual(host.vars["match"].get(), "scan-repair")
+        self.assertEqual(host.vars["preview"].get(), "1")
+        self.assertEqual(host.vars["repair-mask"].get(), "")
+        self.assertEqual(host.vars["repair-rect"].get(), "32,37,59,35")
+        self.assertEqual(host.vars["ranges"].get(), "2")
+        host.win.destroy()
+
     def test_watermark_picker_across_pages_accept_cancel_and_preview(self):
         source = self.folder / "水印.pdf"
         stream_fixture(source, masks=True)
@@ -154,6 +188,26 @@ class OriginalAlignmentUiTests(unittest.TestCase):
             self.assertEqual(doc[0].get_pixmap().pixel(15, 25), (255, 255, 255))
             self.assertEqual(doc[0].get_pixmap().pixel(15, 65), (255, 0, 0))
         self.assertEqual(source.read_bytes(), before)
+        host.win.destroy()
+
+    def test_reopen_picker_keeps_pdf_similarity_and_requires_preview(self):
+        source = self.folder / "样本.pdf"
+        stream_fixture(source, masks=True)
+        host = self.tool("pdf-remove-watermark")
+        host.vars["file"].set(str(source))
+        host.vars["match"].set("pdf-similar")
+        host.vars["preview"].set("0")
+        picker = host.choose_watermark_samples()
+        picker.checks[1, 1].invoke()
+        picker.apply.invoke()
+        self.assertEqual(host.vars["match"].get(), "pdf-similar")
+        self.assertEqual(host.vars["preview"].get(), "1")
+        again = host.choose_watermark_samples()
+        self.assertEqual(again.selected, {(1, 1)})
+        again.window.destroy()
+        self.execute(host)
+        self.assertIn("找到 5", host.log.get("1.0", "end"))
+        self.assertFalse(list(host.outdir().glob("*_no_watermark.pdf")))
         host.win.destroy()
 
 

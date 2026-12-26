@@ -88,7 +88,7 @@ proc qa::run {expected} {
 proc qa::watermark {} {
     variable main
     variable src
-    set preview [field 只查找并输出匹配报告]
+    set preview [field 仅预览匹配报告或*]
     eq [$preview instate selected] 1
     input [field "PDF 文件"] [file join $src marks.pdf]
     set open "查看并勾选 PDF 中的图片"
@@ -102,7 +102,7 @@ proc qa::watermark {} {
     [one [find $picker TCheckbutton "#1 *"]] invoke
     press $picker 取消
     eq [$ids get] 1
-    eq [[field 样板匹配方式] get] exact
+    eq [[field 处理方式] get] exact
     eq [[field 样本\ PDF（留空*] get] ""
     $preview invoke
     press $main $open
@@ -112,7 +112,7 @@ proc qa::watermark {} {
     [one [find $picker TCheckbutton "#1 *"]] invoke
     press $picker 使用所选样本
     eq [$ids get] 1:4,2:1
-    eq [[field 样板匹配方式] get] stream-md5
+    eq [[field 处理方式] get] stream-md5
     eq [$preview instate selected] 1
     input [field "样本 PDF 默认页码"] 2.0
     press $main $open
@@ -123,7 +123,7 @@ proc qa::watermark {} {
     eq [[one [find $picker TButton 使用所选样本]] instate disabled] 1
     press $picker 取消
     eq [$ids get] 1:4,2:1
-    [field 流匹配时也核对*] invoke
+    [field {使用 PDF 样本时也核对*}] invoke
     run "找到 5 个图片水印"
     set out [file join $::env(APPDATA) OfficerTools output pdf-remove-watermark]
     eq [glob -nocomplain -directory $out *.pdf] {}
@@ -139,6 +139,57 @@ proc qa::watermark {} {
     run "已移除 5 个匹配图片水印"
     eq [llength [glob -directory $out *.txt]] 2
     eq [llength [glob -directory $out *.pdf]] 1
+    repair
+}
+proc qa::repair {} {
+    variable main
+    variable root
+    variable src
+    set out [file join $root repair]
+    file mkdir $out
+    proc ::tk_chooseDirectory {args} {return [file join $::qa::root repair]}
+    press $main 输出位置
+    input [field "PDF 文件"] [file join $src scan.pdf]
+    input [field 页码范围*] 1
+    set preview [field 仅预览匹配报告或*]
+    set rect [field 扫描修补矩形*]
+    set open 在扫描底图上框选修补区
+    set apply 使用选区并启用预览
+    eq [$preview instate selected] 0
+    press $main $open
+    set dlg [child 框选修补区*scan.pdf*]
+    set canvas [one [find $dlg Canvas]]
+    until {expr {[winfo ismapped $canvas]}}
+    set button [one [find $dlg TButton $apply]]
+    eq [$button instate disabled] 1
+    event generate $canvas <ButtonPress-1> -x 0 -y 0
+    event generate $canvas <ButtonRelease-1> -x 75 -y 64
+    eq [$button instate disabled] 1
+    event generate $canvas <ButtonPress-1> -x 56 -y 48
+    event generate $canvas <ButtonRelease-1> -x 75 -y 64
+    eq [$button instate disabled] 0
+    press $dlg 取消
+    eq [$rect get] ""
+    eq [[field 处理方式] get] stream-md5
+    eq [$preview instate selected] 0
+    press $main $open
+    set dlg [child 框选修补区*scan.pdf*]
+    set canvas [one [find $dlg Canvas]]
+    until {expr {[winfo ismapped $canvas]}}
+    event generate $canvas <ButtonPress-1> -x 75 -y 64
+    event generate $canvas <B1-Motion> -x 56 -y 48
+    event generate $canvas <ButtonRelease-1> -x 56 -y 48
+    press $dlg $apply
+    eq [$rect get] "56,48,19,16"
+    eq [[field 处理方式] get] scan-repair
+    eq [$preview instate selected] 1
+    run 仅预览，左侧为原图
+    eq [glob -nocomplain -directory $out *.pdf] {}
+    eq [llength [glob -directory $out *.png]] 1
+    $preview invoke
+    run 已另存修补后的
+    eq [llength [glob -directory $out *.pdf]] 1
+    eq [llength [glob -directory $out *.png]] 1
 }
 proc qa::chm {} {
     variable src
@@ -231,6 +282,42 @@ proc qa::psk {} {
     set dlg [child 导入原版*]
     eq [[one [find $dlg TCheckbutton "*3%*30 ms*"]] instate selected] 1
     press $dlg 取消
+    # Set the project clock to values that differ from the template.
+    # Do not edit the export dialog's defaults: test inheritance and re-import.
+    eq [[field 转场计时] get] 按原版百分比步进
+    input [field 百分比步长*] 7
+    input [field 步进间隔*] 51
+    set exact [field 精确计时*]
+    eq [$exact instate selected] 1
+    $exact invoke
+    proc ::tk_getSaveFile {args} {return [file join $::qa::root timed.psk]}
+    press $main 导出原版\ PSK
+    set dlg [child 导出原版*]
+    set timing [winfo parent [one [find $dlg TCheckbutton 精确计时]]]
+    set entries [find $timing TEntry]
+    eq [llength $entries] 3
+    eq [[lindex $entries 1] get] 7
+    eq [[lindex $entries 2] get] 51
+    eq [[one [find $dlg TCheckbutton 精确计时]] instate selected] 0
+    set i 0
+    foreach w [find $dlg TCombobox] {$w current $i; incr i}
+    eq $i 2
+    press $dlg "选择位置并导出 PSK"
+    until {expr {![winfo exists $dlg]}}
+    set ::qa::openPath [file join $root timed.psk]
+    eq [file exists $::qa::openPath] 1
+    press $main 打开幻灯片工程
+    set dlg [child 导入原版*]
+    eq [[one [find $dlg TCheckbutton "*7%*51 ms*精确计时关闭*"]] instate selected] 1
+    set i 0
+    foreach w [find $dlg TCombobox] {$w current [incr i]}
+    eq $i 2
+    press $dlg 选择保存位置并导入
+    until {expr {![winfo exists $dlg]}}
+    eq [file exists [file join $root timed-导入 project.json]] 1
+    eq [[field 百分比步长*] get] 7
+    eq [[field 步进间隔*] get] 51
+    eq [[field 精确计时*] instate selected] 0
     log [[one [find $main Text]] get 1.0 end]
 }
 proc qa::start {} {
@@ -239,6 +326,7 @@ proc qa::start {} {
         proc ::tk_messageBox {args} {set ::qa::dialogError $args; return cancel}
         set main [one [winfo children .]]
         eq [wm title $main] $::env(OT_CANDIDATE_TITLE)
+        until {expr {[winfo ismapped $main]}}
         eq [winfo ismapped $main] 1
         log [list [info nameofexecutable] [wm title $main]]
         switch -exact -- $::env(OT_CANDIDATE_TEST) {

@@ -13,7 +13,7 @@ from PIL import Image
 from .common import checkpoint, run_cmd
 from .ocr_geometry.confirmation import _confirmation_detector
 from .ocr_geometry.crops import _crop_recognition
-from .ocr_geometry.ink import _ink
+from .ocr_geometry.ink import _components, _ink
 
 
 def _overlaps(left, right):
@@ -42,6 +42,165 @@ def _measured_caption(rows, measured):
     line = next((node for node in words[0].iterancestors()
                  if "ocr_line" in node.classes or "ocrx_line" in node.classes), None)
     return line is not None and line.find_class("ocrx_word") == words
+
+
+def _display_crops(image, node, box, token, spaced, score):
+    """Require every hOCR glyph to match an independent ink component."""
+    x, y, right, bottom = box
+    if not (0 <= x < right <= image.width and 0 <= y < bottom <= image.height
+            and (right-x)*(bottom-y) <= 262144):
+        return
+    gray, mask = _ink(image.crop(box))
+    runs = _components(mask)
+    glyphs = node.find_class("ocrx_cinfo")
+    if len(runs) != len(token) or len(glyphs) != len(token):
+        return
+    for char, glyph, (a, b, c, d) in zip(token, glyphs, runs):
+        title = glyph.get("title", "")
+        bounds = re.search(r"\bx_bboxes\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", title)
+        confidence = re.search(r"\bx_conf\s+(\d+(?:\.\d+)?)(?=;|\s|$)", title)
+        if (glyph.text_content() != char or not bounds or not confidence
+                or not 95 <= float(confidence[1]) <= 100
+                or tuple(map(int, bounds.groups())) != (x+a, y+b, x+c, y+d)):
+            return
+    # A spaced heading can contain a separator read as a letter when read
+    # together. Re-read each measured part, including the separator itself.
+    parts = list(re.finditer(r"[A-Z0-9]+|[^A-Z0-9]", token)) if spaced else []
+    if len(parts) == 3 and all(len(piece[0]) >= 3 for piece in (parts[0], parts[2])):
+        return [(piece[0], (runs[piece.start()][0], min(r[1] for r in runs[piece.start():piece.end()]),
+                            runs[piece.end()-1][2], max(r[3] for r in runs[piece.start():piece.end()])),
+                 gray, 90) for piece in parts]
+    if score >= 85:
+        return [(token, (0, 0, *gray.size), gray, 85)]
+
+
+def recover_display_lines(image_path, report, tsv, hocr, detector):
+    """Confirm unique suffixes of otherwise unplaced headings and captions.
+
+    A damaged line prefix is never assigned. All accepted words must have
+    physical TSV and hOCR evidence, literal transcript offsets, and two
+    independent readings of the original pixels.
+    """
+    from .ocr_alignment import normalized
+
+    if not detector or "ocr_header" not in hocr and "ocr_caption" not in hocr:
+        return
+    options = detector[1]
+    if (not report["unplaced"] or "--psm" not in options or options[options.index("--psm")+1] != "3"
+            or "-l" not in options or "eng" not in options[options.index("-l")+1].split("+")):
+        return
+    root = html.fromstring(hocr.encode("utf-8"), parser=html.HTMLParser(encoding="utf-8"))
+    special = root.find_class("ocr_caption") + root.find_class("ocr_header")
+    if not special:
+        return
+    # measured_characters indexes by word bounds. An ambiguous duplicate
+    # must not replace the verified word when the final map is assembled.
+    measured = Counter()
+    for word in root.find_class("ocrx_word"):
+        bounds = re.search(r"\bbbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", word.get("title", ""))
+        if bounds:
+            measured[tuple(map(int, bounds.groups()))] += 1
+    records, all_words = {}, []
+    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t"):
+        if row.get("level") != "5" or not row.get("text", "").strip():
+            continue
+        try:
+            line = tuple(int(row[k]) for k in ("block_num", "par_num", "line_num"))
+            x, y, w, h = (int(row[k]) for k in ("left", "top", "width", "height"))
+            score = float(row["conf"])
+        except (KeyError, ValueError, TypeError):
+            return
+        box = (x, y, x+w, y+h)
+        if box in records:
+            return
+        records[box] = (line, row["text"], score)
+        all_words.append(row["text"])
+    text = report["transcript"]
+    query, offsets = normalized(text)
+    source = normalized("".join(all_words))[0]
+    occupied = {tuple(m["line"]) for m in report["matches"]}
+    candidates = []
+    for node in special:
+        words = node.find_class("ocrx_word")
+        if not 2 <= len(words) <= 24:
+            continue
+        suffix = []
+        for word in reversed(words):
+            bounds = re.search(r"\bbbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)", word.get("title", ""))
+            if not bounds:
+                break
+            box = tuple(map(int, bounds.groups()))
+            if box not in records or measured[box] != 1:
+                break
+            line, token, score = records[box]
+            # Leading folios are often fused with an adjacent ornament. A
+            # number may end an alphabetic title, never anchor its beginning.
+            if token.isdecimal() and suffix and not suffix[0][2].isdecimal():
+                break
+            if (line in occupied or not 0 <= score <= 100
+                    or not re.fullmatch(r"[A-Z0-9]+(?:[-&/][A-Z0-9]+)?", token)
+                    or len(token) > 32 or suffix and (suffix[0][0] != line or box[2] >= suffix[0][1][0])):
+                break
+            suffix.insert(0, (line, box, token, score, word))
+        if not suffix:
+            continue
+        literal = "".join(row[2] for row in suffix)
+        if sum(c.isalpha() for c in literal) < 10 or len(literal) > 128:
+            continue
+        key = literal.lower()
+        start = query.find(key)
+        if (start < 0 or query.find(key, start+1) >= 0
+                or source.find(key) < 0 or source.find(key) != source.rfind(key)):
+            continue
+        indexes = offsets[start:start+len(key)]
+        first, last = indexes[0], indexes[-1]+1
+        if ((first and not text[first-1].isspace()) or text[last:].lstrip(" \t")[:1] not in ("", "\r", "\n")
+                or re.sub(r"[ \t]+", "", text[first:last]) != literal):
+            continue
+        if any(_overlaps(box, other) for _, box, *_ in suffix for other in records if other != box):
+            continue
+        if max(row[1][1] for row in suffix) >= min(row[1][3] for row in suffix):
+            continue
+        if len(candidates) >= 16:
+            return
+        candidates.append((suffix, indexes))
+    if not candidates:
+        return
+    companion = _confirmation_detector(detector)
+    if not companion:
+        return
+    with Image.open(image_path) as image, tempfile.TemporaryDirectory(prefix="ocr-display-") as temp:
+        for suffix, indexes in candidates:
+            checkpoint()
+            if any(max(indexes[0], m["text_start"]) < min(indexes[-1]+1, m["text_end"])
+                   or any(_overlaps(row[1], m["box"]) for row in suffix) for m in report["matches"]):
+                continue
+            confirmed, offset = [], 0
+            for line, box, token, score, node in suffix:
+                first = indexes[offset]
+                offset += len(token)
+                end = indexes[offset-1]+1
+                value = text[first:end]
+                if value != token and not re.fullmatch(r"\S(?:[ \t]+\S)+", value):
+                    break
+                crops = _display_crops(image, node, box, token, value != token, score)
+                if not crops:
+                    break
+                evidence = []
+                for part, region, gray, minimum in crops:
+                    readings = [_crop_recognition(gray, region, tool, Path(temp), 7, "eng")
+                                for tool in (detector, companion[0])]
+                    if any(r["detected"] != part or not minimum <= r["confidence"] <= 100 for r in readings):
+                        break
+                    evidence.append(dict(text=part, region=list(region), readings=readings))
+                if len(evidence) != len(crops):
+                    break
+                confirmed.append(dict(text=value, detected=token, text_start=first, text_end=end,
+                                      box=list(box), line=list(line), confidence=score, relation="exact",
+                                      layout_source="tesseract-display-line", crop_readings=evidence,
+                                      confirmation_model=companion[1]))
+            else:
+                report["matches"].extend(confirmed)
 
 
 def recover_primary_captions(image_path, report, tsv, hocr, detector):

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,6 +16,33 @@ from officertools_build.build_support import cached_download, copy_python_notice
 from officertools_build.freeze import dependency_arguments, pillow_resources, spec_dependencies
 from officertools_build.paths import lock_path
 from officertools_build import python_sources
+from officertools_build.prepare_slideshow import player_geometry, verify_player
+
+
+class PlayerPairTests(unittest.TestCase):
+    def test_stale_source_rules_and_wrong_player_rejected_before_copy(self):
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder) / "player.exe"
+            target.write_bytes(b"fixture only")
+            source = "packaging/windows/slideshow_player.cpp"
+            expected = (ROOT / source).read_bytes()
+            header = player_geometry("cpp")
+
+            def write(cpp, rules):
+                with zipfile.ZipFile(target.parent / "source.zip", "w") as archive:
+                    archive.writestr(source, cpp)
+                    archive.writestr("packaging/windows/slideshow_rules.h", rules)
+                    archive.writestr("BUILD.txt", "Template SHA256: " + sha256(target) + "\n")
+
+            for cpp, rules in ((b"old", header), (expected, "old rules")):
+                write(cpp, rules)
+                with self.assertRaisesRegex(RuntimeError, "prepare_slideshow"):
+                    verify_player(target)
+            write(expected, header)
+            verify_player(target)
+            target.write_bytes(b"different build")
+            with self.assertRaisesRegex(RuntimeError, "do not match"):
+                verify_player(target)
 
 
 class DownloadTests(unittest.TestCase):

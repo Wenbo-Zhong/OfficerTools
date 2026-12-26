@@ -6,13 +6,27 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from PIL import Image, ImageOps, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
 from officertools.backup_restore import open_restore_dialog
 from officertools.engine.common import Job, open_folder
 from officertools.engine.duplicate_cleanup import identity, quarantine_photo
 from officertools.engine.files import similar_photo_groups
-from officertools.engine.photo_match import Comparison
+from officertools.engine.photo_match import Comparison, display_rgba
+
+
+def preview_image(frame):
+    """Show transparent areas against a neutral checkerboard, after scaling."""
+    frame.thumbnail((420, 370))
+    if frame.getchannel("A").getextrema() == (255, 255):
+        return frame
+    board = Image.new("RGBA", frame.size, "#eeeeee")
+    pen = ImageDraw.Draw(board)
+    for y in range(0, frame.height, 12):
+        for x in range(12 if y % 24 else 0, frame.width, 24):
+            pen.rectangle((x, y, x+11, y+11), fill="#b8b8b8")
+    board.alpha_composite(frame)
+    return board
 
 
 def recycle_photo(path):
@@ -121,6 +135,12 @@ class PhotoReview:
         bar.pack(fill="x")
         for label, step in (("上一组", -1), ("下一组", 1)):
             ttk.Button(bar, text=label, command=lambda delta=step: self.show_group(delta)).pack(side="left", padx=4)
+        self.frame_bar = ttk.Frame(bar)
+        self.previous_frame = ttk.Button(self.frame_bar, text="上一帧", command=lambda: self.change_frame(-1))
+        self.next_frame = ttk.Button(self.frame_bar, text="下一帧", command=lambda: self.change_frame(1))
+        self.frame_label = ttk.Label(self.frame_bar)
+        for widget in (self.previous_frame, self.frame_label, self.next_frame):
+            widget.pack(side="left", padx=4)
         body = ttk.Frame(self.window)
         body.pack(fill="both", expand=True)
         self.panes = []
@@ -152,11 +172,23 @@ class PhotoReview:
             return
         self.position = min(max(0, self.position + step), len(self.groups) - 1)
         paths = self.groups[self.position]
+        self.frame_index = 0
+        self.preview_errors = set()
+        self.sequence = self.signatures[paths[0]] if self.policy.mode == "safe" else None
+        self.frame_count = len(self.sequence.frames) if self.sequence else 1
+        if self.frame_count > 1:
+            self.frame_bar.pack(side="left", padx=14)
+        else:
+            self.frame_bar.pack_forget()
         self.metrics = []
         for path in paths:
             try:
-                with Image.open(path) as image:
-                    size = ImageOps.exif_transpose(image).size
+                if self.sequence:
+                    first = self.signatures[path].frames[0]
+                    size = first.width, first.height
+                else:
+                    with Image.open(path) as image:
+                        size = image.size
                 info = path.stat()
                 self.metrics.append((size, info.st_size, info.st_mtime_ns))
             except OSError:
@@ -166,8 +198,6 @@ class PhotoReview:
         alternate = next((i for i in range(len(paths)) if i != recommended), recommended)
         self.status.configure(text="第 {} / {} 组 · {} 张图片 · 建议优先保留像素较高的版本".format(
             self.position + 1, len(self.groups), len(paths)))
-        for button in self.remove_buttons:
-            button.configure(state="normal" if len(paths) > 1 else "disabled")
         # Set both selectors before previewing: the previous group's index may
         # be out of range when this group has fewer members.
         for side, index in enumerate((recommended, alternate)):
@@ -175,6 +205,24 @@ class PhotoReview:
             selector.configure(values=["{} {}".format("建议保留 ·" if i == recommended else str(i+1) + " ·",
                                                        path.name) for i, path in enumerate(paths)])
             selector.current(index)
+        self.change_frame(0)
+
+    def change_frame(self, delta):
+        if self.busy:
+            return
+        self.frame_index = min(max(0, self.frame_index + delta), self.frame_count - 1)
+        if self.frame_count > 1:
+            poster = int(self.sequence.has_poster)
+            if poster and self.frame_index == 0:
+                title = "封面（不参与播放）"
+            else:
+                title = "第 {} / {} 帧".format(self.frame_index + 1 - poster, self.frame_count - poster)
+                duration = self.sequence.durations[self.frame_index]
+                if duration:
+                    title += " · {:g} 毫秒".format(duration)
+            self.frame_label.configure(text=title)
+            self.previous_frame.configure(state="normal" if self.frame_index else "disabled")
+            self.next_frame.configure(state="normal" if self.frame_index+1 < self.frame_count else "disabled")
         for side in range(2):
             self.preview(side)
 
@@ -186,13 +234,17 @@ class PhotoReview:
         path = self.groups[self.position][index]
         try:
             with Image.open(path) as image:
-                image = ImageOps.exif_transpose(image)
-                image.thumbnail((420, 370))
-                photo.image = ImageTk.PhotoImage(image.convert("RGBA"), master=self.window)
+                frame = display_rgba(image, self.frame_index)
+                width, height = frame.size
+                transparent = frame.getchannel("A").getextrema()[0] < 255
+                photo.image = ImageTk.PhotoImage(preview_image(frame), master=self.window)
+            self.preview_errors.discard(side)
             photo.configure(image=photo.image, text="")
-            (width, height), size, _ = self.metrics[index]
-            meta.configure(text="{} × {} · {:.1f} KiB\n{}".format(width, height, size / 1024, path))
-        except OSError as exc:
+            size = self.metrics[index][1]
+            meta.configure(text="{} × {} · {:.1f} KiB{}\n{}".format(
+                width, height, size / 1024, " · 含透明像素" if transparent else "", path))
+        except (OSError, ValueError, EOFError, Image.DecompressionBombError) as exc:
+            self.preview_errors.add(side)
             photo.configure(image="", text="无法预览")
             meta.configure(text=str(exc))
         self.compare()
@@ -200,19 +252,30 @@ class PhotoReview:
     def compare(self):
         paths = self.groups[self.position]
         selected = [pane[0].current() for pane in self.panes]
-        if any(index < 0 or index >= len(paths) for index in selected):
-            return
-        if selected[0] == selected[1]:
-            self.comparison.configure(text="左右当前是同一张图片，请选择另一张进行对比。")
-            return
-        a, b = (self.signatures[paths[index]] for index in selected)
-        score = self.policy.score(a, b)
-        if self.policy.mode == "original-pixels":
-            self.comparison.configure(text=(
-                "原版亮度差评分 {:.1f}% · 当前两张{}达到 {}% · 同组仅保证与代表图匹配 · 清理前请核对画面"
-            ).format(score, "已" if score >= self.policy.threshold else "未", self.policy.threshold))
+        valid = all(0 <= index < len(paths) for index in selected)
+        can_move = False
+        if not valid or self.preview_errors:
+            message = "图片无法预览，请重新扫描后再处理。"
+        elif selected[0] == selected[1]:
+            message = "左右当前是同一张图片，请选择另一张进行对比。"
         else:
-            self.comparison.configure(text="结构相似度 {:.1f}% · 颜色、比例及各帧已校验 · 清理前请核对画面".format(score))
+            a, b = (self.signatures[paths[index]] for index in selected)
+            score = self.policy.score(a, b)
+            if score is None:
+                message = "所选图片尺寸不同，请重新扫描后再处理。"
+            elif self.policy.mode == "original-pixels":
+                # A and B can each match the representative without matching
+                # each other. Only enable cleanup for the pair being shown.
+                can_move = score >= self.policy.threshold
+                message = ("原版亮度差评分 {:.1f}% · 当前两张{}达到 {}% · 同组仅保证与代表图匹配 · 清理前请核对画面"
+                           ).format(score, "已" if can_move else "未", self.policy.threshold)
+            else:
+                can_move = self.policy.matches(a, b)
+                message = ("结构相似度 {:.1f}% · 颜色、透明度、比例及各帧已校验 · 清理前请核对画面".format(score)
+                           if can_move else "图片已经变化，请重新扫描后再处理。")
+        self.comparison.configure(text=message)
+        for button in self.remove_buttons:
+            button.configure(state="normal" if can_move and not self.busy else "disabled")
 
     def selection_pair(self, side):
         paths = self.groups[self.position]
@@ -220,8 +283,8 @@ class PhotoReview:
         if len(paths) < 2 or not 0 <= index < len(paths):
             return None
         other = self.panes[1-side][0].current()
-        if other == index or not 0 <= other < len(paths):
-            other = next(i for i in range(len(paths)) if i != index)
+        if other == index or not 0 <= other < len(paths) or self.preview_errors:
+            return None
         return index, paths[index], paths[other]
 
     def check_pair(self, path, kept):

@@ -92,23 +92,32 @@ def read_project(path):
                     or any(node.tag != "Image" for node in root.findall("./Images/*"))):
                 raise ValueError("PSK 包含重复分组或尚未识别的图片记录。")
 
+            by_name = {}
+            for key in members:
+                by_name.setdefault(PurePosixPath(key).name, []).append(key)
+
             def member(reference, *, optional=False):
+                reference = (reference or "").strip()
                 if not reference:
                     if optional:
                         return None
                     raise ValueError("PSK 缺少素材引用。")
-                key = reference.replace("\\", "/").casefold()
+                key = str(PurePosixPath(reference.replace("\\", "/"))).casefold()
                 if key in members:
                     return members[key].filename
-                # The original demo stores absolute Windows paths, but the ZIP
-                # contains hashed basenames. Require an unambiguous basename.
-                name = PurePosixPath(key).name
-                matches = [item for key, item in members.items() if PurePosixPath(key).name == name]
+                # A relocated project can retain its previous extraction root.
+                # Match a whole archived subpath, never a partial parent name
+                # or a path on the host. Flat demo archives still use basenames.
+                matches = by_name.get(PurePosixPath(key).name, [])
+                if len(matches) > 1:
+                    nested = [path for path in matches if "/" in path and key.endswith("/" + path)]
+                    if len(nested) == 1:
+                        return members[nested[0]].filename
                 if not matches and optional:
                     return None
                 if len(matches) != 1:
                     raise ValueError("PSK 素材缺失或同名不唯一：" + reference)
-                return matches[0].filename
+                return members[matches[0]].filename
 
             configs = {}
             section = root.find("Configs")
@@ -119,7 +128,9 @@ def read_project(path):
                     configs[node.tag] = (node.text or "").strip()
             images = []
             for node in root.findall("./Images/Image"):
-                images.append({"member": member(node.get("NewImageName") or node.get("NewImage")),
+                reference = node.get("NewImageName")
+                image = member(reference, optional=True) or member(node.get("NewImage") or reference)
+                images.append({"member": image,
                                "effect": (node.text or "").strip(),
                                "original": dict(node.attrib)})
             if not 1 <= len(images) <= 10000:

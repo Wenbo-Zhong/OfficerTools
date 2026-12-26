@@ -1,5 +1,6 @@
 """Compare displayed photo content, including orientation, colour and frames."""
 from dataclasses import dataclass
+import hashlib
 import math
 
 from PIL import Image, ImageStat
@@ -17,6 +18,7 @@ class FrameSignature:
     mean: float
     deviation: float
     chroma: bytes
+    alpha_digest: bytes = b""
 
 
 @dataclass(frozen=True)
@@ -76,7 +78,36 @@ class Comparison:
             return ("原版亮度差评分 · 阈值 {}% · 按文件名排序，以首张未入组图片作代表；"
                     "单帧 RGB/灰度图长边超过 200 时采样为 200×200，仅比较采样后尺寸相同的图片。"
                     "评分按 0.1% 舍入，100% 也可能有差异，清理前请核对原图。").format(self.threshold)
-        return "安全筛选 · 同组任意两张均需通过画面、颜色、比例及各帧检查。"
+        return "安全筛选 · 同组任意两张均需逐帧核对画面、颜色、比例和透明度。含透明像素的帧须同尺寸、同透明度。"
+
+
+def display_rgba(source, index):
+    """Use the same oriented, colour-managed frame in the scanner and preview."""
+    frame = displayed_frame(source, index)
+    rgba = frame.convert("RGBA")
+    profile = frame.info.get("icc_profile")
+    if not profile:
+        return rgba
+    # Handle palette transparency and retain the original alpha.
+    mode = {"LA": "L", "RGBA": "RGB", "P": "RGB", "PA": "RGB"}.get(frame.mode, frame.mode)
+    frame = srgb_image(frame.convert(mode), profile, "图片")
+    frame.putalpha(rgba.getchannel("A"))
+    return frame
+
+
+def _alpha_digest(frame, checkpoint):
+    # White compositing alone loses the difference between transparent
+    # backgrounds and opaque white. Hash full-resolution alpha in strips to
+    # avoid storing a second full frame or hiding a one-pixel cutout.
+    alpha = frame.getchannel("A")
+    if alpha.getextrema() == (255, 255):
+        return b""
+    digest = hashlib.sha256()
+    rows = max(1, (1 << 20) // alpha.width)
+    for y in range(0, alpha.height, rows):
+        checkpoint()
+        digest.update(alpha.crop((0, y, alpha.width, min(alpha.height, y+rows))).tobytes())
+    return digest.digest()
 
 
 def signature(path, checkpoint=lambda: None):
@@ -90,16 +121,8 @@ def signature(path, checkpoint=lambda: None):
         loop = source.info.get("loop") if count > 1 else None
         for index in range(count):
             checkpoint()
-            frame = displayed_frame(source, index)
-            profile = frame.info.get("icc_profile")
-            if profile:
-                rgba = frame.convert("RGBA")
-                # Handle palette transparency and retain the original alpha.
-                mode = {"LA": "L", "RGBA": "RGB", "P": "RGB", "PA": "RGB"}.get(frame.mode, frame.mode)
-                frame = srgb_image(frame.convert(mode), profile, "图片")
-                frame.putalpha(rgba.getchannel("A"))
-            else:
-                frame = frame.convert("RGBA")
+            frame = display_rgba(source, index)
+            alpha_digest = _alpha_digest(frame, checkpoint)
             # Invisible RGB values must not distinguish two identical displays.
             canvas = Image.new("RGBA", frame.size, "white")
             canvas.alpha_composite(frame)
@@ -118,7 +141,8 @@ def signature(path, checkpoint=lambda: None):
             frames.append(FrameSignature(
                 rgb.width, rgb.height, bits, luma.tobytes(),
                 luminance.mean[0], luminance.stddev[0],
-                colour.getchannel("Cb").tobytes() + colour.getchannel("Cr").tobytes()))
+                colour.getchannel("Cb").tobytes() + colour.getchannel("Cr").tobytes(),
+                alpha_digest))
             durations.append(source.info.get("duration", 0) if count > 1 else 0)
     return PhotoSignature(tuple(frames), tuple(durations), loop, has_poster)
 
@@ -131,6 +155,9 @@ def matches(first, second, threshold, checkpoint=lambda: None):
         return False
     for a, b in zip(first.frames, second.frames):
         checkpoint()
+        if a.alpha_digest != b.alpha_digest or (
+                a.alpha_digest and (a.width, a.height) != (b.width, b.height)):
+            return False
         cross_a, cross_b = a.width * b.height, b.width * a.height
         if abs(cross_a - cross_b) > .02 * max(cross_a, cross_b):
             return False

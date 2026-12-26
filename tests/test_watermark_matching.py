@@ -69,6 +69,29 @@ def stream_fixture(path, sample_only=False, *, masks=False, repeat_form=False):
 
 
 class WatermarkMatchingTests(unittest.TestCase):
+    def test_pdf_pixels_match_reencoded_streams_masks_and_nested_drawings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / "透明水印.pdf"
+            stream_fixture(source, masks=True, repeat_form=True)
+            before = source.read_bytes()
+            opts = {"file": str(source), "sample-pdf": str(source), "sample-index": "2:1",
+                    "ranges": "1", "match": "pdf-exact"}
+            preview = run(Job("pdf-remove-watermark", opts, root))
+            self.assertIn("找到 5", preview.message)
+            self.assertIn("匹配样本 2:1", preview.message)
+            self.assertFalse(list(root.glob("*_no_watermark.pdf")))
+            masked = run(Job("pdf-remove-watermark", dict(opts, **{"match-mask": "1"}), root))
+            self.assertIn("找到 3", masked.message)
+            opts.update({"match-mask": "1", "sample-index": "2:1,1:3", "preview": "0"})
+            result = run(Job("pdf-remove-watermark", opts, root))
+            self.assertIn("已移除 4", result.message)
+            with fitz.open(source) as original, fitz.open(result.files[0]) as out:
+                self.assertEqual(original[1].get_pixmap().samples, out[1].get_pixmap().samples)
+                self.assertEqual(original[0].get_pixmap().pixel(55, 25), out[0].get_pixmap().pixel(55, 25))
+                self.assertEqual(out[0].get_pixmap().pixel(15, 65), (255, 255, 255))
+            self.assertEqual(source.read_bytes(), before)
+
     def test_multiple_sample_pages_and_repeated_form_placements(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -201,6 +224,20 @@ class WatermarkMatchingTests(unittest.TestCase):
                 self.assertEqual(page.get_pixmap().pixel(50, 70), (255, 255, 255))
                 self.assertEqual(page.get_pixmap().pixel(50, 170), (0, 0, 255))
             self.assertIn("匹配分数", result.files[1].read_text(encoding="utf-8"))
+            reference = root / "reference.pdf"
+            with fitz.open() as doc:
+                doc.new_page().insert_image(fitz.Rect(10, 10, 130, 70), filename=str(root / "sample.png"))
+                doc.save(reference)
+            selected = {"file": str(source), "sample-pdf": str(reference), "sample-index": "1",
+                        "match": "pdf-exact", "similarity": "95"}
+            self.assertIn("找到 0", run(Job("pdf-remove-watermark", selected, root)).message)
+            selected.update(match="pdf-similar")
+            self.assertIn("找到 1", run(Job("pdf-remove-watermark", selected, root)).message)
+            selected.update(preview="0")
+            chosen = run(Job("pdf-remove-watermark", selected, root))
+            with fitz.open(chosen.files[0]) as doc, fitz.open(result.files[0]) as expected:
+                self.assertEqual(doc[0].get_pixmap().samples, expected[0].get_pixmap().samples)
+                self.assertIn("Retain document", doc[0].get_text())
 
 
 if __name__ == "__main__":

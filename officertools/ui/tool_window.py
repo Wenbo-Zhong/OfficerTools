@@ -187,10 +187,19 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                 if self.tool.id == "pdf-remove-watermark" and field.key == "sample-password":
                     pill(frm, "查看并勾选 PDF 中的图片", self.choose_watermark_samples, app,
                          primary=True).pack(anchor="w", pady=6)
+                if self.tool.id == "pdf-remove-watermark" and field.key == "repair-rect":
+                    pill(frm, "在扫描底图上框选修补区", self.choose_scan_repair, app).pack(anchor="w", pady=6)
                 if field.key == "display" and sys.platform == "darwin":
                     pill(frm, "检测显示器", self.detect_displays, app).pack(anchor="w", pady=4)
                 if field.key == "bbox":
-                    pill(frm,"在屏幕上选择区域",lambda v=var:self.select_region(v),app).pack(anchor="w",pady=4)
+                    actions = tk.Frame(frm, bg=theme.CARD)
+                    actions.pack(anchor="w", pady=4)
+                    pill(actions, "在屏幕上选择区域", lambda v=var: self.select_region(v), app).pack(side="left")
+                    if sys.platform == "win32" and self.tool.id in ("screen-record", "gif-record"):
+                        var.trace_add("write", lambda *_: setattr(self, "selected_layout", None))
+                        for label, primary in (("主屏幕", True), ("全部屏幕", False)):
+                            pill(actions, label, lambda v=var, p=primary: self.set_display_region(v, p),
+                                 app).pack(side="left", padx=(6, 0))
             elif field.kind == "choice":
                 var = tk.StringVar(master=self.win, value=field.default or (field.options[0] if field.options else ""))
                 if self.tool.id == "slideshow" and field.key == "transition-timing":
@@ -304,8 +313,18 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
             self.output_folder = Path(path)
             self.write("输出到：" + path)
 
+    def set_display_region(self, var, primary):
+        from officertools.engine.media.desktop import desktop_region, windows_monitors
+        try:
+            layout = windows_monitors()
+            var.set(",".join(map(str, desktop_region(layout, primary))))
+            self.selected_layout = layout
+        except (ValueError, RuntimeError, OSError) as exc:
+            self.write(str(exc))
+
     def select_region(self,var):
         from PIL import ImageGrab, ImageTk
+        from officertools.engine.media.desktop import desktop_region, overlay_geometry, windows_monitors
         root_visible = self.app.root.state() != "withdrawn"
         self.win.withdraw()
         self.app.root.withdraw()
@@ -318,16 +337,18 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                     display = mac_display(Job(self.tool.id, self.values(), self.outdir()))
                     capture = mac_region_preview(display)
                     left, top = round(display["x"]), round(display["y"])
+                elif sys.platform == "win32":
+                    layout = windows_monitors()
+                    left, top, width, height = desktop_region(layout)
+                    capture = ImageGrab.grab(all_screens=True)
+                    if capture.size != (width, height) or windows_monitors() != layout:
+                        raise RuntimeError("屏幕尺寸或布局发生变化，请重新框选。")
                 else:
                     capture=ImageGrab.grab(all_screens=True)
-                if sys.platform=="win32":
-                    import ctypes
-                    left=ctypes.windll.user32.GetSystemMetrics(76)
-                    top=ctypes.windll.user32.GetSystemMetrics(77)
                 overlay=tk.Toplevel(self.win)
                 overlay.overrideredirect(True)
                 overlay.attributes("-topmost",True)
-                overlay.geometry("{}x{}{:+d}{:+d}".format(capture.width,capture.height,left,top))
+                overlay.geometry(overlay_geometry(capture.width, capture.height, left, top))
                 canvas=tk.Canvas(overlay,highlightthickness=0,cursor="crosshair")
                 canvas.pack(fill="both",expand=True)
                 photo=ImageTk.PhotoImage(capture)
@@ -351,9 +372,11 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                         x,y=state["start"]
                         w,h=abs(event.x-x),abs(event.y-y)
                         if w>1 and h>1:
-                            # Keep global logical coordinates; the native adapter
-                            # converts to physical pixels before encoder rounding.
+                            # Windows uses physical pixels. The macOS adapter
+                            # converts its own logical coordinates on capture.
                             var.set("{},{},{},{}".format(left+min(x,event.x),top+min(y,event.y),w,h))
+                            if sys.platform == "win32" and self.tool.id in ("screen-record", "gif-record"):
+                                self.selected_layout = layout
                     finish()
                 canvas.bind("<ButtonPress-1>",down)
                 canvas.bind("<B1-Motion>",drag)

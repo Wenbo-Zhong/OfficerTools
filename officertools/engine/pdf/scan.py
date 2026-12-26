@@ -12,7 +12,7 @@ from pypdf import PdfReader, PdfWriter, Transformation
 from officertools.engine.common import Result, safe_stem, unique
 from officertools.engine.image_frames import read_frame as read_tiff_frame
 from officertools.engine.pdf.basic import _reader, _write, parse_ranges
-from .analysis import scan_orientation, estimate_angle, otsu
+from .analysis import scan_orientation, estimate_angle, otsu, page_angles
 from .document import open_pdf, page_image
 
 def crop_preserved(page, box, image_size):
@@ -111,9 +111,7 @@ def scan_process(job, *, preview_page=None):
     is_tiff = path.suffix.lower() in (".tif", ".tiff")
     source = Image.open(path) if is_tiff else open_pdf(job)
     count = getattr(source, "n_frames", 1) if is_tiff else len(source)
-    chosen = set(parse_ranges(job.opt("ranges"), count))
     writer, frames, log = PdfWriter(), [], []
-    reader = None if is_tiff else _reader(path, job.opt("password"))
     scan_color = job.opt("scan-color", "original")
     removed = 0
     if preview_page is not None and not 0 <= preview_page < count:
@@ -121,6 +119,11 @@ def scan_process(job, *, preview_page=None):
         raise ValueError("页码超出文件范围。")
     indexes = range(count) if preview_page is None else (preview_page,)
     try:
+        chosen = set(parse_ranges(job.opt("ranges"), count))
+        if job.tool == "pdf-deskew":
+            turns = page_angles(job.opt("page-rotations"), count, quarter_turns=True)
+            skews = page_angles(job.opt("page-skew"), count)
+        reader = None if is_tiff else _reader(path, job.opt("password"))
         for n in indexes:
             job.checkpoint(n * 100 / count, "第 {} / {} 页".format(n + 1, count))
             if is_tiff:
@@ -155,27 +158,38 @@ def scan_process(job, *, preview_page=None):
             if image_objects:
                 from officertools.engine.scan_pdf_images import deskew_images
                 page = writer.add_page(reader.pages[n])
-                log.extend(deskew_images(page, writer, job, n+1, estimate_angle, scan_orientation, otsu))
+                log.extend(deskew_images(page, writer, job, n+1, estimate_angle, scan_orientation, otsu,
+                                         turn=turns.get(n), angle=skews.get(n)))
                 continue
             angle = 0
             if job.tool == "pdf-deskew":
                 orientation = 0
-                if job.flag("auto-orient") or job.opt("orientation-rotate", "0") != "0":
-                    orientation, message = scan_orientation(visible_image(image), job)
+                if n in turns or job.flag("auto-orient") or job.opt("orientation-rotate", "0") != "0":
+                    orientation, message = scan_orientation(visible_image(image), job, turns.get(n))
                     log.append("第 {} 页：{}".format(n + 1, message))
                     if orientation:
                         image = image.rotate(orientation, expand=True, fillcolor="white")
-                visible = visible_image(image)
-                sample = midline_sample(visible) if job.flag("midline") else visible
-                skew = estimate_angle(sample, job.number("max-angle", 10), job.checkpoint,
-                                      job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"))
+                if n in skews:
+                    skew = skews[n]
+                    log.append(f"第 {n+1} 页：逐页指定纠偏 {skew:.1f}°，跳过估角")
+                else:
+                    visible = visible_image(image)
+                    sample = midline_sample(visible) if job.flag("midline") else visible
+                    skew = estimate_angle(sample, job.number("max-angle", 10), job.checkpoint,
+                                          job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"))
                 if abs(skew) <= SMALL_ANGLE:
                     skew = 0
                 angle = skew + orientation
                 log.append("第 {} 页：校正角度 {:.1f}°".format(n + 1, angle))
-                target = midline_size(*image.size, skew, job.checkpoint) if job.flag("crop-pages") and skew else None
+                # At +/-45 the inverse bounds are singular. The historical
+                # width-first search can reduce a square to a one-pixel strip.
+                ambiguous = n in skews and abs(skew) == 45
+                target = (midline_size(*image.size, skew, job.checkpoint)
+                          if job.flag("crop-pages") and skew and not ambiguous else None)
                 if job.flag("crop-pages") and skew:
-                    log.append("第 {} 页：{}".format(n+1, "页面裁剪目标 {}×{}".format(*target) if target else "页面裁剪尺寸无解，保留普通旋转"))
+                    detail = ("指定 45° 的裁剪尺寸不唯一，保留普通旋转" if ambiguous else
+                              "页面裁剪目标 {}×{}".format(*target) if target else "页面裁剪尺寸无解，保留普通旋转")
+                    log.append("第 {} 页：{}".format(n+1, detail))
                 if (not is_tiff and scan_color == "original"
                         and job.opt("mode", "preserve") == "preserve"):
                     page = reader.pages[n]
@@ -230,7 +244,7 @@ def scan_process(job, *, preview_page=None):
                 image.save(blob, format="PDF", resolution=dpi, quality=max(10, min(100, int(job.number("quality", 92)))))
                 blob.seek(0)
                 writer.add_page(PdfReader(blob).pages[0])
-        dest = job.outdir / (safe_stem(path) + ("_deskew" if job.tool == "pdf-deskew" else "_bw") + (".tiff" if is_tiff else ".pdf"))
+        dest = unique(job.outdir / (safe_stem(path) + ("_deskew" if job.tool == "pdf-deskew" else "_bw") + (".tiff" if is_tiff else ".pdf")))
         if removed == len(indexes):
             raise BlankScanPage("所有页面都被判定为空白，未生成输出。")
         if is_tiff:

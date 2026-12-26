@@ -193,8 +193,12 @@ static bool loadFrame() {
     transitionMs = timings[current].transition; remainingMs = intervalMs;
     return decodeImage(frames[current], bitmap, imageStream);
 }
+// MCI can deliver a completion posted just before Pause after the button
+// handler has run. Remember that the next play starts at zero, not at EOF.
+static bool deferredMusicLoop = false;
 static void playAudio(HWND hwnd) {
     if (preview || !audioOpen || paused || musicFinished) return;
+    deferredMusicLoop = false;
     mciSendStringW(L"play officebox_music from 0 notify", nullptr, 0, hwnd);
 }
 static void schedule(HWND hwnd) {
@@ -235,6 +239,7 @@ static void toggle(HWND hwnd) {
     if (buttons[1]) SetWindowTextW(buttons[1], paused ? L"播放" : L"暂停");
     if (audioOpen && !musicFinished) {
         if (paused) mciSendStringW(L"pause officebox_music", nullptr, 0, nullptr);
+        else if (deferredMusicLoop) playAudio(hwnd);
         else mciSendStringW(L"resume officebox_music notify", nullptr, 0, hwnd);
     }
 }
@@ -631,7 +636,11 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             InvalidateRect(hwnd,nullptr,FALSE);
         } return 0;
     case MM_MCINOTIFY:
-        if (wp==MCI_NOTIFY_SUCCESSFUL) { musicFinished = !loopMusic; playAudio(hwnd); }
+        if (wp==MCI_NOTIFY_SUCCESSFUL && audioOpen && !preview) {
+            musicFinished = !loopMusic;
+            deferredMusicLoop = paused && loopMusic;
+            if (loopMusic && !paused) playAudio(hwnd);
+        }
         return 0;
     case WM_COMMAND:
         switch (LOWORD(wp)) {

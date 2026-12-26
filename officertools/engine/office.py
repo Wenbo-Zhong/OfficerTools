@@ -110,11 +110,12 @@ def _soffice(job=None):
 
 def convert_office_file(job, path, fmt, destination):
     """Use an isolated profile and staging folder; never accept stale outputs."""
+    job.checkpoint()
     if fmt not in OFFICE_FORMATS:
         raise ValueError("不支持的目标格式：" + fmt)
     soffice = _soffice(job)
     if not soffice:
-        raise RuntimeError("未找到 LibreOffice。请安装 LibreOffice，或在「文档转换程序」中选择 soffice。")
+        raise RuntimeError("未找到可用的文档转换组件。请在「文档转换程序」中选择本地转换程序。")
     with tempfile.TemporaryDirectory(prefix="officertools-office-") as temp:
         folder = Path(temp)
         source = folder/("input"+path.suffix)
@@ -131,6 +132,10 @@ def convert_office_file(job, path, fmt, destination):
         staged = output/("input."+fmt)
         if not staged.is_file() or not staged.stat().st_size:
             raise RuntimeError("{} 无法转换为 {}；请确认源文档与目标类型兼容。\n{}".format(path.name, fmt, report[-1800:]))
+        if fmt == "doc":
+            with staged.open("rb") as stream:
+                if stream.read(8) != bytes.fromhex("D0CF11E0A1B11AE1"):
+                    raise RuntimeError("转换程序未生成有效的旧版 DOC 文件。")
         job.checkpoint()
         if fmt == "html":
             # LibreOffice may emit linked images. Publish a dedicated folder to
@@ -151,7 +156,7 @@ def office_convert(job: Job) -> Result:
         for n, path in enumerate(paths):
             job.checkpoint(n*100/len(paths), path.name)
             outputs.append(convert_office_file(job, path, fmt, job.outdir/(safe_stem(path)+"."+fmt)))
-        return Result("已使用 LibreOffice 转换 {} 份文档。".format(len(outputs)), outputs)
+        return Result("已保留版式转换 {} 份文档。".format(len(outputs)), outputs)
     if fmt == "txt":
         return office_to_text(job)
     if fmt == "docx":

@@ -48,9 +48,28 @@ class Contents(HTMLParser):
             self.items.append((max(1, self.depth), self.item.get("name", ""), self.item["local"]))
 
 
-def chapters(root, missing=None, keep_missing=False):
+def _archive_path(root, source, url_path):
+    """A leading slash refers to the CHM root, never the drive root."""
+    path = unquote(url_path).replace("\\", "/")
+    if path.startswith("//") or re.match(r"^/?[a-zA-Z]:", path):
+        return None
+    return root/path[1:] if path.startswith("/") else source.parent/path
+
+
+def chapters(root, missing=None, keep_missing=False, topics=None):
     files = {path.relative_to(root).as_posix().casefold(): path for path in root.rglob("*") if path.is_file()}
-    ordered, seen = [], set()
+    ordered, seen, seen_topics = [], {}, set()
+
+    def add(key, level, title, path, fragment=""):
+        # Several table-of-contents entries may share a single HTML file.
+        # Render it once but retain the distinct destinations in HHC order.
+        if key not in seen:
+            seen[key] = len(ordered)
+            ordered.append((level, title, path))
+        if topics is not None and (key, fragment) not in seen_topics:
+            topics.append((level, title, seen[key], fragment))
+            seen_topics.add((key, fragment))
+
     for toc in sorted(root.rglob("*")):
         if toc.suffix.lower() != ".hhc":
             continue
@@ -60,26 +79,26 @@ def chapters(root, missing=None, keep_missing=False):
             parsed = urlsplit(local.replace("\\", "/"))
             if parsed.scheme or parsed.netloc:
                 continue
-            relative = (toc.parent/unquote(parsed.path)).resolve()
+            relative = _archive_path(root, toc, parsed.path)
+            if relative is None:
+                continue
             try:
-                key = relative.relative_to(root.resolve()).as_posix().casefold()
+                key = relative.resolve().relative_to(root.resolve()).as_posix().casefold()
             except ValueError:
                 continue
-            if key in seen:
-                continue
             path = files.get(key)
-            if not path and relative.suffix.lower() in (".htm", ".html", ".txt"):
+            if not path and key not in seen and relative.suffix.lower() in (".htm", ".html", ".txt"):
                 if missing is not None:
                     missing.append(local)
                 if keep_missing:
-                    ordered.append((level, title or relative.stem, None))
-                seen.add(key)
+                    add(key, level, title or relative.stem, None)
+                else:
+                    seen[key] = None
             elif path:
-                ordered.append((level, title or path.stem, path))
-                seen.add(key)
+                add(key, level, title or path.stem, path, unquote(parsed.fragment))
     for key, path in sorted(files.items()):
         if path.suffix.lower() in (".html", ".htm", ".txt") and key not in seen:
-            ordered.append((1, path.stem, path))
+            add(key, 1, path.stem, path)
     return ordered
 
 
@@ -108,8 +127,14 @@ def local_target(root, source, href):
     if url.scheme == "file":
         from urllib.request import url2pathname
         path = Path(url2pathname(url.path))
+    elif url.path.startswith("/") and Path(unquote(url.path)).is_relative_to(root):
+        # Like Windows drive names above, MuPDF can return an already
+        # resolved file annotation without a URI scheme on POSIX.
+        path = Path(unquote(url.path))
     else:
-        path = source.parent/unquote(url.path)
+        path = _archive_path(root, source, url.path)
+        if path is None:
+            return None
     if not url.path:
         path = source
     try:
@@ -182,10 +207,22 @@ def browser_chapter(job, root, path, tree, anchors, work, index):
     # ligature in the PDF text layer. A decimal nonce survives extraction.
     marker = str(uuid.uuid4().int)
     body = tree.find("body")
-    if not job.flag("chm-scripts"):
-        policy = etree.Element("meta", attrib={"http-equiv": "Content-Security-Policy",
-                                               "content": "script-src 'none'; object-src 'none'"})
-        tree.find("head").insert(0, policy)
+    if body is None:
+        raise RuntimeError("章节没有可打印正文：" + path.name)
+    scripts = job.flag("chm-scripts")
+    script_sources = "'unsafe-inline' file:" if scripts else "'none'"
+    # Permit local document resources, not online subresources, plugins or
+    # frames. A link to a website can still become an inert PDF annotation.
+    policy = etree.Element("meta", attrib={
+        "http-equiv": "Content-Security-Policy",
+        "content": ("default-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+                    "style-src 'unsafe-inline' file:; img-src file: data:; font-src file: data:; "
+                    "script-src " + script_sources)})
+    tree.find("head").insert(0, policy)
+    for meta in tree.xpath("//meta[@http-equiv]"):
+        if meta.get("http-equiv").strip().lower() == "refresh":
+            meta.drop_tree()
+    if not scripts:
         # CSP blocks execution but Chromium still considers scripting enabled
         # for <noscript>. Explicitly expose the chapter's fallback content.
         for fallback in body.xpath(".//noscript"):
@@ -195,6 +232,14 @@ def browser_chapter(job, root, path, tree, anchors, work, index):
     for anchor in sorted(anchors):
         from urllib.parse import quote
         etree.SubElement(probe, "a", href="#"+quote(anchor)).text = anchor+" "
+    if scripts:
+        # Late body.append() used to land on the discarded probe page.
+        # Hold the boundary outside the live DOM until printing so replacing
+        # body.innerHTML cannot remove it either. No change to the wait limit.
+        etree.SubElement(body, "script").text = (
+            "(()=>{const boundary=document.currentScript.previousElementSibling;"
+            "boundary.remove();window.addEventListener('beforeprint',()=>{"
+            "document.body.appendChild(boundary);});})();")
     # Keep the chapter's URL and relative-resource base intact.
     original = path.read_bytes()
     render_path = path if path.suffix.lower() != ".txt" else path.with_name(".officertools-"+uuid.uuid4().hex+".html")
@@ -246,7 +291,7 @@ def _prepend_contents(job, output, toc):
     """Lay out titles first, then add final PDF page numbers and clickable rows."""
     title = job.opt("chm-toc-title") or "目录"
     rows = ["<h1>" + escape(title) + "</h1>"]
-    for index, (level, text, _) in enumerate(toc):
+    for index, (level, text, _, _) in enumerate(toc):
         indent = 16 * min(level - 1, 12)
         rows.append('<p id="row{}" style="margin-left:{}pt">{}</p>'.format(
             index, indent, escape(text)))
@@ -273,20 +318,21 @@ def _prepend_contents(job, output, toc):
             continue
         job.checkpoint()
         page = output[pos.page_num-1]
-        target = toc[int(pos.id[3:])][2] + offset
+        _, _, start, point = toc[int(pos.id[3:])]
+        target = start + offset
         box = fitz.Rect(pos.rect)
         box.x1 = 547
         number = str(target)
         x = box.x1 - fitz.get_text_length(number, fontsize=11)
         page.insert_text((x, box.y0+12), number, fontsize=11, color=(.09, .29, .46))
-        page.insert_link({"kind": fitz.LINK_GOTO, "from": box, "page": target-1, "to": fitz.Point(0, 0)})
+        page.insert_link({"kind": fitz.LINK_GOTO, "from": box, "page": target-1, "to": point})
     return offset
 
 
 def chapters_to_pdf(job, root, destination):
     root = Path(root).resolve()
-    missing = []
-    items = chapters(root, missing, job.flag("chm-keep-missing"))
+    missing, topics = [], []
+    items = chapters(root, missing, job.flag("chm-keep-missing"), topics)
     if not any(path for _, _, path in items):
         raise RuntimeError("CHM 中没有可转换的 HTML 正文。")
     renderer = job.opt("chm-renderer", "builtin")
@@ -297,7 +343,13 @@ def chapters_to_pdf(job, root, destination):
         raise ValueError("脚本等待时长须为 0～30 秒。")
     files = {p.relative_to(root).as_posix().casefold(): p for p in root.rglob("*") if p.is_file()}
     trees = {path: prepared_html(root, path, files) for _, _, path in items if path is not None}
+    script_chapters = sum(bool(tree.xpath("//script")) for tree in trees.values())
     wanted = {}
+    for _, _, index, fragment in topics:
+        path = items[index][2]
+        if path and fragment:
+            key = path.relative_to(root).as_posix().casefold()
+            wanted.setdefault(key, set()).add(fragment)
     for path, tree in trees.items():
         key = path.relative_to(root).as_posix().casefold()
         wanted.setdefault(key, set()).update(tree.xpath("//*[@id]/@id"))
@@ -307,13 +359,12 @@ def chapters_to_pdf(job, root, destination):
                 wanted.setdefault(target[0], set()).add(target[1])
     targets, pending, unresolved, styles = {}, [], [], {}
     with fitz.open() as output, tempfile.TemporaryDirectory(prefix="chm-render-") as work:
-        toc, previous_level = [], 0
-        for index, (level, title, path) in enumerate(items):
+        starts = {}
+        for index, (_, title, path) in enumerate(items):
             job.checkpoint(index*100/len(items), "转换章节："+title)
             if path is None:
-                previous_level = min(level, previous_level+1)
                 output.new_page(width=595, height=842)
-                toc.append([previous_level, title, len(output)])
+                starts[index] = (None, len(output)-1)
                 continue
             key = path.relative_to(root).as_posix().casefold()
             tree = trees[path]
@@ -327,8 +378,7 @@ def chapters_to_pdf(job, root, destination):
                     if isinstance(href, tuple):
                         href = ("internal", offset+href[1], href[2])
                     pending.append((offset+number, box, path, href))
-                level = min(level, previous_level+1)
-                toc.append([level, title, offset+1]); previous_level = level
+                starts[index] = (key, offset)
                 output.insert_pdf(chapter, links=False)
                 chapter.close()
                 continue
@@ -348,10 +398,8 @@ def chapters_to_pdf(job, root, destination):
                 writer.close()
             with fitz.open(stream=stream.getvalue(), filetype="pdf") as chapter:
                 if len(chapter):
-                    level = min(level, previous_level+1)
-                    toc.append([level, title, len(output)+1])
-                    previous_level = level
                     offset = len(output)
+                    starts[index] = (key, offset)
                     targets[key, ""] = (offset, fitz.Point(36, 36))
                     for position in positions:
                         if not position.open_close & 1:
@@ -363,8 +411,22 @@ def chapters_to_pdf(job, root, destination):
                     output.insert_pdf(chapter, links=False)
         if not len(output):
             raise RuntimeError("CHM 没有生成任何 PDF 页面。")
+        toc, previous_level, missing_anchors = [], 0, []
+        for level, title, index, fragment in topics:
+            if index not in starts:
+                continue
+            key, number = starts[index]
+            point = fitz.Point(0, 0)
+            if fragment and key:
+                if (key, fragment) in targets:
+                    number, point = targets[key, fragment]
+                else:
+                    missing_anchors.append(key+"#"+fragment)
+            previous_level = min(level, previous_level+1)
+            toc.append((previous_level, title, number+1, point))
         front = _prepend_contents(job, output, toc) if job.flag("chm-toc") else 0
-        output.set_toc([[level, title, start + front] for level, title, start in toc])
+        output.set_toc([[level, title, start + front, {"kind": fitz.LINK_GOTO, "to": point}]
+                        for level, title, start, point in toc])
         for number, box, source, href in pending:
             number += front
             if isinstance(href, tuple):
@@ -382,4 +444,4 @@ def chapters_to_pdf(job, root, destination):
             output[number].insert_link({"kind": fitz.LINK_GOTO, "from": box, "page": target[0]+front, "to": target[1]})
         output.save(destination, garbage=4, deflate=True)
     return {"renderer": renderer, "unresolved": unresolved, "missing": missing, "toc_pages": front,
-            "script_chapters": sum(bool(tree.xpath("//script")) for tree in trees.values())}
+            "missing_anchors": missing_anchors, "script_chapters": script_chapters}

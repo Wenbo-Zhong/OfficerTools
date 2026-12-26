@@ -1,8 +1,7 @@
 """Write the observed PSK container with explicitly chosen original effects.
 
-The original template supplies timing/threading fields. They are not derived
-from this application's unrelated playback settings. Windows execution remains
-a separate compatibility check.
+The template supplies display/threading fields. A uniform percentage clock
+can be carried across without guessing a conversion from duration mode.
 """
 import os
 from pathlib import Path, PureWindowsPath
@@ -21,10 +20,19 @@ from .slideshow_psk import MAX_MEMBER, MAX_TOTAL, MUSIC_EXTENSIONS, _digest, rea
 TIMING_FIELDS = ("DisplayInterval", "ProgressStep", "ProgressInterval")
 
 
+def shared_steps(items):
+    """PSK stores one clock per project. Do not silently copy just the first one."""
+    clock = items[0]["timing"]
+    if clock["mode"] != "step" or any(item["timing"] != clock for item in items[1:]):
+        return {}
+    return {"ProgressStep": str(clock["step"]), "ProgressInterval": str(clock["delay"]),
+            "ExactTiming": "-1" if clock["exact"] else "0"}
+
+
 def extraction_directory(template):
     """Suggest only the directory actually recorded by this template."""
-    directories = {str(PureWindowsPath(item["original"].get("NewImage", "")).parent)
-                   for item in template.images}
+    directories = {str(PureWindowsPath(fields.get("NewImage") or fields.get("NewImageName", "")).parent)
+                   for fields in (item["original"] for item in template.images)}
     if len(directories) == 1:
         directory = directories.pop()
         if PureWindowsPath(directory).is_absolute():
@@ -59,9 +67,15 @@ def export_project(template, destination, values, original_effects, directory, t
     if destination in inputs or destination == template.path:
         raise ValueError("PSK 导出文件不能覆盖样板或输入素材。")
     configs = dict(template.configs)
-    timing = timing or {}
-    if not isinstance(timing, dict) or not set(timing) <= set(TIMING_FIELDS):
+    configs.update(shared_steps(items))
+    if timing is None:
+        timing = {}
+    if not isinstance(timing, dict) or not set(timing) <= {*TIMING_FIELDS, "ExactTiming"}:
         raise ValueError("原版计时字段无效。")
+    if "ExactTiming" in timing:
+        if timing["ExactTiming"] not in ("0", "1", "-1"):
+            raise ValueError("原版精确计时须为开启或关闭。")
+        configs["ExactTiming"] = "0" if timing["ExactTiming"] == "0" else "-1"
     for key in TIMING_FIELDS:
         raw = timing.get(key, configs.get(key))
         try:

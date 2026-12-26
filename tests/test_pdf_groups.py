@@ -174,6 +174,65 @@ class PdfGroupTests(unittest.TestCase):
             self.assertEqual((len(paths), len(images)), (2, 1))
             self.assertEqual(report, {"scope": "objects", "count": 1, "reasons": ["透明度组"]})
 
+    def test_inner_knockout_modes_preserve_both_alphas_and_native_colors(self):
+        from test_pdf_blend import native_regions
+        from officertools.engine.pdf_blend import SUPPORTED_MODES
+
+        self.assertEqual(len(SUPPORTED_MODES), 15)
+        for mode in SUPPORTED_MODES:
+            for outer, second in ((1, .5), (.6, .75)):
+                self.group_page(knockout=True, colorspace="/DeviceRGB", blend="/"+mode,
+                                external=outer, second=second)
+        self.source.save()
+        with fitz.open(self.source.pdf) as doc:
+            for page in doc:
+                mode = SUPPORTED_MODES[page.number//2]
+                for word in (False, True):
+                    with self.subTest(mode=mode, word=word, page=page.number):
+                        _, paths, images, report = page_objects(page, word=word)
+                        self.assertEqual(images, [], report)
+                        self.assertEqual(report["composited_regions"], 2)
+                        self.assertEqual(report["count"], 0)
+                        self.assertEqual(len(paths), 4)
+                        opacity = sorted(round(path["fill_opacity"], 6) for path in paths[1:3])
+                        self.assertEqual(opacity, [.3, .45] if page.number % 2 else [.5, .5])
+                        with native_regions(paths) as rebuilt:
+                            before = page.get_pixmap(dpi=144)
+                            after = rebuilt[0].get_pixmap(dpi=144)
+                            for x, y in ((40, 200), (100, 150), (175, 115), (60, 115)):
+                                self.assertLessEqual(max(abs(a-b) for a, b in zip(
+                                    before.pixel(x*2, y*2), after.pixel(x*2, y*2))), 2)
+
+    def test_screen_and_mixed_modes_with_saved_state_are_editable_after_reopening(self):
+        # Page one is the previous Screen fallback, including the bare /G Do.
+        source = self.source
+        for body in (b"/A gs 1 0 0 rg 20 180 120 100 re f 0 0 1 rg 80 220 120 100 re f",
+                     b"/A gs q /B gs .25 .5 .75 rg 20 180 120 100 re f Q .8 .4 .2 rg 80 220 120 100 re f"):
+            group = dictionary(S=NameObject("/Transparency"), I=BooleanObject(True),
+                               K=BooleanObject(True), CS=NameObject("/DeviceRGB"))
+            states = dictionary(A=dictionary(ca=FloatObject(.5), BM=NameObject("/Screen")))
+            if b"/B gs" in body:
+                states[NameObject("/B")] = dictionary(ca=FloatObject(.75), BM=NameObject("/Hue"))
+            form = source.stream(body, dictionary(Type=NameObject("/XObject"), Subtype=NameObject("/Form"),
+                BBox=array([20, 180, 200, 320]), Group=group, Resources=dictionary(ExtGState=states)))
+            source.page(b"/G Do", {"XObject": dictionary(G=form)})
+        source.save()
+        with fitz.open(source.pdf) as doc:
+            for page in doc:
+                for word in (False, True):
+                    _, paths, images, report = page_objects(page, word=word)
+                    self.assertEqual(len(paths), 4, report)
+                    self.assertFalse(images)
+                    self.assertEqual(report["count"], 0)
+                    self.assertEqual(report["composited_regions"], 2)
+
+        def check(tool, xml, archive):
+            self.assertFalse(any(n.startswith(("word/media/", "ppt/media/")) for n in archive.namelist()))
+            self.assertEqual(xml.count(b"<a:custGeom"), 8, tool)
+            self.assertEqual(xml.count(b'<a:alpha val="50000"'), 3, tool)
+            self.assertEqual(xml.count(b'<a:alpha val="75000"'), 1, tool)
+        source.roundtrip(check, [(15, 75, 210, 230)]*2)
+
     def test_inner_multiply_requires_verified_geometry_and_color(self):
         from pypdf.generic import ArrayObject
 
@@ -184,7 +243,7 @@ class PdfGroupTests(unittest.TestCase):
             Group=dictionary(S=NameObject("/Transparency"), I=BooleanObject(True),
                              CS=NameObject("/DeviceGray"))))
         variants = [
-            (base, {"BM": NameObject("/Screen")}),
+            (base.replace(b"80 220", b"139.75 220"), {"BM": NameObject("/Screen")}),
             (base, {"BM": ArrayObject([NameObject("/Multiply")])}),
             (base, {"AIS": BooleanObject(True)}),
             (base, {"OP": BooleanObject(True)}),
@@ -193,6 +252,9 @@ class PdfGroupTests(unittest.TestCase):
             (base.replace(b"80 220", b"139.75 220"), {}),  # sub-point overlap
             (base + b" /Other Do", {}),
             (base, {"SMask": dictionary(S=NameObject("/Luminosity"), G=mask)}),
+            (base, {"BM": ArrayObject([NameObject("/Screen")])}),
+            (base, {"BM": NameObject("/Screen"),
+                    "SMask": dictionary(S=NameObject("/Luminosity"), G=mask)}),
         ]
         other = source.stream(b"1 0 1 rg 45 185 40 35 re f", dictionary(
             Type=NameObject("/XObject"), Subtype=NameObject("/Form"), BBox=array([20, 180, 200, 320])))

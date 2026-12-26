@@ -79,6 +79,20 @@ def make_inputs(case, src):
             for _ in range(100):
                 many.insert_pdf(original)
             many.save(src / "cancel.pdf")
+        # Odd dimensions exercise padding. Share the same image between
+        # pages so accidentally replacing the document-wide xref is visible.
+        image = Image.new("RGB", (201, 149), "white")
+        image.paste("red", (60, 52, 71, 60))
+        image.paste((38, 54, 107), (12, 14, 26, 81))
+        data = io.BytesIO()
+        image.save(data, "PNG")
+        with fitz.open() as scan:
+            first = scan.new_page(width=201, height=149)
+            xref = first.insert_image(first.rect, stream=data.getvalue())
+            first.insert_text((20, 125), "Retain text")
+            second = scan.new_page(width=201, height=149)
+            second.insert_image(second.rect, xref=xref)
+            scan.save(src / "scan.pdf")
     elif case == "chm":
         candidate_chm.make_chm(src / "book.chm")
     elif case == "dicom":
@@ -117,7 +131,45 @@ def check_psk(folder):
             raw = exported.read(PureWindowsPath(slide.get("NewImageName")).name)
             with Image.open(io.BytesIO(raw)) as picture:
                 assert picture.convert("RGBA").getpixel((0, 0)) == (120, 80, 40, 128)
-    return {"step": {k: settings[k] for k in keys}, "slides": 2, "silent_tracks": 2}
+    with zipfile.ZipFile(folder / "timed.psk") as exported:
+        xml = ET.fromstring(exported.read("photo_slideshow.xml"))
+        clock = ("ProgressStep", "ProgressInterval", "ExactTiming")
+        assert [xml.findtext("Configs/" + k) for k in clock] == ["7", "51", "0"]
+    reopened = folder / "timed-导入"
+    timed = json.loads((reopened / "project.json").read_text("utf-8"))
+    assert [timed["settings"][k] for k in keys] == ["step", "7", "51", "0"]
+    assert len(timed["files"]) == 2
+    assert [(reopened / name).read_bytes() for name in timed["music"]] == tracks
+    return {"step": {k: settings[k] for k in keys}, "slides": 2, "silent_tracks": 2,
+            "reopened_step": {k: timed["settings"][k] for k in keys}}
+
+
+def check_repair(src, out):
+    preview, = out.glob("*.png")
+    repaired, = out.glob("*.pdf")
+    with fitz.open(src) as before, fitz.open(repaired) as after, Image.open(preview) as pair:
+        assert len(before) == len(after) == 2
+        assert before[0].get_images()[0][0] == before[1].get_images()[0][0]
+        assert before[1].get_pixmap().samples == after[1].get_pixmap().samples
+        assert before[0].get_text() == after[0].get_text() == "Retain text\n"
+
+        def image(doc):
+            pix = fitz.Pixmap(doc, doc[0].get_images()[0][0])
+            assert (pix.width, pix.height, pix.n) == (201, 149, 3)
+            return Image.frombytes("RGB", (201, 149), pix.samples)
+
+        original, result = image(before), image(after)
+        assert original.getpixel((65, 56)) == (255, 0, 0)
+        assert min(result.getpixel((65, 56))) > 230
+        # 64 px context around [56,48,75,64), clamped at the top left.
+        assert pair.size == (278, 128) and pair.mode == "RGB"
+        assert pair.crop((0, 0, 139, 128)).tobytes() == original.crop((0, 0, 139, 128)).tobytes()
+        assert pair.crop((139, 0, 278, 128)).tobytes() == result.crop((0, 0, 139, 128)).tobytes()
+        box = (56, 48, 75, 64)
+        result.paste(original.crop(box), box)
+        assert result.tobytes() == original.tobytes()
+    return {"rect": [56, 48, 19, 16], "preview_sha256": digest(preview),
+            "pdf_sha256": digest(repaired), "outside_and_unselected_unchanged": True}
 
 
 def check_marks(src, out):
@@ -165,6 +217,15 @@ def run_case(case, package, folder, seven):
         env["PATH"] = str(seven.parent)
         assert Path(shutil.which("7z", path=env["PATH"])).samefile(seven)
         assert not shutil.which("hh", path=env["PATH"])
+    elif case == "watermark":
+        # No PATH fallback to a development or system copy of FFmpeg.
+        # The frozen application must resolve vendor/Library/bin itself.
+        ffmpeg = package / "vendor/Library/bin/ffmpeg.exe"
+        assert ffmpeg.is_file(), ffmpeg
+        env["PATH"] = str(folder / "empty-path")
+        Path(env["PATH"]).mkdir()
+        assert not shutil.which("ffmpeg", path=env["PATH"])
+        ffmpeg_digest = digest(ffmpeg)
     run = candidate_dicom._execute
     run([str(exe)], folder, "launcher", env)
     log = (folder / "controls.log").read_text("utf-8")
@@ -174,6 +235,9 @@ def run_case(case, package, folder, seven):
     out = folder / "profile/OfficerTools/output" / tool.id
     if case == "watermark":
         details = check_marks(src / "marks.pdf", out)
+        details["scan_repair"] = check_repair(src / "scan.pdf", folder / "repair")
+        assert digest(ffmpeg) == ffmpeg_digest
+        details["scan_repair"]["ffmpeg_sha256"] = ffmpeg_digest
         legacy = folder / "legacy"
         pdf = str(src / "marks.pdf")
         text = run([str(exe), "--run", "--out=" + str(legacy), "file=" + pdf,

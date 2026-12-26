@@ -84,7 +84,7 @@ class Budget:
 
 
 def editable_group_regions(page, *, blends=False, isolated_knockout=False, sample_knockout_colors=False,
-                           backdrop_knockout=False, native_page_colors=False, multiply_fills=False):
+                           backdrop_knockout=False, native_page_colors=False, knockout_modes=frozenset()):
     """Keep normal uniform paths as vectors after composing each group once.
 
     Called only after the source Form's colorspace/mask/blend rules passed.
@@ -122,7 +122,7 @@ def editable_group_regions(page, *, blends=False, isolated_knockout=False, sampl
             for region in frame["regions"]:
                 # For isolated knockout fills keep ca * group alpha at full
                 # precision. The sampled RGBA bytes validate it downstream.
-                if blends and frame["alpha"] != 1 and not multiply_fills:
+                if blends and frame["alpha"] != 1 and not knockout_modes:
                     color, alpha, pixel = blends.group_alpha(region, frame["alpha"])
                     region = replace(region, color=color, alpha=alpha, pixel=pixel)
                 else:
@@ -162,14 +162,14 @@ def editable_group_regions(page, *, blends=False, isolated_knockout=False, sampl
                 # The isolated Form starts with a transparent backdrop. MuPDF
                 # also emits a non-isolated wrapper for a single fill+stroke.
                 if frames[-1]["knockout"]:
-                    # MuPDF wraps a Multiply fill in a synthetic group. The
-                    # source check excludes real child Forms. Keep this one
-                    # fill in the knockout frame so its footprint replaces
-                    # siblings, then sample each disjoint region on the Form.
-                    if (multiply_fills and sample_knockout_colors
+                    # In an isolated knockout group every fill blends with
+                    # transparent black, never with a preceding sibling. Only
+                    # unwrap MuPDF's single-paint group for a mode actually
+                    # present in the source. Native RGBA checks still apply.
+                    if (mode in knockout_modes and sample_knockout_colors
                             and frames[-1]["knockout"] == "isolated"
                             and not knockout and not path.get("isolated", True)
-                            and mode == "Multiply" and alpha == 1
+                            and alpha == 1
                             and index+1 < len(drawings)
                             and drawings[index+1]["type"] == "f"
                             and drawings[index+1]["level"] == level+1
