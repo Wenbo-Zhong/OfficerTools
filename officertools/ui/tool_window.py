@@ -14,6 +14,7 @@ from officertools.catalog import Tool
 from officertools.engine.common import open_folder
 from officertools.engine.dispatch import UI_ONLY
 from officertools.icons import category_colors, tool_icon
+from officertools.platform_support import platform_profile
 from typing import TYPE_CHECKING
 from officertools.state import state_dir
 from . import theme
@@ -26,6 +27,7 @@ from .editors import ColorTool, AnnotateTool, MagnifierTool
 
 if TYPE_CHECKING:
     from .app import App
+
 
 class ToolWindow(TaskActions, PdfActions, SlideshowActions):
     def __init__(self, app: App, tool: Tool):
@@ -40,6 +42,7 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
         self.vars = {}
         self.events = queue.Queue()
         self.worker = None
+        self._poll_id = None
         self.cancel_event = threading.Event()
         self.active_job = None
         self.pointer_highlight = None
@@ -236,32 +239,61 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
         self.progress = ttk.Progressbar(frm, maximum=100, style="App.Horizontal.TProgressbar")
         self.progress.pack(fill="x", pady=(8, 0))
 
-    def manage_queue(self,var):
-        dialog=tk.Toplevel(self.win)
+    def manage_queue(self, var):
+        dialog = tk.Toplevel(self.win)
         dialog.title("文件队列：按列表顺序处理")
-        dialog.geometry(self.app._geo(700,400))
-        listing=tk.Listbox(dialog,selectmode="extended",font=self.app.font)
-        listing.pack(fill="both",expand=True,padx=12,pady=12)
+        dialog.geometry(self.app._geo(700, 400))
+        frame = ttk.Frame(dialog)
+        frame.pack(fill="both", expand=True, padx=12, pady=12)
+        # Listbox repeatedly measures every path when its widest row changes.
+        # Treeview draws visible rows and can reorder their IDs without reloading text.
+        ttk.Style(dialog).configure("FileQueue.Treeview", font=self.app.font,
+                                    rowheight=self.app.font.metrics("linespace") + self.app.px(4))
+        listing = ttk.Treeview(frame, selectmode="extended", show="tree", style="FileQueue.Treeview")
+        bar = ttk.Scrollbar(frame, orient="vertical", command=listing.yview,
+                            style="Page.{}.Vertical.TScrollbar".format(theme.CURRENT_THEME))
+        listing.configure(yscrollcommand=bar.set)
+        bar.pack(side="right", fill="y")
+        listing.pack(side="left", fill="both", expand=True)
+        paths = {}
         for path in var.get().split("|"):
-            if path: listing.insert("end",path)
+            if path:
+                paths[listing.insert("", "end", text=path)] = path
+
+        def select_all(_event):
+            listing.selection_set(listing.get_children())
+            return "break"
+
+        for shortcut in platform_profile().shortcuts("a"):
+            listing.bind(shortcut, select_all)
+
         def move(delta):
-            selected=list(listing.curselection())
-            if not selected or min(selected)+delta<0 or max(selected)+delta>=listing.size(): return
-            items=list(listing.get(0,"end"))
-            for index in (selected if delta<0 else reversed(selected)):
-                items[index],items[index+delta]=items[index+delta],items[index]
-            listing.delete(0,"end")
-            for item in items: listing.insert("end",item)
-            for index in selected: listing.selection_set(index+delta)
-        def remove():
-            for index in reversed(listing.curselection()): listing.delete(index)
+            selected = set(listing.selection())
+            if not selected:
+                return
+            order = list(listing.get_children())
+            if order[0 if delta < 0 else -1] in selected:
+                return
+            indices = range(len(order))
+            for i in (indices if delta < 0 else reversed(indices)):
+                if order[i] in selected:
+                    order[i], order[i + delta] = order[i + delta], order[i]
+            listing.set_children("", *order)
+
+        def remove(items):
+            if items:
+                listing.delete(*items)
+
         def save():
-            var.set("|".join(listing.get(0,"end")))
+            var.set("|".join(paths[item] for item in listing.get_children()))
             dialog.destroy()
-        bar=tk.Frame(dialog)
-        bar.pack(fill="x",padx=12,pady=8)
-        for label,command in (("上移",lambda:move(-1)),("下移",lambda:move(1)),("移除",remove),("清空",lambda:listing.delete(0,"end")),("完成",save)):
-            pill(bar,label,command,self.app).pack(side="left",padx=4)
+
+        buttons = ttk.Frame(dialog)
+        buttons.pack(fill="x", padx=12, pady=8)
+        for label, command in (("上移", lambda: move(-1)), ("下移", lambda: move(1)),
+                               ("移除", lambda: remove(listing.selection())),
+                               ("清空", lambda: remove(listing.get_children())), ("完成", save)):
+            pill(buttons, label, command, self.app).pack(side="left", padx=4)
 
     def choose_output(self):
         path = filedialog.askdirectory(parent=self.win)

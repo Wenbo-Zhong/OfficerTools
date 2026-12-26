@@ -5,7 +5,7 @@ import tkinter as tk
 from officertools.catalog import BY_ID, CATEGORIES, TOOLS, Tool
 from officertools.dpi import apply_tk_scaling
 from officertools.engine.common import open_folder
-from officertools.icons import category_colors, navigation_icon, tool_icon
+from officertools.icons import navigation_icon
 from officertools.theme import palette, system_theme
 from officertools.paths import application_root
 from officertools.platform_support import platform_profile
@@ -15,6 +15,8 @@ from .theme import ThemeSupport
 from .tool_window import ToolWindow
 from .widgets import ScrollArea, install_wheel, pill
 from .surfaces import RoundedSurface
+from .catalog_grid import CatalogPage
+
 
 class App(ThemeSupport):
     def __init__(self, root, initial=None):
@@ -39,6 +41,7 @@ class App(ThemeSupport):
         install_wheel(root)
         self.bucket = "全部"
         self._cols = 0
+        self._refresh_job = None
         self._theme_job = self.root.after(3000, self._watch_theme)
         self.root.bind("<Destroy>", self._on_destroy, add="+")
         if initial:
@@ -144,7 +147,7 @@ class App(ThemeSupport):
             else:
                 hint.place_forget()
         search_text.trace_add("write", update_search_hint)
-        self.query.trace_add("write", lambda *_: self.refresh())
+        self.query.trace_add("write", self._queue_refresh)
         entry.bind("<FocusIn>", lambda _event: (search_surface.set_border(theme.ACCENT), update_search_hint()))
         entry.bind("<FocusOut>", lambda _event: (search_surface.set_border(theme.LINE), update_search_hint()))
         update_search_hint()
@@ -176,9 +179,12 @@ class App(ThemeSupport):
         list_host.pack(fill="both", expand=True, padx=self.px(24), pady=(0, self.px(20)))
         self.area = ScrollArea(list_host, theme.PAGE)
         self.canvas = self.area.canvas
-        self.cards = self.area.inner
+        # Keep the full catalog available while typing into a second page.
+        self._catalog_page = self.cards = CatalogPage(self)
+        self._search_page = CatalogPage(self)
+        self.cards.pack(fill="x")
+        self.canvas.configure(yscrollcommand=self._on_view)
         self.canvas.bind("<Configure>", self._on_canvas_configure, add="+")
-        self.refresh()
 
     def show_about(self):
         win = tk.Toplevel(self.root)
@@ -195,11 +201,22 @@ class App(ThemeSupport):
         pill(bar, "查看源码", lambda: open_folder(root / "sources" if (root / "sources").is_dir() else root), self).pack(side="left", padx=self.px(10))
 
     def _on_canvas_configure(self, event):
-        self.canvas.itemconfigure("cards", width=event.width)
-        cols = 3 if event.width >= self.px(760) else (2 if event.width >= self.px(520) else 1)
-        if cols != self._cols:
-            self._cols = cols
-            self.refresh()
+        self._cols = 3 if event.width >= self.px(760) else (2 if event.width >= self.px(520) else 1)
+        self._queue_refresh()
+
+    def _queue_refresh(self, *_):
+        if self._refresh_job is None:
+            self._refresh_job = self.root.after_idle(self.refresh)
+
+    def _on_destroy(self, event):
+        if event.widget is self.root and self._refresh_job is not None:
+            self.root.after_cancel(self._refresh_job)
+            self._refresh_job = None
+        super()._on_destroy(event)
+
+    def _on_view(self, first, last):
+        self.area.bar.set(first, last)
+        self.cards.show_rows()
 
     def _paint_nav(self):
         for name, btn in self.nav_buttons.items():
@@ -231,16 +248,14 @@ class App(ThemeSupport):
     def refresh(self):
         if not hasattr(self, "cards"):
             return
+        if self._refresh_job is not None:
+            self.root.after_cancel(self._refresh_job)
+            self._refresh_job = None
         result_key = (self.selected_bucket(), self.query.get().strip().lower())
         if result_key != getattr(self, "_result_key", None):
             self._result_key = result_key
             self.area.reset()
-        for child in self.cards.winfo_children():
-            child.destroy()
-        for col in range(6):
-            self.cards.grid_columnconfigure(col, weight=0, uniform="")
-        bucket = self.selected_bucket()
-        query = self.query.get().strip().lower()
+        bucket, query = result_key
         tools = []
         for tool in TOOLS:
             if bucket == "收藏" and tool.id not in self.state["favorites"]:
@@ -257,64 +272,12 @@ class App(ThemeSupport):
             order = {tid: i for i, tid in enumerate(self.state["recent"])}
             tools.sort(key=lambda t: order.get(t.id, 999))
         self.result_label.configure(text="{} 个工具{}".format(len(tools), "  ·  搜索结果" if query else "  ·  选择工具即可开始"))
-        cols = self._cols or 3
-        if not tools:
-            message = "没有找到匹配的工具\n试试工具名称、类别或功能关键词。" if query else ("还没有收藏工具\n点击工具卡片右上角的 ☆，把常用工具放在这里。" if bucket == "收藏" else "还没有使用记录\n打开一个工具后，就能在这里快速找到它。")
-            tk.Label(self.cards, text=message, font=self.font, bg=theme.PAGE, fg=theme.MUTED, justify="center", pady=self.px(64)).grid(row=0, column=0, columnspan=cols, sticky="ew")
-            return
-        for col in range(cols):
-            self.cards.grid_columnconfigure(col, weight=1, uniform="card")
-        for index, tool in enumerate(tools):
-            self._card(tool, index // cols, index % cols)
-
-    def _card(self, tool: Tool, row, col):
-        shell = tk.Frame(self.cards, bg=theme.PAGE)
-        shell.grid(row=row, column=col, sticky="nsew", padx=self.px(8), pady=self.px(8))
-        surface = RoundedSurface(shell, background=theme.PAGE, fill=theme.CARD, border=theme.LINE,
-                                 radius=self.px(16), inset=self.px(12), cursor="hand2",
-                                 takefocus=True, width=self.px(240))
-        surface.pack(fill="both", expand=True)
-        frame = surface.inner
-        head = tk.Frame(frame, bg=theme.CARD)
-        head.pack(fill="x", padx=self.px(8), pady=(self.px(8), 0))
-        icon = tk.Label(head, image=tool_icon(self, tool), bg=theme.CARD)
-        icon.pack(side="left")
-        star = "★" if tool.id in self.state["favorites"] else "☆"
-        mark = tk.Label(head, text=star, font=self.font_card, bg=theme.CARD, fg=theme.ACCENT if star == "★" else theme.MUTED,
-                        cursor="hand2", padx=self.px(8), pady=self.px(6), takefocus=True)
-        mark.bind("<Button-1>", lambda _event, t=tool: self.toggle_fav(t))
-        mark.bind("<Return>", lambda _event, t=tool: self.toggle_fav(t))
-        mark.bind("<space>", lambda _event, t=tool: self.toggle_fav(t))
-        mark.bind("<FocusIn>", lambda _event: surface.set_border(theme.ACCENT))
-        mark.bind("<FocusOut>", lambda _event: surface.set_border(theme.LINE))
-        mark.pack(side="right", anchor="n")
-        name = tk.Label(frame, text=tool.name, font=self.font_card, bg=theme.CARD, fg=theme.INK, anchor="w")
-        name.pack(fill="x", padx=self.px(8), pady=(self.px(16), 0))
-        summary = tk.Label(frame, text=tool.summary, font=self.font_small, bg=theme.CARD, fg=theme.MUTED, anchor="w", justify="left", wraplength=self.px(280))
-        summary.pack(fill="x", padx=self.px(8), pady=(self.px(8), self.px(20)))
-        footer = tk.Frame(frame, bg=theme.CARD)
-        footer.pack(side="bottom", fill="x", padx=self.px(8), pady=(0, self.px(6)))
-        category = tk.Label(footer, text=tool.category, font=self.font_small, bg=theme.CARD, fg=theme.MUTED)
-        category.pack(side="left")
-        arrow = tk.Label(footer, text="打开  →", font=self.font_small, bg=theme.CARD, fg=theme.ACCENT)
-        arrow.pack(side="right")
-        summary.bind("<Configure>", lambda e: summary.configure(wraplength=max(self.px(80), e.width)))
-
-        def open_tool(_event=None, t=tool):
-            self.open_tool(t)
-
-        def hover(_event=None, on=True):
-            focused = self.root.focus_get() in (surface, mark)
-            surface.set_border(theme.ACCENT if on or focused else theme.LINE)
-
-        surface.bind("<Return>", open_tool)
-        surface.bind("<space>", open_tool)
-        surface.bind("<FocusIn>", lambda e: hover(on=True))
-        surface.bind("<FocusOut>", lambda e: hover(on=False))
-        for widget in (surface, frame, head, icon, name, summary, footer, category, arrow):
-            widget.bind("<Button-1>", open_tool)
-            widget.bind("<Enter>", lambda e: hover(on=True))
-            widget.bind("<Leave>", lambda e: hover(on=False))
+        page = self._search_page if query else self._catalog_page
+        if page is not self.cards:
+            self.cards.pack_forget()
+            self.cards = page
+            page.pack(fill="x")
+        self.cards.display(tools, result_key, self._cols or 3)
 
     def toggle_fav(self, tool: Tool):
         fav = self.state["favorites"]
@@ -323,7 +286,10 @@ class App(ThemeSupport):
         else:
             fav.append(tool.id)
         save_state(self.state)
-        self.refresh()
+        if self.bucket == "收藏":
+            self.refresh()
+        else:
+            self.cards.paint_favorites()
 
     def open_tool(self, tool: Tool):
         recent = [tool.id] + [i for i in self.state["recent"] if i != tool.id]

@@ -194,12 +194,15 @@ class AutomationTests(unittest.TestCase):
                 panel.engine.pause.clear()
                 self.discover()
                 self.engine.process_next()
+                timer = panel.refresh_id
                 panel.refresh()
+                self.assertEqual(panel.refresh_id, timer)
                 panel.jobs.selection_set(str(self.engine.jobs()[0]["id"]))
                 with patch("officertools.automation_ui.open_folder") as opened:
                     panel.open_output()
                     opened.assert_called_once()
                 window.win.destroy()
+                self.assertNotIn(timer, app.root.tk.call("after", "info"))
             finally:
                 app.root.destroy()
 

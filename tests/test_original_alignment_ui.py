@@ -1,4 +1,5 @@
 """Exercise new shared policies through real macOS Tk controls and workers."""
+import gc
 import io
 from pathlib import Path
 import tempfile
@@ -22,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class OriginalAlignmentUiTests(unittest.TestCase):
     def setUp(self):
+        # Collect cycles from previous Tk interpreters on their owning thread.
+        # Otherwise the next worker may run Tcl variable finalizers during GC.
+        gc.collect()
         self.temp = tempfile.TemporaryDirectory()
         self.folder = Path(self.temp.name)
         self.root = tk.Tk()

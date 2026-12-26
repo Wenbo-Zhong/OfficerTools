@@ -128,7 +128,7 @@ class AutomationPanel:
                                ("打开选中输出", self.open_output),
                                ("查看完整结果", self.show_job)):
             ttk.Button(actions, text=text, command=callback).pack(side="left", padx=3)
-        self.refresh_id = self.host.win.after(0, self.refresh)
+        self.refresh_id = self.host.win.after(0, self._poll)
         self.host.win.bind("<Destroy>", self.destroy, add="+")
 
     def destroy(self, event):
@@ -209,6 +209,11 @@ class AutomationPanel:
             if key not in wanted:
                 tree.delete(key)
 
+    def _poll(self):
+        # Manual refreshes must not create a second timer that outlives the window.
+        self.refresh()
+        self.refresh_id = self.host.win.after(600, self._poll)
+
     def refresh(self):
         states = {"queued": "待处理", "running": "处理中", "done": "已完成",
                   "failed": "失败", "superseded": "已更新"}
@@ -224,4 +229,3 @@ class AutomationPanel:
                                                            sum(row["status"] == "failed" for row in jobs)))
         while not self.host.app.automation_events.empty():
             self.host.write(self.host.app.automation_events.get_nowait())
-        self.refresh_id = self.host.win.after(600, self.refresh)

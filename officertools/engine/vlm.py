@@ -22,6 +22,43 @@ from .common import Cancelled
 
 _active=set()
 _active_lock=threading.Lock()
+_LABELS = {"vulkan": "Vulkan", "metal": "Metal", "opencl": "OpenCL", "cpu": "CPU"}
+
+
+class _BackendUnavailable(RuntimeError):
+    """Expose only the fixed reason when an automatic fallback succeeds."""
+    def __init__(self, reason, details=""):
+        self.reason = reason
+        super().__init__(reason+"。"+details)
+
+
+def select_device(backend, listing):
+    """Pick one llama.cpp device for both model and projector."""
+    prefix = {"vulkan": "Vulkan", "metal": "(?:MTL|Metal)", "opencl": "OpenCL"}[backend]
+    devices = []
+    for line in listing.splitlines():
+        match = re.fullmatch(rf"({prefix}\d+):\s*(.+)", line.strip())
+        if not match:
+            continue
+        # Shared memory on integrated graphics can exceed dedicated VRAM.
+        # Keep driver order for equivalent devices.
+        name = re.sub(r"\s+\(\d+ MiB(?:,\s*\d+ MiB free)?\)$", "", match[2]).strip()
+        if name:
+            devices.append((match[1], name))
+    if not devices:
+        raise _BackendUnavailable("未检测到可用的 " + _LABELS[backend] + " 设备")
+
+    def priority(device):
+        name = device[1].casefold()
+        if re.search(r"\b(llvmpipe|lavapipe|swiftshader|software|basic render driver)\b", name):
+            return 0
+        if re.search(r"\b(nvidia|geforce|quadro)\b", name):
+            return 3
+        if re.search(r"\bradeon(?:\(tm\))?\s+(?:rx|pro)\b|\barc(?:\(tm\))?\s+[ab]\d{3}", name):
+            return 2
+        return 1
+
+    return max(devices, key=priority)
 
 
 def backend_order():
@@ -65,6 +102,7 @@ def response_text(value):
 class Session:
     def __init__(self,job,backend):
         self.job=job;self.backend=backend;self.process=None;self.log=None
+        self.device = None
         self.key=secrets.token_hex(24)
         self.opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -81,7 +119,8 @@ class Session:
         root,model,projector=model_files()
         binary="llama-server.exe" if os.name=="nt" else "llama-server"
         executable=root/"vendor/llama.cpp"/self.backend/binary
-        if not executable.is_file(): raise RuntimeError("缺少 "+self.backend+" 推理运行时。请使用完整发布包。")
+        if not executable.is_file():
+            raise _BackendUnavailable("缺少 "+_LABELS[self.backend]+" 推理运行时", "请使用完整发布包。")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0));port=sock.getsockname()[1]
         self.url="http://127.0.0.1:"+str(port)
@@ -101,15 +140,11 @@ class Session:
         if self.backend!="cpu":
             listed=subprocess.run([str(executable),"--list-devices"],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,
                                   env=env,cwd=str(executable.parent),timeout=15,encoding="utf-8",errors="replace",**options)
-            prefix={"vulkan":"Vulkan","metal":"MTL","opencl":"OpenCL"}[self.backend]
-            devices=re.findall(r"^\s*("+prefix+r"\d+): (.+)$",listed.stdout,re.M)
-            if not devices: raise RuntimeError("未检测到可用的 "+self.backend+" 设备。")
-            def priority(device):
-                name=device[1].lower()
-                return 3 if "nvidia" in name else 2 if "radeon rx" in name or "arc" in name else 1
-            device=max(devices,key=priority)
-            args += ["--device",device[0],"--mmproj-device",device[0]]
-            self.job.checkpoint(0,"Qwen 使用 "+self.backend+" 显卡："+device[1])
+            if listed.returncode:
+                raise _BackendUnavailable(_LABELS[self.backend]+" 设备查询失败")
+            self.device = select_device(self.backend, listed.stdout)
+            args += ["--device", self.device[0], "--mmproj-device", self.device[0]]
+            self.job.checkpoint(0, "Qwen 正在使用 " + " · ".join(self.device))
         self.process=subprocess.Popen(args,stdout=self.log,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,
                                       cwd=str(executable.parent),env=env,**options)
         with _active_lock: _active.add(self.process)
@@ -123,7 +158,8 @@ class Session:
                     if response.status==200: return
             except (OSError,urllib.error.URLError): pass
             time.sleep(.15)
-        raise RuntimeError("Qwen 加载超时，可尝试 CPU 模式，或关闭其他占用内存的程序。\n"+self.error_tail())
+        raise _BackendUnavailable(_LABELS[self.backend]+" 加载超时",
+                                  "可尝试 CPU 模式，或关闭其他占用内存的程序。\n"+self.error_tail())
 
     def transcribe(self,path,language):
         with Image.open(path) as source:
@@ -190,6 +226,8 @@ class Recognizer:
     """One server per OCR job; reuse across pages, close on every exit path."""
     def __init__(self,job):
         self.job=job;self.session=None
+        self.used_devices = []
+        self.fallbacks = []
         self.backend=job.opt("backend","auto")
         choices=platform_profile().qwen_choices
         if self.backend not in choices: raise RuntimeError("当前系统不支持所选 Qwen 运行方式。")
@@ -200,22 +238,40 @@ class Recognizer:
     def __exit__(self,*args):
         if self.session: self.session.close()
 
+    @property
+    def runtime_summary(self):
+        if not self.used_devices:
+            return ""
+        result = "Qwen 推理使用 " + "、".join(self.used_devices) + "。"
+        return result + "".join(self.fallbacks)
+
     def transcribe(self,path,language):
         candidates=backend_order() if self.backend=="auto" else [self.backend]
-        for backend in candidates:
-            if self.session and self.session.backend!=backend:
-                # If an earlier page already fell back, stay on CPU.
-                if self.session.backend=="cpu" and self.backend=="auto": backend="cpu"
-                else:
-                    self.session.close();self.session=None
+        if self.session is not None:
+            # Reuse the last working backend across pages and line crops.
+            candidates = candidates[candidates.index(self.session.backend):]
+        for index, backend in enumerate(candidates):
+            starting = self.session is None
             try:
-                if self.session is None:
+                if starting:
                     self.session=Session(self.job,backend);self.session.start()
-                return self.session.transcribe(path,language)
+                starting = False
+                text = self.session.transcribe(path,language)
+                device = getattr(self.session, "device", None)
+                label = " · ".join(device) if device else _LABELS[backend]
+                if label not in self.used_devices:
+                    self.used_devices.append(label)
+                return text
             except Cancelled: raise
-            except Exception:
+            except Exception as exc:
                 if self.session: self.session.close();self.session=None
-                if self.backend!="auto" or backend=="cpu": raise
-                next_backend=candidates[candidates.index(backend)+1]
-                labels={"metal":"Metal","opencl":"OpenCL","vulkan":"Vulkan","cpu":"CPU"}
-                self.job.checkpoint(0,labels.get(backend,backend)+" 无法完成识别，正在尝试 "+labels.get(next_backend,next_backend)+"…")
+                if self.backend!="auto" or index+1 == len(candidates): raise
+                # A raw exception can include a command, a request or an API key.
+                reason = _LABELS[backend] + (" 加载失败" if starting else " 识别失败")
+                if isinstance(exc, _BackendUnavailable):
+                    reason = exc.reason
+                elif isinstance(exc, subprocess.TimeoutExpired):
+                    reason = _LABELS[backend]+" 设备查询超时"
+                target = _LABELS[candidates[index+1]]
+                self.fallbacks.append(reason+"，已回退到 "+target+"。")
+                self.job.checkpoint(0, reason+"，正在尝试 "+target+"…")

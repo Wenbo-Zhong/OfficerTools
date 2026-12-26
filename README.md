@@ -114,6 +114,7 @@ Windows 完整包另带 llama.cpp 的 Vulkan/CPU 运行时，以及 Qwen3.5-2B Q
 - `engine=auto`：有对应的 Tesseract 语言模型就使用它，缺少时自动使用 Qwen。
 - 语言填 `日语` / `jpn`、`俄语` / `rus` 等可触发相应判断；填 `auto` 表示不确定语言，直接由 Qwen 识别。默认 `chi_sim+eng` 仍走已安装的中英文模型，并不会先检测图片的实际语言。
 - `engine=qwen` 可强制使用 Qwen；`engine=tesseract` 不会回退。
+- Windows 上使用 Qwen 时，将运行方式保留为 `auto` 即可优先通过 Vulkan 使用独立显卡。多显卡机器优先选择 NVIDIA，语言模型与视觉投影使用同一设备。显卡不可用或识别失败时自动尝试 CPU，完成提示显示实际使用的设备及回退原因。手动指定 `vulkan` 或 `cpu` 时只使用所选后端。首次使用 Vulkan 可能比后续运行耗时更长。
 - `backend=auto` 优先 Vulkan，无法完成时回退 CPU；也可指定 `vulkan` 或 `cpu`。Vulkan 需要可用显卡驱动；实际速度因硬件与驱动而异，CPU 也可运行。本 Windows 包不含主要面向 Adreno 的 OpenCL 后端。
 - Qwen 默认 `aligned` 将同一份转写匹配到 Tesseract 的词框和字符框。中文及相邻标点再按原图笔画间隙提取候选区域，用所选中文模型独立识别确认，支持分离偏旁和反色文字；英文相邻框重叠时也核对独立笔画。孤立字符识别有歧义时，最多用三个字符的裁图与已确认邻字核对；重复英文还可核对同页已确认字符的完全相同笔画像素，不缩放或平均切框。常规定位为空时重试关闭噪声行过滤，并在报告中记录。定位粒度默认 `character`，逐字生成 PDF/hOCR；TSV 保留标准词行，逐字坐标在配套 JSON。每页 `.alignment.json` 包含词/字覆盖率、原文位置、纠错关系和未定位文字。PDF 选择框包含实测字间距；修正框存于 `box`，原框保存在 `original_box`，并记录确认来源。完整转写保留在 `ocr.txt`。请填写已安装的「Tesseract 定位语言」；识别语言为 `auto` 时须明确填写，如 `chi_sim+eng`。还可选择 `word` 词级定位、`approximate` 近似检索层或 `tesseract` 独立生成另一份定位文字。
 

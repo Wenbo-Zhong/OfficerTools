@@ -214,6 +214,10 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
         _write(writer,dest);outputs.append(dest)
     job.checkpoint(100,"识别完成")
     message="已使用 {} 离线识别 {} 页/张。".format("Qwen3.5-2B" if selected=="qwen" else "Tesseract",len(inputs))
+    if selected == "qwen":
+        runtime = getattr(recognizer, "runtime_summary", "")
+        if isinstance(runtime, str) and runtime:
+            message += runtime
     if orientations:
         message += "已先检查页面朝向，输出和定位坐标使用校正后的图像；原文件保留。"
         message += "\n"+"\n".join("{}：{}".format(record["source"], record["message"]) for record in orientations)

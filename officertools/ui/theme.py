@@ -102,6 +102,12 @@ class ThemeSupport:
         style.configure(".", background=colors["PAGE"], foreground=colors["INK"], font=self.font)
         style.configure("TFrame", background=colors["PAGE"])
         style.configure("TLabel", background=colors["PAGE"], foreground=colors["INK"])
+        style.configure("Treeview", background=colors["CARD"], fieldbackground=colors["CARD"],
+                        foreground=colors["INK"])
+        style.map("Treeview", background=[("selected", colors["ACCENT"])],
+                  foreground=[("selected", colors["ON_ACCENT"]), ("disabled", colors["MUTED"])])
+        style.map("Treeview.Heading", background=[("pressed", colors["SIDE_ACTIVE"]),
+                                                 ("active", colors["BUTTON_HOVER"])])
         style.configure("TEntry", fieldbackground=colors["CARD"], foreground=colors["INK"],
                         bordercolor=colors["LINE"], lightcolor=colors["LINE"], darkcolor=colors["LINE"])
         style.configure("TCombobox", fieldbackground=colors["CARD"], background=colors["CARD"],

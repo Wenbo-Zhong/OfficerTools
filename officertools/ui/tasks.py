@@ -1,6 +1,7 @@
 """TaskActions for shared tool windows."""
 from __future__ import annotations
 
+import queue
 import sys
 import threading
 import tkinter as tk
@@ -11,6 +12,9 @@ class TaskActions:
     def cancel_window_job(self, event):
         if event.widget == self.win:
             self.cancel_event.set()
+            if self._poll_id is not None:
+                self.win.after_cancel(self._poll_id)
+                self._poll_id = None
             self.app.tool_windows.discard(self)
 
     def close_window(self, close):
@@ -58,9 +62,13 @@ class TaskActions:
             self.pointer_highlight = None
 
     def execute(self):
-        if self.worker and self.worker.is_alive():
+        # A finished worker can still have pending log batches and a result.
+        if self.active_job is not None or (self.worker and self.worker.is_alive()):
             self.write("正在处理，请等待完成或取消。")
             return
+        if self._poll_id is not None:
+            self.win.after_cancel(self._poll_id)
+            self._poll_id = None
         self.log.delete("1.0", "end")
         self.cancel_event.clear()
         job = Job(self.tool.id, self.values(), self.outdir(),
@@ -102,30 +110,49 @@ class TaskActions:
             del self.capture_visibility
 
     def poll_task(self):
+        self._poll_id = None
         if not self.win.winfo_exists():
             self.cancel_event.set()
             return
-        while not self.events.empty():
-            kind, data = self.events.get_nowait()
+        # Text.see() can force a layout pass. Keep every line, but scroll
+        # once per batch and let Tk handle input between bursts of messages.
+        lines = []
+        value = None
+
+        def flush():
+            nonlocal value
+            if value is not None:
+                self.progress.configure(value=value)
+                value = None
+            if lines:
+                self.write("\n".join(lines))
+                lines.clear()
+
+        for _ in range(256):
+            try:
+                kind, data = self.events.get_nowait()
+            except queue.Empty:
+                break
             if kind == "progress":
-                self.progress.configure(value=data[0])
-                if data[1]=="屏幕截图已完成": self.restore_capture_windows()
+                value = data[0]
+                if data[1] == "屏幕截图已完成":
+                    self.restore_capture_windows()
                 if data[1]:
-                    self.write(data[1])
-            elif kind == "error":
-                self.finish_task_controls()
-                self.restore_capture_windows()
-                self.write(data)
+                    lines.append(data[1])
             elif kind == "notice":
-                self.write(data)
+                lines.append(data)
             elif kind == "toggle-pause":
+                flush()  # toggle_pause writes its own status line.
                 self.toggle_pause()
             else:
                 self.finish_task_controls()
                 self.restore_capture_windows()
-                self.progress.configure(value=100)
-                self.write(data.message)
-                for path in data.files:
-                    self.write(str(path))
+                if kind == "error":
+                    lines.append(data)
+                else:
+                    value = 100
+                    lines.append(data.message)
+                    lines.extend(map(str, data.files))
+        flush()
         if self.worker.is_alive() or not self.events.empty():
-            self.win.after(80, self.poll_task)
+            self._poll_id = self.win.after(80 if self.events.empty() else 1, self.poll_task)

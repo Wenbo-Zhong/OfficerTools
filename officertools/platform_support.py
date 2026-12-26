@@ -22,6 +22,8 @@ class PlatformProfile:
 
     @property
     def qwen_help(self):
+        if self.name == "win32":
+            return "自动模式优先通过 Vulkan 使用独立显卡，显卡不可用或识别失败时回退到 CPU。"
         labels = {"metal": "Metal", "opencl": "OpenCL", "vulkan": "Vulkan", "cpu": "CPU"}
         names = [labels[backend] for backend in self.qwen_backends]
         if len(names) == 1:
