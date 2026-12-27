@@ -64,13 +64,38 @@ def splittable_group(form, resources, reader, inherited, depth=0, allow_alpha=Fa
     return not stack
 
 
-def _blended_rectangles(operations, resources):
-    """Restrict knockout blend wrappers to explicit solid RGB rectangles."""
+def _blended_fills(operations, resources, extended):
+    """Accept one explicit solid RGB contour per knockout paint.
+
+    Each sibling in an isolated knockout group sees transparent black. The
+    native display list and premultiplied samples must confirm every piece.
+    """
     from .pdf_blend import SUPPORTED_MODES
 
     mode, stack = "/Normal", []
+    fills = (b"f", b"F", b"f*") if extended else (b"f",)
+    vertices = paints = 0
     for index, (args, op) in enumerate(operations):
-        if op == b"q":
+        if op in fills:
+            # Poppler can retain part of the previous color when a Normal
+            # paint knocks out a blended one. Only allow a Normal base.
+            if mode == "/Normal" and (not extended or paints):
+                return False
+            paints += 1
+        if vertices:
+            # Nothing may change the state, add a second contour or start
+            # another paint while constructing a single straight-sided path.
+            if op == b"l" and vertices < 128:
+                if len(args) != 2 or not all(math.isfinite(float(v)) for v in args):
+                    return False
+                vertices += 1
+            elif vertices >= 3 and op == b"h" and index+1 < len(operations) and operations[index+1][1] in fills:
+                continue
+            elif vertices >= 3 and op in fills:
+                vertices = 0
+            else:
+                return False
+        elif op == b"q":
             stack.append(mode)
         elif op == b"Q":
             if not stack:
@@ -81,7 +106,8 @@ def _blended_rectangles(operations, resources):
             if any(key not in ("/Type", "/BM", "/ca", "/CA") for key in gs):
                 return False
             mode = gs.get("/BM", mode)
-            if (not isinstance(mode, str) or not mode.startswith("/") or mode[1:] not in SUPPORTED_MODES
+            if (not isinstance(mode, str) or not mode.startswith("/")
+                    or not (mode[1:] in SUPPORTED_MODES or extended and mode == "/Normal")
                     or not 0 < float(gs.get("/ca", 1)) <= 1):
                 return False
         elif op == b"rg":
@@ -89,19 +115,25 @@ def _blended_rectangles(operations, resources):
                 return False
         elif op == b"re":
             if (index == 0 or operations[index-1][1] != b"rg"
-                    or index+1 == len(operations) or operations[index+1][1] != b"f"):
+                    or index+1 == len(operations) or operations[index+1][1] not in fills):
                 return False
-        elif op == b"f":
-            if mode == "/Normal" or index == 0 or operations[index-1][1] != b"re":
+        elif extended and op == b"m":
+            if (index == 0 or operations[index-1][1] != b"rg"
+                    or len(args) != 2 or not all(math.isfinite(float(v)) for v in args)):
+                return False
+            vertices = 1
+        elif op in fills:
+            if index == 0 or operations[index-1][1] != b"re":
                 return False
         else:
             return False
-    return not stack
+    return not stack and not vertices
 
 
 def compositable_group(form, resources, reader, inherited, depth=0, isolated=False,
                        allow_backdrop=False, used_modes=None, allow_knockout=False,
-                       allow_backdrop_knockout=False, sample_inner_blends=False):
+                       allow_backdrop_knockout=False, sample_inner_blends=False,
+                       extended_knockout=False):
     """Compose uniform paths only when their backdrop is fully known.
 
     A plain Form inherits its parent's isolation. A transparency Form starts a
@@ -152,10 +184,10 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
         return False
     # Only the isolated-object path samples this Form on transparent black.
     # Never opt in a nested Form or a group that depends on the page backdrop.
-    blended_rects = (sample_inner_blends and allow_backdrop and knockout and isolated
+    blended_fills = (sample_inner_blends and allow_backdrop and knockout and isolated
                      and group.get("/CS") == "/DeviceRGB"
                      and inherited.get("/BM", "/Normal") == "/Normal"
-                     and _blended_rectangles(operations, resources))
+                     and _blended_fills(operations, resources, extended_knockout))
     allowed = {b"q", b"Q", b"cm", b"w", b"J", b"j", b"M", b"d", b"ri", b"i",
                b"m", b"l", b"c", b"v", b"y", b"h", b"re", b"S", b"s", b"f", b"F",
                b"f*", b"B", b"B*", b"b", b"b*", b"n", b"W", b"W*", b"rg", b"RG",
@@ -170,7 +202,7 @@ def compositable_group(form, resources, reader, inherited, depth=0, isolated=Fal
             state.update({key: values[key] for key in (
                 "/BM", "/SMask", "/AIS", "/ca", "/CA", "/OP", "/op", "/TR", "/TR2") if key in values})
             if (not safe(state, isolated or allow_backdrop)
-                    or knockout and not _normal(state) and not blended_rects):
+                    or knockout and not _normal(state) and not blended_fills):
                 return False
             if used_modes is not None:
                 mode = state.get("/BM", "/Normal")

@@ -149,6 +149,8 @@ def _export_docx(job, dest):
             if document._pdf_composited_pages:
                 warning += "第 {} 页的背景混合已转换为可编辑的可见区域，编辑单位是交叠后的色块。".format(
                     "、".join(document._pdf_composited_pages))
+            if document._pdf_mask_shapes:
+                warning += "蒙版合成后的可见区域已导出为 {} 个可编辑图形。".format(document._pdf_mask_shapes)
             if document._pdf_rotated_pages:
                 warning += "第 {} 页保留原生旋转文本框，部分阅读器会忽略框内文字旋转，请在 Microsoft Word 中核对。".format(
                     "、".join(map(str, document._pdf_rotated_pages)))

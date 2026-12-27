@@ -77,7 +77,8 @@ class Stream:
 
 
 class PaintTree:
-    def __init__(self, page):
+    def __init__(self, page, *, extended=False):
+        self.extended = extended
         self.reader = PdfReader(io.BytesIO(page.parent.tobytes()))
         self.page = self.reader.pages[page.number]
         self.paints = []
@@ -187,6 +188,7 @@ class PaintTree:
                                     and compositable_group(form, form.get("/Resources", resources),
                                                            self.reader, state, depth+1, allow_backdrop=True,
                                                            allow_knockout=True, sample_inner_blends=True,
+                                                           extended_knockout=self.extended,
                                                            used_modes=used_modes)):
                                 native_group = group_blends = native_group_colors = True
                                 knockout_modes = frozenset(used_modes.intersection(SUPPORTED_MODES))
@@ -360,7 +362,7 @@ def _needs_word_layers(page, blocks, paths):
                        for seq, box in graphics) for span in _spans(blocks))
 
 
-def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
+def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None, *, extended=False):
     """Return (text blocks, paths, image blocks, appearance report).
 
     Report scope is either ``objects`` (only selected paints are rasterized) or
@@ -373,7 +375,7 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
     try:
         if page.first_annot or page.first_widget:
             raise ValueError("页面批注或表单外观")
-        tree = PaintTree(page)
+        tree = PaintTree(page, extended=extended)
         paths = editable_paths(page, image_clips=True)
         complex_paints = any(paint.raster for paint in tree.paints)
         image_with_shading = {kind for kind, _ in page.get_bboxlog()} >= {"fill-image", "fill-shade"}
@@ -467,6 +469,11 @@ def page_objects(page, dpi=150, word=False, checkpoint=None, prepare_text=None):
         sampled = sum(len(paths) for paint, _, paths, _, raster in layers if paint.knockout_modes and not raster)
         if sampled:
             report["composited_regions"] = sampled
+        if extended:
+            masked = sum(len(paths) for paint, _, paths, _, raster in layers
+                         if paint.mask is not None and not raster)
+            if masked:
+                report["mask_shapes"] = masked
         return ([block for _, text, _, _, _ in layers for block in text],
                 [path for _, _, paths, _, _ in layers for path in paths],
                 [image for _, _, _, images, _ in layers for image in images],

@@ -307,6 +307,7 @@ def positioned_word(job, doc, indexes):
     document = Document()
     fonts = PdfFonts(doc, indexes, job.flag("embed-fonts", True))
     fallback_pages, appearance_pages, composited_pages, rotated_pages = [], [], [], set()
+    mask_shapes = 0
     appearance_reasons = set()
     for k, n in enumerate(indexes):
         job.checkpoint(k*100/len(indexes), "按位置转换第 {} 页".format(n+1))
@@ -330,6 +331,7 @@ def positioned_word(job, doc, indexes):
             from .pdf_layers import page_objects
             blocks, paths, image_blocks, appearance = page_objects(
                 page, int(job.number("dpi", 150)), word=True, checkpoint=job.checkpoint,
+                extended=job.flag("extended-edit"),
                 prepare_text=lambda blocks: fonts.apply(n, blocks, geometry="word"))
             canvas, ordered = word_canvas(anchor, page.rect), []
             vertical_text, text_boxes = False, []
@@ -342,6 +344,7 @@ def positioned_word(job, doc, indexes):
                 appearance_reasons.update(appearance.get("reasons", []))
             if appearance.get("composited_regions"):
                 composited_pages.append("{}（{} 块）".format(n+1, appearance["composited_regions"]))
+            mask_shapes += appearance.get("mask_shapes", 0)
             for path in paths:
                 ordered.append((path["seqno"], add_word_path(canvas, path)))
             for block in image_blocks:
@@ -441,5 +444,6 @@ def positioned_word(job, doc, indexes):
     document._pdf_appearance_pages = appearance_pages
     document._pdf_appearance_reasons = sorted(appearance_reasons)
     document._pdf_composited_pages = composited_pages
+    document._pdf_mask_shapes = mask_shapes
     document._pdf_rotated_pages = sorted(rotated_pages)
     return document

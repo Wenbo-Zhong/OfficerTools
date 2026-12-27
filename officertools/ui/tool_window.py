@@ -215,7 +215,18 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                 self.vars[field.key] = var
             elif field.kind == "check":
                 var = tk.StringVar(master=self.win, value=field.default or "0")
-                ttk.Checkbutton(frm, variable=var, onvalue="1", offvalue="0").pack(anchor="w")
+                check = ttk.Checkbutton(frm, variable=var, onvalue="1", offvalue="0")
+                check.pack(anchor="w")
+                if field.key == "extended-edit":
+                    key, required = (("word-mode", "positioned") if self.tool.id == "pdf-to-word"
+                                     else ("ppt-mode", "editable"))
+                    mode = self.vars[key]
+
+                    def sync_editing(*_, control=check, choice=mode, value=required):
+                        control.state(["!disabled" if choice.get() == value else "disabled"])
+
+                    mode.trace_add("write", sync_editing)
+                    sync_editing()
                 self.vars[field.key] = var
             elif field.kind == "multiline":
                 text = tk.Text(frm, height=5, font=app.font, wrap="word", bg=theme.CARD, fg=theme.INK, relief="flat", highlightbackground=theme.LINE, highlightthickness=1, insertbackground=theme.INK, padx=8, pady=6)

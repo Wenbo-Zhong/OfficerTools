@@ -76,9 +76,32 @@ def _remap_gradient(mask, bounds, color, opacity, table=None, mask_opacity=1):
             "opacities": [value*opacity for value in values]}
 
 
-def _gray_mask_fields(current, ops):
-    """Derive coverage from PDF gray, not from ICC-converted display RGB."""
+def _sparse_boundaries(paths):
+    """Bound potential seams from individually antialiased Office shapes."""
+    from .pdf_path_geometry import SCALE
+
+    # Count shared edges twice, and subtract holes from the painted area.
+    # Very dense stripes can pass every interior check yet show seams over
+    # a contrasting backdrop. Keep at least 8 square pt per pt of boundary.
+    area = perimeter = 0.
+    for path in paths:
+        for contour in filled(path_commands(path)):
+            area += pyclipper.Area(contour)
+            perimeter += sum(math.dist(point, contour[i-1]) for i, point in enumerate(contour))
+    return area > 0 and area >= 8*SCALE*perimeter
+
+
+def _alpha_fields(current):
     from .pdf_group_composite import editable_group_regions
+
+    paths = editable_group_regions(current)
+    return [(filled(path_commands(p), p.get("even_odd", False)), p["fill_opacity"])
+            for p in paths or ()], False
+
+
+def _gray_mask_fields(current, ops, *, extended=False):
+    """Derive coverage from PDF gray, not from ICC-converted display RGB."""
+    from .pdf_group_composite import Budget, Region
 
     gray = None
     levels, saved = [], []
@@ -95,15 +118,15 @@ def _gray_mask_fields(current, ops):
             levels.append(gray)
     if saved or not 1 <= len(levels) <= 32:
         return None
-    # Retain the existing overlap partitioner only for white rectangles.
-    # The ordinary alpha of mixed grays is not their resulting luminosity.
+    # For white rectangles the ordinary alpha partition already gives L.
     if (all(level == 1 for level in levels)
             and all(op in (b"q", b"Q", b"gs", b"g", b"re", b"f") for _, op in ops)):
-        return editable_group_regions(current)
+        return _alpha_fields(current)
     paths = editable_paths(current, image_clips=True)
     if not paths or len(paths) != len(levels):
         return None
-    result, previous = [], []
+    paints, previous = [], []
+    overlap = False
     for path, level in zip(paths, levels):
         if path.get("type") != "f" or not 0 < path["fill_opacity"] <= 1:
             return None
@@ -111,13 +134,25 @@ def _gray_mask_fields(current, ops):
         # Use actual clipped contours: two bounding boxes may overlap even
         # when a later fill is wholly contained in a hole of the first.
         polygons = filled(path_commands(path), path.get("even_odd", False))
-        if not polygons or (previous and intersect(polygons, [previous])):
+        if not polygons:
             return None
+        if not overlap and previous and intersect(polygons, [previous]):
+            if not extended:
+                return None
+            overlap = True
         previous.extend(polygons)
         if sum(map(len, previous)) > 65536:
             return None
-        result.append(dict(path, fill_opacity=level*path["fill_opacity"]))
-    return result
+        paints.append(Region(polygons, (level,), path["fill_opacity"]))
+    # Composite in the mask's DeviceGray space in paint order. A darker
+    # paint can lower luminosity even as the group's alpha increases.
+    # The black backdrop contributes zero, so L = gray * alpha.
+    regions = paints
+    if overlap:
+        budget, regions = Budget(), []
+        for paint in paints:
+            regions = budget.over(regions, paint)
+    return [(r.polygons, r.color[0]*r.alpha) for r in regions], overlap
 
 
 def _solid_mask_regions(tree, paint, form, current, mode, table):
@@ -125,10 +160,9 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
 
     Alpha is independent of the Device color components. With a black
     luminosity backdrop and white paints the coverage is also the luminosity.
-    Other gray levels require independent, non-overlapping support.
+    Mixed overlapping grays need the opt-in luminosity partitioner.
     """
     from .pdf_backdrop import native_region_colors
-    from .pdf_group_composite import editable_group_regions
 
     resources = form.get("/Resources", paint.mask_resources)
     if (resources is None or paint.mask_alpha != 1
@@ -158,9 +192,11 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         elif any(not math.isfinite(float(value)) for value in args):
             return None
 
-    fields = editable_group_regions(current) if mode == "/Alpha" else _gray_mask_fields(current, ops)
-    if not fields:
+    mask = (_alpha_fields(current) if mode == "/Alpha"
+            else _gray_mask_fields(current, ops, extended=tree.extended))
+    if not mask or not mask[0]:
         return None
+    fields, overlap = mask
     with tree.isolated(paint.number, remove_mask=True) as unmasked:
         paths = editable_paths(unmasked[0], image_clips=True)
     if not paths or len(paths) != 1 or paths[0].get("type") != "f":
@@ -168,27 +204,27 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
     source = paths[0]
     commands = path_commands(source)
     result = []
-    for field in fields:
+    for footprint, opacity in fields:
         # Apply the transfer once to the completed coverage of each region.
         # Applying it to each input paint would change the overlap.
-        coverage = (transferred(field["fill_opacity"], table) if table is not None
-                    else int(field["fill_opacity"]*255)/255)
-        footprint = filled(path_commands(field), field.get("even_odd", False))
+        coverage = transferred(opacity, table) if table is not None else int(opacity*255)/255
         for item in converted(source, commands, [footprint]):
             item["fill_opacity"] *= coverage
             result.append(item)
-    if not result:
+    # Ignore invisible mask area outside the actual painted source. It
+    # would otherwise dilute the boundary density of tightly spaced stripes.
+    if not result or (overlap and not _sparse_boundaries(result)):
         return None
     with tree.isolated(paint.number) as masked:
         return native_region_colors(masked[0], result, verify_fill=True)
 
 
-def _stacked_axial(tree, paint, form, current, count):
+def _stacked_axial(tree, paint, form, current, count, *, extended=False):
     """Compose aligned luminosity fields at their shared native stop positions."""
     from .pdf_shading import editable_shadings
 
     resources = form.get("/Resources", paint.mask_resources)
-    if count != 2 or paint.mask_alpha != 1 or not resources:
+    if count not in ((2, 3, 4) if extended else (2,)) or paint.mask_alpha != 1 or not resources:
         return None
     resources = resources.get_object()
     operations = ContentStream(form, tree.reader).operations
@@ -250,6 +286,11 @@ def _stacked_axial(tree, paint, form, current, count):
     if ((fields[-1]["fill_opacity"] != 1 and min(values) < .2)
             or any(abs(a-b) > 1/255 + 1e-7 for a, b in zip(values, values[1:]))):
         return None
+    if count > 2:
+        from .pdf_ramp_composite import checked_ramp
+        values = checked_ramp(current, fields, values)
+        if values is None:
+            return None
     stops = [(x, (gray,)) for x, gray in zip(positions, values)]
     return dict(first, fill_opacity=1, gradient=dict(gradient, stops=stops))
 
@@ -261,9 +302,9 @@ def editable_mask(tree, paint, page):
     It is not measured from ICC-converted display RGB. The
     outer mask group renders against black. Its alpha comes from the source
     paint's nonstroking graphics state; the mask's internal alpha is separate.
-    A pair of aligned horizontal grayscale shadings can be composed in
-    native lookup order. Alpha masks may contain a constant-alpha fill or verified solid path
-    layers. Arbitrary masks, images, text and abrupt transfers keep their image.
+    Aligned horizontal grayscale shadings can be composed in native lookup
+    order. Alpha masks may contain a constant-alpha fill or verified solid
+    path layers. Arbitrary masks, images, text and abrupt transfers keep their image.
     A nonzero transferred background is supported only when all source paint
     lies inside the mask footprint. Transfers run after internal/group alpha.
     """
@@ -299,7 +340,8 @@ def editable_mask(tree, paint, page):
                 if (mode != "/Luminosity" or table is not None
                         or any(p.kind != "shading" for p in mask_tree.paints)):
                     return None
-                field = _stacked_axial(tree, paint, form, current, len(mask_tree.paints))
+                field = _stacked_axial(tree, paint, form, current, len(mask_tree.paints),
+                                       extended=tree.extended)
                 if field is None:
                     return None
                 masks = [field]
