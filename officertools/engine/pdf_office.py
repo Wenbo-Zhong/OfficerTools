@@ -77,8 +77,12 @@ def to_powerpoint(job):
     from pptx.util import Pt
     from pptx.enum.text import MSO_AUTO_SIZE
     from .pdf_fonts import PdfFonts
+    from .pdf_text_geometry import OfficeText
+    office_text = OfficeText()
     presentation = Presentation()
     editable = job.opt("ppt-mode", "visual") == "editable"
+    native_tables = editable and job.flag("ppt-tables")
+    table_count = 0
     fallback_pages, appearance_pages, composited_pages = [], [], []
     mask_shapes = 0
     appearance_reasons = set()
@@ -118,6 +122,12 @@ def to_powerpoint(job):
                     if appearance.get("composited_regions"):
                         composited_pages.append("{}（{} 块）".format(n+1, appearance["composited_regions"]))
                     mask_shapes += appearance.get("mask_shapes", 0)
+                    if native_tables and not appearance:
+                        from .pdf_ruled_tables import promote_tables
+                        blocks, paths, tables = promote_tables(
+                            slide, page, blocks, paths, image_blocks, scale, ox, oy, job.checkpoint)
+                        ordered.extend(tables)
+                        table_count += len(tables)
                 else:
                     blocks, paths, image_blocks = [], [], []
                 if not editable:
@@ -152,7 +162,7 @@ def to_powerpoint(job):
                                 p = frame.paragraphs[0]
                                 p.space_before = p.space_after = Pt(0)
                                 run = p.add_run()
-                                run.text = span["text"]
+                                run.text = office_text(span["text"])
                                 run.font.name = span.get("office_font", font_name(span["font"]))
                                 from pptx.oxml.xmlchemy import OxmlElement
                                 for name in ("ea", "cs"):
@@ -182,7 +192,8 @@ def to_powerpoint(job):
     dest = unique(job.outdir/(safe_stem(job.file())+".pptx"))
     presentation.save(dest)
     return Result("已导出 {} 页 PPTX。{}".format(len(indexes),
-        ("文字、矢量裁剪/镂空/虚线、原生轴向渐变、径向色带和独立图片可编辑；"+fonts.report()
+        ("文字、矢量裁剪/镂空/虚线、原生轴向渐变、径向色带和独立图片可编辑；"+fonts.report()+office_text.report()
+         + ("已转换 {} 个可编辑表格。".format(table_count) if native_tables else "")
          + ("蒙版合成后的可见区域已导出为 {} 个可编辑图形。".format(mask_shapes) if mask_shapes else "")
          + ("第 {} 页的特殊对象单独保留为透明图片，相关文字保留为透明可编辑文本。".format("、".join(appearance_pages)) if appearance_pages else "")
          + ("保留局部图片的原因：{}。".format("；".join(sorted(appearance_reasons))) if appearance_reasons else "")

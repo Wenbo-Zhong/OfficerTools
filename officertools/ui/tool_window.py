@@ -217,7 +217,7 @@ class ToolWindow(TaskActions, PdfActions, SlideshowActions):
                 var = tk.StringVar(master=self.win, value=field.default or "0")
                 check = ttk.Checkbutton(frm, variable=var, onvalue="1", offvalue="0")
                 check.pack(anchor="w")
-                if field.key == "extended-edit":
+                if field.key in ("extended-edit", "ppt-tables"):
                     key, required = (("word-mode", "positioned") if self.tool.id == "pdf-to-word"
                                      else ("ppt-mode", "editable"))
                     mode = self.vars[key]

@@ -218,7 +218,7 @@ def detected_tables(page, strategy="auto"):
     return ruled+inferred
 
 
-def word_table(document, table):
+def word_table(document, table, office_text):
     from docx.shared import Pt
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
@@ -242,7 +242,7 @@ def word_table(document, table):
         cell = rendered.cell(y0, x0)
         if y1-y0 > 1 or x1-x0 > 1:
             cell = cell.merge(rendered.cell(y1-1, x1-1))
-        cell.text = text
+        cell.text = office_text(text)
     return rendered
 
 
@@ -267,7 +267,7 @@ def set_run(run, span):
         run._r.get_or_add_rPr().append(scale)
 
 
-def positioned_word_runs(paragraph, span):
+def positioned_word_runs(paragraph, span, office_text):
     """Compensate whole-percent scaling without breaking a readable text run."""
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
@@ -276,12 +276,12 @@ def positioned_word_runs(paragraph, span):
     chars = span.get("chars", [])
     if (span.get("appearance_preserved") or abs(actual-ratio) < 1e-5
             or not chars or any("pdf_advance" not in char for char in chars)):
-        run = paragraph.add_run(span["text"])
+        run = paragraph.add_run(office_text(span["text"]))
         set_run(run, span)
         return [run]
     runs, residual = [], 0.
     for char in chars:
-        run = paragraph.add_run(char["c"])
+        run = paragraph.add_run(office_text(char["c"]))
         set_run(run, span)
         # w:spacing is in physical twips, independent of w:w. Carry rounding
         # error to the next glyph so it cannot accumulate along a long line.
@@ -304,6 +304,8 @@ def positioned_word(job, doc, indexes):
     from docx.oxml.ns import nsdecls, qn
     from docx.text.paragraph import Paragraph
     from .pdf_fonts import PdfFonts
+    from .pdf_text_geometry import OfficeText
+    office_text = OfficeText()
     document = Document()
     fonts = PdfFonts(doc, indexes, job.flag("embed-fonts", True))
     fallback_pages, appearance_pages, composited_pages, rotated_pages = [], [], [], set()
@@ -329,10 +331,17 @@ def positioned_word(job, doc, indexes):
             anchor.paragraph_format.space_after = Pt(0)
             anchor.paragraph_format.line_spacing = Pt(1)
             from .pdf_layers import page_objects
+            extended = job.flag("extended-edit")
+
+            def prepare_word(blocks):
+                fonts.apply(n, blocks, geometry="word")
+                if extended:
+                    from .pdf_vertical import review_word_vertical
+                    review_word_vertical(page, blocks, fonts)
+
             blocks, paths, image_blocks, appearance = page_objects(
                 page, int(job.number("dpi", 150)), word=True, checkpoint=job.checkpoint,
-                extended=job.flag("extended-edit"),
-                prepare_text=lambda blocks: fonts.apply(n, blocks, geometry="word"))
+                extended=extended, prepare_text=prepare_word)
             canvas, ordered = word_canvas(anchor, page.rect), []
             vertical_text, text_boxes = False, []
             paint_bounds = page.get_bboxlog()
@@ -382,7 +391,11 @@ def positioned_word(job, doc, indexes):
                             angle = 0
                         # Text boxes remain individually editable; PDF line layout
                         # intentionally takes precedence over reflow in this mode.
-                        shape = word_shape(fitz.Rect(x0, y0, x0+width, y0+max(1, height)), angle)
+                        # The grouped single-glyph text inset measured on
+                        # round-trip is two twips. Keep paragraph indents
+                        # relative to the unadjusted PDF glyph origin.
+                        left = x0-.1 if span.get("office_separate_glyph") and not appearance else x0
+                        shape = word_shape(fitz.Rect(left, y0, left+width, y0+max(1, height)), angle)
                         shape[0].set("txBox", "1")
                         shape[1].append(parse_xml('<a:prstGeom {} prst="rect"><a:avLst/></a:prstGeom>'.format(nsdecls("a"))))
                         shape[1].append(OxmlElement("a:noFill"))
@@ -408,7 +421,7 @@ def positioned_word(job, doc, indexes):
                                 item = OxmlElement("w:"+tag)
                                 item.set(qn("w:val"), "0")
                                 p.get_or_add_pPr().append(item)
-                            for run in positioned_word_runs(paragraph, glyph):
+                            for run in positioned_word_runs(paragraph, glyph, office_text):
                                 if glyph.get("appearance_preserved") or fully_covered(
                                         fitz.Rect(glyph["bbox"]), glyph.get("seqno", 0), paths):
                                     # Writer paints grouped textbox contents after
@@ -430,7 +443,10 @@ def positioned_word(job, doc, indexes):
                         text_boxes.append((shape, bounds))
             if vertical_text:
                 from .pdf_vertical import word_text_order
-                elements = word_text_order(ordered, text_boxes)
+                independent = extended and not appearance and all(
+                    span.get("office_independent_ink") for block in blocks
+                    for line in block.get("lines", ()) for span in line["spans"])
+                elements = word_text_order(ordered, text_boxes, independent_ink=independent)
             else:
                 elements = [element for _, element in sorted(ordered, key=lambda item: item[0])]
             for element in elements:
@@ -439,7 +455,7 @@ def positioned_word(job, doc, indexes):
             if normalized:
                 normalized.close()
     fonts.word(document)
-    document._pdf_font_report = fonts.report()
+    document._pdf_font_report = fonts.report()+office_text.report()
     document._pdf_fallback_pages = fallback_pages
     document._pdf_appearance_pages = appearance_pages
     document._pdf_appearance_reasons = sorted(appearance_reasons)

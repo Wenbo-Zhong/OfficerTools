@@ -6,9 +6,28 @@ The XML view of the same TextPage retains the original (possibly sheared or
 reflected) quads, which rawdict's axis-aligned boxes cannot express.
 """
 import math
+import re
 import xml.etree.ElementTree as ET
 
 import fitz
+
+
+_INVALID_XML = re.compile(r"[\x00-\x08\x0B\x0C\x0E-\x1F\uD800-\uDFFF\uFFFE\uFFFF]")
+
+
+class OfficeText:
+    """Mark unmappable PDF characters at the XML boundary without guessing glyphs."""
+
+    def __init__(self):
+        self.replaced = False
+
+    def __call__(self, text):
+        clean, count = _INVALID_XML.subn("\uFFFD", text)
+        self.replaced |= bool(count)
+        return clean
+
+    def report(self):
+        return "部分字符无法写入 Office，已用替代符号（�）标记，请对照原 PDF 校对。" if self.replaced else ""
 
 
 def text_blocks(page):
@@ -88,6 +107,8 @@ def requires_appearance(blocks, word=False):
     for block in blocks:
         for line in block.get("lines", []):
             for span in line["spans"]:
+                if _INVALID_XML.search(span.get("text", "")):
+                    return True
                 kind = span.get("text_deformation")
                 if kind and not (word and kind == "非等比缩放文字"
                                  and 1 <= round(span["text_scale"]*100) <= 600):

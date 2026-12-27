@@ -157,6 +157,8 @@ def _export_docx(job, dest):
             return Result("已按页面位置导出可编辑文本框、矢量裁剪/镂空/虚线、原生轴向渐变、径向色带与独立图片。"
                           +warning+document._pdf_font_report, [dest])
         from officertools.engine.pdf_fonts import PdfFonts
+        from officertools.engine.pdf_text_geometry import OfficeText
+        office_text = OfficeText()
         fonts = PdfFonts(doc, indexes, job.flag("embed-fonts", True))
         edges = {}
         frequencies = {}
@@ -195,7 +197,7 @@ def _export_docx(job, dest):
                 for index, (_, text, number, box) in enumerate(sorted(matching, key=lambda item: item[3][1])):
                     paragraph = region.paragraphs[0] if not index else region.add_paragraph()
                     paragraph.paragraph_format.space_after = Pt(0)
-                    paragraph.add_run(text).font.size = Pt(9)
+                    paragraph.add_run(office_text(text)).font.size = Pt(9)
                     center = (box[0] + box[2]) / (2 * page.rect.width)
                     if .4 <= center <= .6:
                         paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -214,7 +216,7 @@ def _export_docx(job, dest):
             def write_element(kind, block, width):
                 if kind == "table":
                     from officertools.engine.pdf_layout import word_table
-                    word_table(document, block)
+                    word_table(document, block, office_text)
                     return
                 if block["type"]==1:
                     try:
@@ -240,7 +242,7 @@ def _export_docx(job, dest):
                     elif p.runs:
                         p.add_run().add_break()
                     for span in visible_spans:
-                        run=p.add_run(span["text"])
+                        run=p.add_run(office_text(span["text"]))
                         from officertools.engine.pdf_layout import set_run
                         set_run(run, span)
             previous_columns = 1
@@ -258,4 +260,4 @@ def _export_docx(job, dest):
         fonts.word(document)
         document.save(str(dest))
     return Result("已导出可编辑文字、图片和检测到的表格、多栏及重复页眉页脚。"
-                  "文字推断表格与复杂版式需校对。"+fonts.report(), [dest])
+                  "文字推断表格与复杂版式需校对。"+fonts.report()+office_text.report(), [dest])

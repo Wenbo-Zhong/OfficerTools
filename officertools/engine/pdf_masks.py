@@ -113,7 +113,7 @@ def _gray_mask_fields(current, ops, *, extended=False):
         elif op == b"g":
             gray = float(args[0])
         elif op in (b"f", b"F", b"f*"):
-            if gray is None or not 0 < gray <= 1:
+            if gray is None or not 0 <= gray <= 1 or (gray == 0 and not extended):
                 return None
             levels.append(gray)
     if saved or not 1 <= len(levels) <= 32:
@@ -148,7 +148,13 @@ def _gray_mask_fields(current, ops, *, extended=False):
     # paint can lower luminosity even as the group's alpha increases.
     # The black backdrop contributes zero, so L = gray * alpha.
     regions = paints
-    if overlap:
+    if 0 in levels:
+        from .pdf_black_masks import black_mask_regions
+        regions = black_mask_regions(paints)
+        if not regions:
+            return None
+        overlap = True
+    elif overlap:
         budget, regions = Budget(), []
         for paint in paints:
             regions = budget.over(regions, paint)
@@ -203,19 +209,26 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         return None
     source = paths[0]
     commands = path_commands(source)
-    result = []
+    result, erased = [], []
     for footprint, opacity in fields:
         # Apply the transfer once to the completed coverage of each region.
         # Applying it to each input paint would change the overlap.
         coverage = transferred(opacity, table) if table is not None else int(opacity*255)/255
         for item in converted(source, commands, [footprint]):
             item["fill_opacity"] *= coverage
-            result.append(item)
+            if tree.extended and mode == "/Luminosity" and opacity == 0:
+                erased.append(item)
+            else:
+                result.append(item)
     # Ignore invisible mask area outside the actual painted source. It
     # would otherwise dilute the boundary density of tightly spaced stripes.
     if not result or (overlap and not _sparse_boundaries(result)):
         return None
     with tree.isolated(paint.number) as masked:
+        # Zero-luminosity cells must really be transparent in the isolated
+        # source. The ordinary verifier rejects zero-alpha visible fills.
+        if erased and native_region_colors(masked[0], erased):
+            return None
         return native_region_colors(masked[0], result, verify_fill=True)
 
 
