@@ -14,72 +14,180 @@ from .widgets import pill
 
 
 class RepairPicker:
-    """Drag in the scan's own coordinate system, without page overlays."""
+    """Edit a common box or one display-pixel rectangle per marked page."""
 
     def __init__(self, host):
-        from officertools.engine.pdf.scan_repair import selection_image
+        from officertools.engine.pdf.scan_repair import RepairPages
         self.host = host
         options = host.values()
+        self.multiple = "|" in options["file"]
         options["file"] = options["file"].split("|")[0]
         if not options["file"]:
             raise ValueError("请先添加扫描 PDF。")
-        page, scan = selection_image(Job(host.tool.id, options, host.outdir()))
+        self.name = Path(options["file"]).name
+        self.source = RepairPages(Job(host.tool.id, options, host.outdir()))
+        self.pages = self.source.pages
+        self.boxes = self.source.boxes.copy()
         self.color = options.get("repair-color", "all")
-        self.size = scan.size
-        scan.thumbnail((int(host.win.winfo_screenwidth() * .75), int(host.win.winfo_screenheight() * .65)),
-                       Image.Resampling.LANCZOS)
-        self.display = scan.size
-        self.start = self.rect = None
+        self.common = None
+        self.start = self.rect = self.size = None
         self.window = tk.Toplevel(host.win)
-        self.window.title(f"框选修补区 · {Path(options['file']).name} · 第 {page} 页")
+        self.window.bind("<Destroy>", lambda e: self.source.close() if e.widget == self.window else None)
         self.window.transient(host.win)
         self.window.bind("<Escape>", lambda _: self.window.destroy())
+        try:
+            self.setup(options)
+        except Exception:
+            self.window.destroy()
+            raise
+
+    def setup(self, options):
+        host = self.host
+        self.rotated = any(self.source.reader.pages[i].rotation % 360 for i in self.pages)
+        by_page = self.rotated or bool(self.boxes) or (len(self.pages) > 1 and not options.get("repair-rect"))
+        self.by_page = tk.BooleanVar(self.window, by_page)
         body = ttk.Frame(self.window, padding=host.app.px(12))
         body.pack(fill="both", expand=True)
-        ttk.Label(body, text="拖动框选水印，四周留出背景。队列中所有选定页将使用同一像素区域。").pack(anchor="w")
-        self.photo = ImageTk.PhotoImage(scan, master=self.window)
-        self.canvas = tk.Canvas(body, width=scan.width, height=scan.height, borderwidth=0,
-                                highlightthickness=0, cursor="crosshair")
+        toolbar = ttk.Frame(body)
+        toolbar.pack(fill="x")
+        self.previous = ttk.Button(toolbar, text="上一页", command=lambda: self.show(self.position-1))
+        self.previous.pack(side="left")
+        self.page = ttk.Combobox(toolbar, values=[i+1 for i in self.pages], width=6, state="readonly")
+        self.page.pack(side="left", padx=5)
+        self.page.bind("<<ComboboxSelected>>", lambda _: self.show(self.page.current()))
+        self.next = ttk.Button(toolbar, text="下一页", command=lambda: self.show(self.position+1))
+        self.next.pack(side="left")
+        self.scope = ttk.Checkbutton(toolbar, text="逐页框选", variable=self.by_page, command=self.change_scope)
+        self.scope.pack(side="left", padx=12)
+        self.clear = ttk.Button(toolbar, text="清除本页", command=self.clear_box)
+        self.clear.pack(side="right")
+        self.hint = ttk.Label(body)
+        self.hint.pack(anchor="w", pady=(8, 0))
+        if self.multiple:
+            ttk.Label(body, text="当前显示队列首份 PDF。整批文件共用这里的页码和选区，请逐份核对预览。").pack(anchor="w")
+        self.canvas = tk.Canvas(body, borderwidth=0, highlightthickness=0, cursor="crosshair")
         self.canvas.pack(pady=8)
-        self.canvas.create_image(0, 0, image=self.photo, anchor="nw")
         self.canvas.bind("<Button-1>", self.begin)
         self.canvas.bind("<B1-Motion>", self.drag)
-        self.canvas.bind("<ButtonRelease-1>", self.drag)
+        self.canvas.bind("<ButtonRelease-1>", lambda event: self.drag(event, commit=True))
         self.apply = ttk.Button(body, text="使用选区并启用预览", command=self.accept, state="disabled")
         self.apply.pack(side="right")
         ttk.Button(body, text="取消", command=self.window.destroy).pack(side="right", padx=8)
-        hint = {"red": "仅修补红色，预览时请核对蒙版。", "blue": "仅修补蓝色，预览时请核对蒙版。"}
-        self.status = ttk.Label(body, text=hint.get(self.color, "仅推算背景，无法还原被遮挡文字。"))
+        self.status = ttk.Label(body)
         self.status.pack(side="left")
+        self.show(self.pages.index(next(iter(self.boxes), self.pages[0])))
         self.window.grab_set()
 
+    def show(self, position):
+        if not 0 <= position < len(self.pages):
+            return
+        self.position = position
+        self.page.current(position)
+        self.index = self.pages[position]
+        self.window.title(f"框选修补区 · {self.name} · 第 {self.index+1} 页")
+        self.previous.configure(state="normal" if position else "disabled")
+        self.next.configure(state="normal" if position+1 < len(self.pages) else "disabled")
+        self.canvas.delete("all")
+        self.photo = self.start = self.size = None
+        try:
+            image, _ = self.source.read(self.index)
+        except (ValueError, RuntimeError) as exc:
+            if len(self.pages) == 1:
+                raise
+            self.canvas.configure(width=440, height=140, cursor="arrow")
+            self.canvas.create_text(220, 70, text=f"本页无法框选。\n{exc}", width=395, justify="center")
+        else:
+            self.size = image.size
+            image.thumbnail((int(self.window.winfo_screenwidth()*.75), int(self.window.winfo_screenheight()*.59)),
+                            Image.Resampling.LANCZOS)
+            self.display = image.size
+            self.photo = ImageTk.PhotoImage(image, master=self.window)
+            self.canvas.configure(width=image.width, height=image.height, cursor="crosshair")
+            self.canvas.create_image(0, 0, image=self.photo, anchor="nw")
+        self.refresh()
+
+    def change_scope(self):
+        # Never copy a page-specific rectangle to other pages implicitly.
+        self.common = None
+        self.start = None
+        self.refresh()
+
+    def clear_box(self):
+        if self.by_page.get():
+            self.boxes.pop(self.index, None)
+        else:
+            self.common = None
+        self.start = None
+        self.refresh()
+
+    def refresh(self):
+        local = self.by_page.get()
+        box = self.boxes.get(self.index) if local else self.common
+        self.rect = ",".join(map(str, box)) if box else None
+        self.canvas.delete("selection")
+        if box and self.size:
+            x, y, w, h = box
+            sx, sy = self.display[0]/self.size[0], self.display[1]/self.size[1]
+            self.canvas.create_rectangle(x*sx, y*sy, (x+w)*sx, (y+h)*sy,
+                                         outline="#128763", width=2, tags="selection")
+        self.scope.configure(state="disabled" if self.rotated else "normal")
+        self.clear.configure(text="清除本页" if local else "清除选区", state="normal" if box else "disabled")
+        if local:
+            marked = "、".join(str(i+1) for i in sorted(self.boxes)[:6]) or "无"
+            if len(self.boxes) > 6:
+                marked += "…"
+            text = f"每页一框，仅修补已框选页。已选 {len(self.boxes)} 页（{marked}）"
+        else:
+            text = "共用选区，所有选定页使用同一像素矩形。"
+        self.hint.configure(text=text)
+        self.apply.configure(state="normal" if (self.boxes if local else self.common) else "disabled")
+        hint = {"red": "仅修补红色，请核对蒙版。", "blue": "仅修补蓝色，请核对蒙版。"}
+        self.status.configure(text=self.rect or hint.get(self.color, "拖动框选，四周留出背景。"))
+
     def begin(self, event):
+        if self.size is None:
+            return
         self.start = event.x, event.y
         self.drag(event)
 
-    def drag(self, event):
+    def drag(self, event, *, commit=False):
         if self.start is None:
             return
         x0, x1 = sorted((self.start[0], event.x))
         y0, y1 = sorted((self.start[1], event.y))
+        if commit:
+            self.start = None
         self.canvas.delete("selection")
         w, h = self.display
         width, height = self.size
         left, top = x0*width//w, y0*height//h
         right, bottom = (x1*width+w-1)//w, (y1*height+h-1)//h
-        self.rect = None
         if (x0 < x1 and y0 < y1 and 0 < left and 0 < top and right < width and bottom < height
                 and (self.color != "all" or min(right-left, bottom-top) < 128)):
-            self.rect = f"{left},{top},{right-left},{bottom-top}"
-        self.canvas.create_rectangle(x0, y0, x1, y1, outline="#128763" if self.rect else "#e74660",
-                                     width=2, tags="selection")
+            box = (left, top, right-left, bottom-top)
+            if not commit:
+                self.canvas.create_rectangle(x0, y0, x1, y1, outline="#128763", width=2, tags="selection")
+                self.status.configure(text=",".join(map(str, box)))
+                return
+            if self.by_page.get():
+                self.boxes[self.index] = box
+            else:
+                self.common = box
+            self.refresh()
+            return
+        self.rect = None
+        self.canvas.create_rectangle(x0, y0, x1, y1, outline="#e74660", width=2, tags="selection")
         warning = "请避开边缘。" if self.color != "all" else "请避开边缘，短边小于 128 个原图像素。"
-        self.status.configure(text=self.rect or warning)
-        self.apply.configure(state="normal" if self.rect else "disabled")
+        self.status.configure(text=warning)
+        self.apply.configure(state="disabled")
 
     def accept(self):
-        if self.rect:
-            for key, value in (("repair-rect", self.rect), ("repair-mask", ""),
+        if self.by_page.get():
+            area = ";".join(f"{i+1}:" + ",".join(map(str, self.boxes[i])) for i in sorted(self.boxes))
+        else:
+            area = self.rect
+        if area:
+            for key, value in (("repair-rect", area), ("repair-mask", ""),
                                ("match", "scan-repair"), ("preview", "1")):
                 self.host.vars[key].set(value)
             self.window.destroy()

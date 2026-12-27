@@ -27,12 +27,19 @@ def normalized(text):
 def align(text, tsv, width, height, regions=None):
     if regions is not None:
         # Repeated words in other rows cannot supply coordinates for a crop.
-        records = list(csv.DictReader(io.StringIO(tsv), delimiter="\t"))
+        columns = bool(regions and "lines" in regions[0])
+        records = list(csv.DictReader(io.StringIO(tsv), delimiter="\t",
+                                      quoting=csv.QUOTE_NONE if columns else csv.QUOTE_MINIMAL))
+        by_line = {}
+        for row in records:
+            if row.get("level") == "5":
+                line = tuple(int(row[k]) for k in ("block_num", "par_num", "line_num"))
+                by_line.setdefault(line, []).append(row)
         matches, unplaced, matched = [], [], 0
         for region in regions:
             start, end = region["text_start"], region["text_end"]
-            selected = [row for row in records if row.get("level") == "5" and
-                        [int(row[k]) for k in ("block_num", "par_num", "line_num")] == region["line"]]
+            lines = region["lines"] if columns else [region["line"]]
+            selected = [row for line in lines for row in by_line.get(tuple(line), ())]
             stream = io.StringIO()
             writer = csv.DictWriter(stream, fieldnames=list(records[0]) if records else [], delimiter="\t")
             writer.writeheader()
@@ -47,7 +54,8 @@ def align(text, tsv, width, height, regions=None):
             matched += report["matched_characters"]
         total = len(normalized(text)[0])
         return {"transcript": text, "width": width, "height": height,
-                "coordinate_source": "tesseract-word-box", "transcription_source": "qwen-measured-lines",
+                "coordinate_source": "tesseract-word-box",
+                "transcription_source": "qwen-measured-columns" if columns else "qwen-measured-lines",
                 "matched_characters": matched, "total_characters": total,
                 "coverage": matched/total if total else 1, "matches": matches, "unplaced": unplaced}
     words, detected = [], ""
@@ -123,7 +131,8 @@ def align(text, tsv, width, height, regions=None):
             "matches": sorted(matches, key=lambda m: m["text_start"]), "unplaced": unplaced}
 
 
-def measured_characters(report, hocr, image_path=None, detector=None, *, extra_review=False, context_review=False):
+def measured_characters(report, hocr, image_path=None, detector=None, *, extra_review=False,
+                        context_review=False, edge_review=False):
     """Map only observed character rectangles; never divide a word evenly."""
     root = html_parser.fromstring(hocr.encode("utf-8"), parser=html_parser.HTMLParser(encoding="utf-8"))
     measured, measured_lines, line_boxes, word_boundaries = {}, {}, {}, {}
@@ -235,7 +244,7 @@ def measured_characters(report, hocr, image_path=None, detector=None, *, extra_r
             char["selection_box"][2] = following["box"][0]
     if extra_review and image_path is not None and detector is not None:
         from .ocr_extra_review import review_latin
-        review_latin(image_path, report, detector, context_review=context_review)
+        review_latin(image_path, report, detector, context_review=context_review, edge_review=edge_review)
         used.update(c["text_start"] for c in report["characters"])
     report["character_coverage"] = len(used)/sum(not c.isspace() for c in report["transcript"]) if report["transcript"].strip() else 1
     report["unplaced_characters"] = [{"text": char, "text_start": i, "text_end": i+1}
@@ -342,7 +351,8 @@ def _hocr_word(label, bounds, confidence, children, text=None, partial=False):
 
 
 def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granularity="character", detector=None,
-                  layout_recovery=None, transcription_regions=None, extra_review=False, context_review=False):
+                  layout_recovery=None, transcription_regions=None, extra_review=False, context_review=False,
+                  edge_review=False):
     with Image.open(image_path) as image:
         width, height = image.size
     report = align(text, tsv, width, height, regions=transcription_regions)
@@ -357,7 +367,8 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
                 recover_quoted_words(report, tsv, hocr)
                 recover_display_lines(image_path, report, tsv, hocr, detector)
         measured_characters(report, hocr, image_path, detector,
-                            extra_review=extra_review and granularity == "character", context_review=context_review)
+                            extra_review=extra_review and granularity == "character", context_review=context_review,
+                            edge_review=edge_review)
     report["granularity"] = granularity
     if layout_recovery:
         report["layout_recovery"] = layout_recovery
@@ -396,7 +407,7 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
             if not match.get("positioned", True):
                 if (extra_review and granularity == "character" and any(
                         c.get("geometry_verification", {}).get("method") in
-                        ("dual-model-8-connected-ink", "dual-model-anchored-context")
+                        ("dual-model-8-connected-ink", "dual-model-anchored-context", "dual-model-word-edge")
                         for c in children)):
                     # Do not join confirmed fragments across an unresolved letter.
                     pieces = []

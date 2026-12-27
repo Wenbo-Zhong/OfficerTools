@@ -10,6 +10,7 @@ from PIL import Image, ImageOps
 from . import common
 from .common import Job, run_cmd
 from .pdf.analysis import otsu
+from .ocr_vertical_segments import order_columns, paragraphs
 
 
 def detectors(job):
@@ -36,7 +37,7 @@ def detectors(job):
     raise MissingLanguage(f"缺少中文竖排模型 {name}。请使用含竖排模型的版本或选择普通阅读顺序。")
 
 
-def columns(tsv, size, rtl):
+def columns(tsv, size, rtl, gray=None):
     """Use PSM 5 line envelopes. Its word/character boxes can span other glyphs."""
     lines, words = {}, {}
     for row in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
@@ -55,17 +56,9 @@ def columns(tsv, size, rtl):
         lines[key] = [x, y, x+w, y+h]
     if not words or words.keys() - lines.keys():
         raise ValueError("未检测到完整的中文竖列，请检查朝向、语言或改用普通识别。")
-    ordered = sorted(words, key=lambda k: (-lines[k][2] if rtl else lines[k][0], lines[k][1]))
-    result = []
-    for key in ordered:
-        box = lines[key]
-        if result:
-            prev = result[-1]["box"]
-            if min(box[2], prev[2]) > max(box[0], prev[0]):
-                raise ValueError("检测到交叠的竖列或多段版面，请分别裁取后再识别。")
-        result.append({"line": list(key), "box": box, "raw_words": words[key],
-                       "text": "".join(words[key])})
-    return result
+    items = [{"line": list(key), "box": lines[key], "raw_words": value, "text": "".join(value)}
+             for key, value in words.items()]
+    return order_columns(items, rtl, gray)
 
 
 def ink_boxes(gray, box, count):
@@ -254,23 +247,29 @@ def recognize_columns(job, path, base, output, models):
     order = job.opt("reading-order")
     with Image.open(path) as source:
         gray = source.convert("L")
-    items = columns(raw, gray.size, order == "vertical-rtl")
+    items = columns(raw, gray.size, order == "vertical-rtl", gray)
     companion = _confirmation_detector(reviewer)
-    chars, offset = [], 0
-    for i, col in enumerate(items, 1):
+    reviewed = []
+    for col in items:
         job.checkpoint()
         boxes = _review(gray, col, reviewer, companion, base)
+        reviewed.append((col, boxes))
+    ordered, layout = paragraphs(gray, reviewed)
+    chars, offset = [], 0
+    for i, (col, boxes) in enumerate(ordered, 1):
         col.update(confirmed=bool(boxes), text_start=offset, text_end=offset+len(col["text"]))
         for n, (symbol, box) in enumerate(zip(col["text"], boxes)):
             chars.append({"text": symbol, "box": box, "selection_box": box, "column": i,
                           "number": n+1, "text_start": offset+n, "text_end": offset+n+1})
         offset = col["text_end"]+1
+    items = [item for item, _ in ordered]
     transcript = "\n".join(item["text"] for item in items)
     report = {"width": gray.width, "height": gray.height, "reading_order": order, "columns": items,
               "model": args[args.index("-l")+1],
               "transcript": transcript, "total_characters": sum(len(item["text"]) for item in items),
               "characters": chars, "raw_text": base.with_suffix(".txt").read_text("utf-8"),
               "raw_tsv": raw, "coordinate_source": "vertical-column-ink-horizontal-review"}
+    report.update(layout)
     job.checkpoint()
     if output in ("both", "searchable"):
         _vertical_pdf(path, base.with_suffix(".pdf"), report, dpi)

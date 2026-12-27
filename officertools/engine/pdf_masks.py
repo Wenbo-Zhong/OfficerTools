@@ -6,7 +6,7 @@ import pyclipper
 from pypdf.generic import ContentStream
 
 from .pdf_groups import DEFAULT_COLOR_SPACES, UNIFORM_COLOR_SPACES
-from .pdf_path_geometry import contained, converted, filled
+from .pdf_path_geometry import contained, converted, filled, intersect
 from .pdf_shapes import editable_paths, path_commands
 from .pdf_mask_transfer import transfer_table, transferred
 
@@ -76,18 +76,62 @@ def _remap_gradient(mask, bounds, color, opacity, table=None, mask_opacity=1):
             "opacities": [value*opacity for value in values]}
 
 
+def _gray_mask_fields(current, ops):
+    """Derive coverage from PDF gray, not from ICC-converted display RGB."""
+    from .pdf_group_composite import editable_group_regions
+
+    gray = None
+    levels, saved = [], []
+    for args, op in ops:
+        if op == b"q":
+            saved.append(gray)
+        elif op == b"Q":
+            gray = saved.pop()
+        elif op == b"g":
+            gray = float(args[0])
+        elif op in (b"f", b"F", b"f*"):
+            if gray is None or not 0 < gray <= 1:
+                return None
+            levels.append(gray)
+    if saved or not 1 <= len(levels) <= 32:
+        return None
+    # Retain the existing overlap partitioner only for white rectangles.
+    # The ordinary alpha of mixed grays is not their resulting luminosity.
+    if (all(level == 1 for level in levels)
+            and all(op in (b"q", b"Q", b"gs", b"g", b"re", b"f") for _, op in ops)):
+        return editable_group_regions(current)
+    paths = editable_paths(current, image_clips=True)
+    if not paths or len(paths) != len(levels):
+        return None
+    result, previous = [], []
+    for path, level in zip(paths, levels):
+        if path.get("type") != "f" or not 0 < path["fill_opacity"] <= 1:
+            return None
+        # Disjoint supports on a black backdrop have luminosity gray * ca.
+        # Use actual clipped contours: two bounding boxes may overlap even
+        # when a later fill is wholly contained in a hole of the first.
+        polygons = filled(path_commands(path), path.get("even_odd", False))
+        if not polygons or (previous and intersect(polygons, [previous])):
+            return None
+        previous.extend(polygons)
+        if sum(map(len, previous)) > 65536:
+            return None
+        result.append(dict(path, fill_opacity=level*path["fill_opacity"]))
+    return result
+
+
 def _solid_mask_regions(tree, paint, form, current, mode, table):
     """Partition a bounded union of constant alpha paints before clipping.
 
     Alpha is independent of the Device color components. With a black
     luminosity backdrop and white paints the coverage is also the luminosity.
-    Never apply this reduction to a general luminosity mask.
+    Other gray levels require independent, non-overlapping support.
     """
     from .pdf_backdrop import native_region_colors
     from .pdf_group_composite import editable_group_regions
 
     resources = form.get("/Resources", paint.mask_resources)
-    if (not resources or paint.mask_alpha != 1
+    if (resources is None or paint.mask_alpha != 1
             or table is not None and table[0] != 0):
         return None
     resources = resources.get_object()
@@ -96,12 +140,12 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         return None
     # These are solid path fills and clips only. Strokes, external objects,
     # nested masks, patterns and non-normal blending keep their appearance.
-    arity = {b"q": 0, b"Q": 0, b"gs": 1, b"g": 1, b"re": 4, b"f": 0}
+    arity = {b"q": 0, b"Q": 0, b"gs": 1, b"g": 1, b"re": 4, b"f": 0,
+             b"cm": 6, b"m": 2, b"l": 2, b"h": 0, b"c": 6, b"v": 4, b"y": 4,
+             b"f*": 0, b"F": 0, b"W": 0, b"W*": 0, b"n": 0}
     if mode == "/Alpha":
-        arity.update({b"rg": 3, b"k": 4, b"cm": 6, b"m": 2, b"l": 2, b"h": 0,
-                      b"c": 6, b"v": 4, b"y": 4, b"f*": 0, b"F": 0,
-                      b"W": 0, b"W*": 0, b"n": 0})
-    for i, (args, op) in enumerate(ops):
+        arity.update({b"rg": 3, b"k": 4})
+    for args, op in ops:
         if arity.get(op) != len(args):
             return None
         if op == b"gs":
@@ -111,18 +155,10 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         elif op in (b"g", b"rg", b"k"):
             if any(not 0 <= float(c) <= 1 for c in args):
                 return None
-            if mode == "/Luminosity" and float(args[0]) != 1:
-                return None
         elif any(not math.isfinite(float(value)) for value in args):
             return None
-        elif mode == "/Luminosity" and op == b"re":
-            if (i == 0 or ops[i-1][1] != b"g" or i+1 == len(ops) or ops[i+1][1] != b"f"):
-                return None
-        elif mode == "/Luminosity" and op == b"f":
-            if i == 0 or ops[i-1][1] != b"re":
-                return None
 
-    fields = editable_group_regions(current)
+    fields = editable_group_regions(current) if mode == "/Alpha" else _gray_mask_fields(current, ops)
     if not fields:
         return None
     with tree.isolated(paint.number, remove_mask=True) as unmasked:
@@ -137,7 +173,8 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         # Applying it to each input paint would change the overlap.
         coverage = (transferred(field["fill_opacity"], table) if table is not None
                     else int(field["fill_opacity"]*255)/255)
-        for item in converted(source, commands, [filled(path_commands(field))]):
+        footprint = filled(path_commands(field), field.get("even_odd", False))
+        for item in converted(source, commands, [footprint]):
             item["fill_opacity"] *= coverage
             result.append(item)
     if not result:
@@ -267,6 +304,8 @@ def editable_mask(tree, paint, page):
                     return None
                 masks = [field]
             elif mode == "/Luminosity":
+                if mask_tree.paints[0].kind == "graphic" and group.get("/CS") == "/DeviceGray":
+                    return _solid_mask_regions(tree, paint, form, current, mode, table)
                 if mask_tree.paints[0].kind != "shading":
                     return None
                 from .pdf_shading import editable_shadings

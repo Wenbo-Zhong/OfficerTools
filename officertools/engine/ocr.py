@@ -39,6 +39,8 @@ def select_engine(job):
             raise ValueError("中文竖排请使用自动或 Tesseract 引擎，或将阅读顺序改为 auto。")
         detectors(job)
         return "tesseract"
+    if requested == "auto" and job.opt("qwen-transcription") == "columns":
+        requested = "qwen"
     if requested!="qwen":
         try:
             engine(job)
@@ -139,16 +141,26 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     hybrid = selected=="qwen" and positional and layer=="tesseract"
     aligned = selected=="qwen" and positional and layer=="aligned"
     transcription = job.opt("qwen-transcription", "page")
-    if transcription not in ("page", "lines"):
-        raise RuntimeError("请选择整页或逐行的 Qwen 识别方式。")
+    if transcription not in ("page", "lines", "columns"):
+        raise RuntimeError("请选择整页、逐行或英文分栏的 Qwen 识别方式。")
     line_mode = selected=="qwen" and transcription=="lines"
-    if hybrid or aligned or line_mode:
+    columns = selected=="qwen" and transcription=="columns"
+    if columns and language(job) != "eng":
+        raise ValueError("英文分栏请将识别语言设为 eng。")
+    english = job.flag("english-review")
+    if english and (vertical or selected == "tesseract" and "eng" not in language(job).split("+")):
+        raise ValueError("英文增强复核需要含 eng 的识别语言和普通阅读顺序。")
+    if english and selected == "qwen" and (not aligned or job.opt("qwen-granularity","character") != "character"):
+        raise ValueError("Qwen 英文增强复核请选同文逐字定位和带位置的输出格式。")
+    if hybrid or aligned or line_mode or columns:
         options_job = Job(job.tool, dict(job.opts, lang=job.opt("layout-lang") or language(job)), job.outdir,
                           progress=job.progress, cancel=job.cancel)
         try:
             executable, options = engine(options_job)
         except MissingLanguage as exc:
-            raise MissingLanguage("词框定位模式或逐行识别需要对应语言的 Tesseract 模型；请填写定位语言并安装模型，或使用整页识别与近似文字层。\n" + str(exc)) from exc
+            raise MissingLanguage("词框定位模式、分栏或逐行识别需要对应语言的 Tesseract 模型；请填写定位语言并安装模型，或使用整页识别与近似文字层。\n" + str(exc)) from exc
+        if (columns or english) and "eng" not in language(options_job).split("+"):
+            raise ValueError("英文分栏及英文增强复核需要包含 eng 的定位语言。")
     if selected=="qwen" and output in ("hocr","tsv") and not (hybrid or aligned):
         raise RuntimeError("Qwen 不提供可靠的逐字坐标，暂不导出 hOCR/TSV；请选择 text 或 both。")
     configs=["txt"]
@@ -160,11 +172,19 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     parts=[];outputs=[];writer=PdfWriter();alignment_totals=[0, 0];character_count=0
     orientations = []
     column_totals = [0, 0]
+    paragraph_breaks, shared_gaps = 0, []
     reviews = []
+    reviewer = None
+    drafts, checked, changes, skipped, fallbacks = [], 0, 0, 0, []
     with contextlib.ExitStack() as stack:
         if selected=="qwen":
             from .vlm import Recognizer
             recognizer=stack.enter_context(Recognizer(job))
+        elif english:
+            from .ocr_english_review import EnglishReview
+            reviewer = EnglishReview(job, stack, (executable, options))
+            if "tsv" not in configs:
+                configs.append("tsv")
         for n,(path,label) in enumerate(inputs):
             job.checkpoint(n*100/len(inputs),"识别 {} / {}：{}".format(n+1,len(inputs),label))
             base=workspace/("result-{:04d}".format(n+1))
@@ -180,6 +200,9 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                 text = report["transcript"]
                 column_totals[0] += len(report["characters"])
                 column_totals[1] += report["total_characters"]
+                paragraph_breaks += sum(c.get("segment", 1) > 1 for c in report["columns"])
+                if report.get("segmentation") == "shared-gap-kept-original-columns":
+                    shared_gaps.append(str(n+1))
                 dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".vertical.json")
                 dest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
                 outputs.append(dest)
@@ -187,14 +210,30 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                 args=[executable,str(path),str(base)]+options+["--dpi",str(int(job.number("dpi",300)))]+configs
                 run_cmd(args)
                 text=base.with_suffix(".txt").read_text("utf-8")
+                if reviewer:
+                    draft, review = reviewer.page(path, base, text, base.with_suffix(".tsv").read_text("utf-8"))
+                    drafts.append("===== {} =====\n{}".format(label, draft))
+                    dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".review.json")
+                    dest.write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8")
+                    outputs.append(dest)
+                    checked += len(review["lines"])
+                    changes += len(review["changes"])
+                    skipped += len(review["skipped"])
+                    if review.get("reason") not in (None, "no-safe-line"):
+                        fallbacks.append(f"第 {n+1} 个结果未完成全部复核，详见 review.json。")
             else:
                 text=recognizer.transcribe(path,language(job))
                 layout = None
                 recognition = None
-                if line_mode:
-                    from .ocr_lines import transcribe_rows
+                if line_mode or columns:
+                    if columns:
+                        from .ocr_columns import transcribe_columns as transcribe
+                    else:
+                        from .ocr_lines import transcribe_rows as transcribe
                     layout = measured_layout(path, base, (executable, options), int(job.number("dpi", 300)))
-                    text, recognition = transcribe_rows(job, recognizer, path, base, layout[0], text)
+                    text, recognition = transcribe(job, recognizer, path, base, layout[0], text)
+                    if columns and not recognition["regions"]:
+                        fallbacks.append(f"第 {n+1} 个结果保留整页识别。"+recognition["reason"]+"。")
                     if layout[2]:
                         recognition["layout_recovery"] = layout[2]
                     dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".recognition.json")
@@ -209,11 +248,12 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                     from .ocr_alignment import write_outputs
                     dpi = int(job.number("dpi", 300))
                     tsv, hocr, recovery = layout or measured_layout(path, base, (executable, options), dpi)
+                    extra = english or job.flag("qwen-extra-review")
+                    regions = recognition.get("regions", recognition.get("lines")) if recognition else None
                     report = write_outputs(path, base, text, tsv, dpi, output, hocr=hocr,
                                            granularity=granularity, detector=(executable, options),
-                                           layout_recovery=recovery, extra_review=job.flag("qwen-extra-review"),
-                                           context_review=job.flag("qwen-extra-review"),
-                                           transcription_regions=recognition["lines"] if recognition else None)
+                                           layout_recovery=recovery, extra_review=extra, context_review=extra,
+                                           edge_review=english, transcription_regions=regions)
                     alignment_totals[0] += report["matched_characters"]
                     alignment_totals[1] += report["total_characters"]
                     character_count += len(report["characters"])
@@ -234,6 +274,10 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                 outputs.append(dest)
     text="\n\n".join(parts)
     dest=job.outdir/"ocr.txt";dest.write_text(text,encoding="utf-8");outputs.insert(0,dest)
+    if reviewer:
+        dest = job.outdir/"ocr-reviewed.txt"
+        dest.write_text("\n\n".join(drafts), encoding="utf-8")
+        outputs.insert(1, dest)
     if output in ("searchable","both"):
         dest=job.outdir/((safe_stem(job.file()) if pdf_mode else "ocr")+"_searchable.pdf")
         _write(writer,dest);outputs.append(dest)
@@ -249,6 +293,10 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     if vertical:
         direction = "从右向左" if job.opt("reading-order") == "vertical-rtl" else "从左向右"
         message += f"中文竖排{direction}，已复核 {column_totals[0]} / {column_totals[1]} 个字框。"
+        if paragraph_breaks:
+            message += f"已按同列上下段的空白分隔换行 {paragraph_breaks} 处。"
+        if shared_gaps:
+            message += "第 " + "、".join(shared_gaps) + " 个识别结果出现跨列留白，已保留原列顺序，请核对分段。"
         message += "未确认的文字只保留在正文和竖排报告中，请核对漏列、异读和标点。"
     if output in ("searchable","both"):
         if vertical and not column_totals[0]:
@@ -260,10 +308,20 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
         message+="文本由 Qwen 识别；PDF/hOCR/TSV 的文字及坐标由 Tesseract 独立识别，两份结果可能不同，请分别校对。"
     if line_mode:
         message+="逐行识别使用实测行裁图及检测器阅读顺序；整页参考正文另存 .page.txt，裁图范围与两份正文差异另存 .recognition.json，请核对遗漏和顺序。"
+    if columns:
+        message += "英文分栏按从左到右的栏序复读，整页参考另存 .page.txt。请核对分栏报告 .recognition.json。"
+    if reviewer:
+        message += f"Qwen 复读 {checked} 行，跳过 {skipped} 行。校对稿 ocr-reviewed.txt 有 {changes} 处建议改动，请对照原图。原始识别和文字层不变。"
+        if reviewer.recognizer:
+            message += reviewer.recognizer.runtime_summary
+        if reviewer.disabled:
+            message += "Qwen 不可用或复读失败，未复核的行保留原文。"
+    message += "".join(fallbacks)
     if aligned:
-        message+="PDF/hOCR/TSV 使用同一份 Qwen 转写，已将 {} / {} 个非空白字符对应到实测词框。".format(*alignment_totals)
-        message+="其中 {} 个字符已对应到实测字符框；PDF/hOCR 按{}定位，TSV 保留词行，逐字坐标在 alignment.json。".format(
-            character_count, "字符" if granularity == "character" else "词")
+        message+="实测词框覆盖 {} / {} 个非空白字符。".format(*alignment_totals)
+        message+=f"独立确认的字符框共 {character_count} 个，包含未能整词定位的单字。"
+        message+="PDF/hOCR 按{}定位，TSV 保留词行，逐字坐标在 alignment.json。".format(
+            "字符" if granularity == "character" else "词")
         message+="未匹配文字保留在 ocr.txt 和 alignment.json，不写入猜测坐标。"
     if reviews:
         added = sum(item["added_characters"] for item in reviews)

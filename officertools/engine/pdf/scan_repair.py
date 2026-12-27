@@ -1,5 +1,6 @@
 """Repair a user-selected region of a simple scan, optionally restricted by ink color."""
 from copy import copy
+import re
 import tempfile
 from pathlib import Path
 
@@ -14,18 +15,41 @@ from .basic import _reader, _write, parse_ranges
 from .document import open_pdf
 
 
-def _mask(job, image):
+def page_rectangles(raw, allowed):
+    """Map zero-based page numbers to display-pixel rectangles. A bare box is legacy."""
+    raw = raw.translate(str.maketrans("：；，", ":;,"))
+    if ":" not in raw and ";" not in raw:
+        return {}
+    allowed = set(allowed)
+    result = {}
+    for item in raw.split(";"):
+        parts = re.fullmatch(r"\s*([0-9]+)\s*:\s*([0-9]+(?:\s*,\s*[0-9]+){3})\s*", item)
+        if not parts:
+            raise ValueError("逐页修补请按 页码:左,上,宽,高 填写，每页一框，用分号分隔。")
+        index = int(parts[1])-1
+        if index not in allowed:
+            raise ValueError(f"修补页码 {index+1} 不在选定页面范围内。")
+        if index in result:
+            raise ValueError(f"第 {index+1} 页的修补矩形重复。")
+        box = tuple(int(v) for v in parts[2].split(","))
+        if min(box) < 1:
+            raise ValueError(f"第 {index+1} 页的修补矩形须留出背景，宽高须为正数。")
+        result[index] = box
+    return result
+
+
+def _mask(job, image, rectangle=None):
     size = image.size
     color = job.opt("repair-color", "all")
     if color not in ("all", "red", "blue"):
         raise ValueError("扫描修补范围请选择 all、red 或 blue。")
-    area = job.opt("repair-rect")
+    area = rectangle or job.opt("repair-rect")
     if area and job.opt("repair-mask"):
         raise ValueError("修补矩形和蒙版只能选一种。")
     if area:
         from officertools.engine.capture import parse_bbox
         try:
-            x, y, w, h = parse_bbox(area)
+            x, y, w, h = rectangle if rectangle else parse_bbox(area)
         except (ValueError, RuntimeError) as exc:
             raise ValueError("请按左,上,宽,高填写矩形，宽高须为正数。") from exc
         if min(x, y) < 0 or x+w > size[0] or y+h > size[1]:
@@ -163,14 +187,27 @@ def _image_path(original, entry):
     raise ValueError("扫描图片嵌套超过 8 层。")
 
 
-def _scan(page, original):
+def _turn(image, clockwise):
+    # Only page metadata rotates the displayed pixels. Never resample them.
+    operation = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180,
+                 270: Image.Transpose.ROTATE_90}.get(clockwise % 360)
+    return image.transpose(operation) if operation is not None else image
+
+
+def _scan(page, original, *, displayed=False):
     entries = page.get_images(full=True)
     uses = page.get_image_info(xrefs=True)
-    if (page.rotation or len(entries) != 1 or len(uses) != 1
+    rotation = original.get("/Rotate", 0)
+    if hasattr(rotation, "get_object"):
+        rotation = rotation.get_object()
+    # MuPDF reports the image matrix before /Rotate, but page.rect after it.
+    unrotated = page.rect * page.derotation_matrix
+    if (not isinstance(rotation, int) or rotation % 90 or rotation % 360 != page.rotation
+            or (page.rotation and not displayed) or len(entries) != 1 or len(uses) != 1
             or entries[0][1] or not entries[0][0] or entries[0][0] != uses[0]["xref"]
             or any(abs(a-b) > .05 for a, b in zip(uses[0]["transform"],
-                                                   (page.rect.width, 0, 0, page.rect.height, 0, 0)))):
-        raise ValueError("仅支持整页单张、未旋转且未翻转的独立扫描底图。")
+                                                   (unrotated.width, 0, 0, unrotated.height, 0, 0)))):
+        raise ValueError("仅支持整页单张、未翻转的独立扫描底图。页面有旋转时请使用逐页框选。")
     path, obj = _image_path(original, entries[0])
     mode = {"/DeviceGray": "L", "/DeviceRGB": "RGB"}.get(str(obj.get("/ColorSpace")))
     if (not mode or obj.get("/BitsPerComponent") != 8 or
@@ -179,7 +216,8 @@ def _scan(page, original):
     pix = fitz.Pixmap(page.parent, entries[0][0])
     if pix.alpha or pix.n != len(mode):
         raise ValueError("扫描图片颜色通道不受支持。")
-    return path, Image.frombytes(mode, (pix.width, pix.height), pix.samples)
+    image = Image.frombytes(mode, (pix.width, pix.height), pix.samples)
+    return path, _turn(image, page.rotation) if displayed else image
 
 
 def _replace(writer, page, path, image):
@@ -204,20 +242,46 @@ def _replace(writer, page, path, image):
     objects[name] = writer._add_object(replacement.flate_encode())
 
 
+class RepairPages:
+    """Keep only the active scan decoded while navigating the page picker."""
+
+    def __init__(self, job):
+        self.reader = _reader(job.file(), job.opt("password"))
+        if not self.reader.pages:
+            raise ValueError("PDF 中没有可选页面。")
+        self.pages = list(dict.fromkeys(parse_ranges(job.opt("ranges"), len(self.reader.pages))))
+        self.boxes = page_rectangles(job.opt("repair-rect"), self.pages)
+        self.doc = open_pdf(job)
+
+    def read(self, index, *, displayed=True):
+        if index not in self.pages:
+            raise ValueError("页码不在所选范围内。")
+        page = self.doc[index]
+        _, image = _scan(page, self.reader.pages[index], displayed=displayed)
+        return image, page.rotation
+
+    def close(self):
+        if not self.doc.is_closed:
+            self.doc.close()
+
+
 def selection_image(job):
     """Use exactly the same coordinates and eligibility checks as export."""
-    reader = _reader(job.file(), job.opt("password"))
-    if not reader.pages:
-        raise ValueError("PDF 中没有可选页面。")
-    index = parse_ranges(job.opt("ranges"), len(reader.pages))[0]
-    with open_pdf(job) as doc:
-        _, image = _scan(doc[index], reader.pages[index])
-    return index + 1, image
+    source = RepairPages(job)
+    try:
+        index = next(iter(source.boxes), source.pages[0])
+        image, _ = source.read(index, displayed=bool(source.boxes))
+        return index + 1, image
+    finally:
+        source.close()
 
 
 def repair_scans(job):
     reader = _reader(job.file(), job.opt("password"))
     selected = set(parse_ranges(job.opt("ranges"), len(reader.pages)))
+    rectangles = page_rectangles(job.opt("repair-rect"), selected)
+    if rectangles:
+        selected = set(rectangles)
     preview = not job.opt("preview") or job.flag("preview")
     writer = PdfWriter()
     if not preview:
@@ -236,8 +300,8 @@ def repair_scans(job):
             if index not in selected:
                 continue
             try:
-                image_path, image = _scan(doc[index], page)
-                mask = _mask(job, image)
+                image_path, image = _scan(doc[index], page, displayed=bool(rectangles))
+                mask = _mask(job, image, rectangles.get(index))
                 if mask is None:
                     skipped.append(str(index+1))
                     continue
@@ -259,13 +323,15 @@ def repair_scans(job):
                     outputs.append(stencil)
             else:
                 image.paste(patch, box)
-                _replace(writer, writer.pages[index], image_path, image)
+                _replace(writer, writer.pages[index], image_path, _turn(image, -doc[index].rotation))
     if not changed:
         return Result("选定页的修补区域内没有匹配颜色，未修改或导出 PDF。", [])
     if not preview:
         job.checkpoint()
         outputs.append(_write(writer, unique(job.outdir / (stem + "_repaired.pdf"))))
     detail = "仅预览，左侧为原图，右侧为近似修补。" if preview else "已另存修补后的 PDF。"
+    if rectangles:
+        detail += f"已按页指定 {len(rectangles)} 个选区，未框选的页面保持原样。"
     if filtered:
         detail += f"{changed} 页命中颜色。"
         if preview:

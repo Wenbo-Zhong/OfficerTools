@@ -126,7 +126,7 @@ def _passes(results, text):
                                      for row in results)
 
 
-def review_latin(image_path, report, detector, *, context_review=False):
+def review_latin(image_path, report, detector, *, context_review=False, edge_review=False):
     """Confirm both the word and the isolated crop with two batch reads."""
     stats = report["extra_review"] = {"reviewed_words": 0, "reviewed_glyphs": 0, "added_characters": 0}
     rejected = report["rejected_characters"]
@@ -166,8 +166,15 @@ def review_latin(image_path, report, detector, *, context_review=False):
         if items:
             candidates.extend((len(word_boxes), char, rect) for char, rect in items)
             word_boxes.append(word["box"])
-    if not candidates:
-        return
+    if candidates:
+        _review_isolated(gray, report, pair, candidates, word_boxes, context_review)
+    if edge_review and not stats.get("limited"):
+        from .ocr_edge_review import review_edges
+        review_edges(gray, report, pair)
+
+
+def _review_isolated(gray, report, pair, candidates, word_boxes, context_review):
+    words, rejected, stats = report["matches"], report["rejected_characters"], report["extra_review"]
     with tempfile.TemporaryDirectory(prefix="ocr-review-") as folder:
         def read(boxes, mode):
             return list(zip(*(_crop_recognitions(gray, boxes, engine, Path(folder), mode, "eng", padding=10)

@@ -244,7 +244,9 @@ def remove_image_watermark(job):
                         form.update({key: value for key, value in obj.items() if key not in ("/Length", "/Filter", "/DecodeParms")})
                         form.set_data(nested.get_data())
                         form[NameObject("/Resources")] = updated
-                        objects[operands[0]] = writer._add_object(form.clone(writer))
+                        # Keep resource references in the reader's numbering until
+                        # the entire changed branch is cloned into the writer.
+                        objects[operands[0]] = form
             operations.append((operands, operator))
         content.operations = operations
         resources[NameObject("/XObject")] = objects
@@ -252,6 +254,11 @@ def remove_image_watermark(job):
 
     # MuPDF decodes the actual image resources; pypdf's JPEG ImageFile helper
     # may re-encode on extraction, introducing another round of JPEG loss.
+    if not preview:
+        job.checkpoint()
+        # Rebuilding just the pages loses outlines and optional-content settings.
+        # This can reveal hidden layers even on an entirely unselected page.
+        writer.clone_document_from_reader(reader)
     with open_pdf(job) as source_doc:
         for index, page in enumerate(reader.pages):
             job.checkpoint(index*100/len(reader.pages))
@@ -279,13 +286,15 @@ def remove_image_watermark(job):
                             index+1, xref, score, " · 匹配样本 " + label if label else ""))
                 if matches and page.get_contents() is not None:
                     content, resources, removed = prune(page.get_contents(), page["/Resources"], matches)
-                    if not preview:
-                        page[NameObject("/Contents")] = content
-                        page[NameObject("/Resources")] = resources
+                    if removed and not preview:
+                        target = writer.pages[index]
+                        replacement = DecodedStreamObject()
+                        replacement.set_data(content.get_data())
+                        target[NameObject("/Contents")] = writer._add_object(replacement.flate_encode())
+                        target[NameObject("/Resources")] = resources.clone(writer)
                 total += removed
                 log.append("第 {} 页：匹配 {} 个图片水印".format(index+1, removed))
-            if not preview:
-                writer.add_page(page)
+    job.checkpoint()
     report = unique(job.outdir / (safe_stem(job.file()) + "_watermark_matches.txt"))
     report.write_text("\n".join(log), encoding="utf-8")
     if preview:

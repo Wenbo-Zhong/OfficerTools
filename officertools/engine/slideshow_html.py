@@ -66,6 +66,8 @@ let i=0, timer=null, playing=false, ended=false, animations=[], pending=0, pendi
 let remaining=slides[0].interval, deadline=0, musicIndex=0, musicFinished=false;
 const failedMusic=new Set();
 let musicAttempt=0, pendingTrack=false;
+const musicStallMs=15000;
+let musicWatch=null;
 const img=document.getElementById('p'), old=document.getElementById('old'), audio=document.getElementById('music');
 const status=document.getElementById('status');
 const fullscreen=document.getElementById('fullscreen');
@@ -152,7 +154,7 @@ transitionUpdatePixelate(plan,after,p,!(activeTransition&&activeTransition.stepp
 output.data.set(plan.current);ctx.putImageData(output,0,0);
 }catch(error){
 status.textContent=error.message;animations.forEach(a=>a.cancel());playing=false;
-clearTimeout(timer);timer=null;audio.pause();pixelateBuffers=null;update();}
+clearTimeout(timer);timer=null;pauseMusic();pixelateBuffers=null;update();}
 return;}
 if(percent<=0){ctx.drawImage(old,0,0);return;}
 if(transitionHasRegion(id)){
@@ -240,21 +242,62 @@ if(stepped){remaining=slides[i].interval;schedule();}}
 }
 activeTransition=a;animations.push(a);paintTransition(effect,0);if(playing)a.play();else a.finish();
 }
+function resetMusicWatch(){
+if(musicWatch)clearTimeout(musicWatch.timer);
+musicWatch=null;}
+function musicProgress(){
+const watch=musicWatch;
+if(!watch||watch.timer===null)return;
+// Repeated waiting/progress events alone are not evidence of useful data.
+const ranges=audio.buffered;
+const end=ranges&&ranges.length?ranges.end(ranges.length-1):0;
+const position=audio.currentTime||0,ready=audio.readyState||0;
+if(position>watch.position||ready>watch.ready||end>watch.buffered){
+watch.position=Math.max(position,watch.position);
+watch.ready=Math.max(ready,watch.ready);
+watch.buffered=Math.max(end,watch.buffered);
+watch.deadline=performance.now()+musicStallMs;
+}}
+audio.ontimeupdate=audio.onprogress=audio.onloadeddata=audio.onwaiting=musicProgress;
+function pauseMusic(){
+const watch=musicWatch;
+if(watch&&watch.timer!==null){
+musicProgress();
+watch.left=Math.max(0,watch.deadline-performance.now());
+clearTimeout(watch.timer);watch.timer=null;
+}
+audio.pause();}
+function watchMusic(attempt){
+if(!musicWatch)musicWatch={left:musicStallMs,position:0,ready:0,buffered:0,timer:null};
+const watch=musicWatch;
+watch.deadline=performance.now()+watch.left;
+function check(){
+if(!playing||attempt!==musicAttempt||watch!==musicWatch||watch.timer===null)return;
+// Sample again in case the browser throttled timeupdate or progress.
+musicProgress();
+const left=watch.deadline-performance.now();
+if(left>0){watch.timer=setTimeout(check,Math.ceil(left));return;}
+if(audio.paused||audio.ended){resetMusicWatch();return;}
+audio.pause();advanceMusic(true,true);
+}
+watch.timer=setTimeout(check,Math.ceil(watch.left));musicProgress();}
 function playMusic(){
 if(!config.music.length||musicFinished)return;
 if(pendingTrack){pendingTrack=false;audio.src=config.music[musicIndex];}
 const attempt=++musicAttempt;
+watchMusic(attempt);
 audio.play().catch(error=>{
 // A late rejection from the old source must not overwrite the current status.
 // A refused play request does not mean the underlying track is corrupt.
-if(attempt===musicAttempt&&playing&&error.name!=='AbortError')
-status.textContent='音乐无法播放，请检查浏览器权限和支持的格式。';});}
-function advanceMusic(failed){
+if(attempt===musicAttempt&&playing){
+resetMusicWatch();
+if(error.name!=='AbortError')status.textContent='音乐无法播放，请检查浏览器权限和支持的格式。';}});}
+function advanceMusic(failed,timedOut=false){
 if(pendingTrack||musicFinished||!config.music.length)return;
-musicAttempt++;
+musicAttempt++;resetMusicWatch();
 if(failed){
 failedMusic.add(musicIndex);
-status.textContent='已跳过无法加载的音乐：'+config.music[musicIndex];
+status.textContent='已跳过无法加载的音乐：'+config.music[musicIndex]+(timedOut?'（连续 15 秒无进展）':'');
 }
 // Skip known failures on later loops. Exhaustion leaves the slides running
 // silently, even when all files disappeared from the exported directory.
@@ -302,7 +345,7 @@ else{if(timer!==null)remaining=Math.max(0,deadline-performance.now());
 // A timer may have fired while the next image is still decoding. Do not
 // advance under Pause. Manual page changes while paused are still allowed.
 if(pendingAuto===pending){cancelPending();remaining=0;}
-clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());audio.pause();}
+clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());pauseMusic();}
 update();}
 window.addEventListener('pagehide',()=>{setPlaying(false);cancelPending();});
 async function toggle(){
@@ -310,7 +353,7 @@ if(ended){cancelPending();const ticket=pending,first=new Image();first.src=slide
 try{await first.decode();}catch(e){if(ticket===pending)status.textContent='首张图片加载失败。';return;}
 if(ticket!==pending)return;i=0;animations.forEach(a=>a.cancel());animations=[];activeTransition=null;
 currentImage=first;previousImage=first;redraw();
-remaining=slides[0].interval;ended=false;musicIndex=0;musicFinished=false;pendingTrack=true;
+remaining=slides[0].interval;ended=false;musicIndex=0;musicFinished=false;pendingTrack=true;resetMusicWatch();
 if(failedMusic.size){failedMusic.clear();
 if(/^(已跳过无法加载的音乐|没有可播放的音乐)/.test(status.textContent))status.textContent='';}}
 setPlaying(!playing);}
