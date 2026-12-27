@@ -6,9 +6,24 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 from .engine.common import Cancelled, Job
-from .engine.slideshow_effects import EFFECTS, EFFECT_LABELS, slides
+from .engine.slideshow_effects import EFFECTS, EFFECT_LABELS, overrides, psk_origin, slides
 from .engine.slideshow_psk import read_project
 from .engine.slideshow_psk_export import export_project, extraction_directory, shared_steps, TIMING_FIELDS
+
+
+def effect_groups(template, items, values):
+    """Two original effects mapped to the same local preview must stay distinct."""
+    records = overrides(values.get("slide-settings", ""))
+    result = []
+    for item in items:
+        record = records.get(str(item["file"].resolve()), {})
+        original = None
+        if "psk-origin" in record:
+            digest, number, effect = psk_origin(record["psk-origin"])
+            if digest == template.digest and number <= len(template.images) and effect == item["effect"]:
+                original = template.images[number-1]["effect"]
+        result.append((item["effect"], original))
+    return result
 
 
 class ExportDialog:
@@ -27,7 +42,7 @@ class ExportDialog:
         body.pack(fill="both", expand=True)
         ttk.Label(body, text="样板：{} · 导出当前 {} 张图片".format(
             self.template.path.name, len(self.items))).pack(anchor="w")
-        ttk.Label(body, text="为当前转场指定样板中的原版效果。原版播放使用下方计时值，"
+        ttk.Label(body, text="同一 PSK 导入后未换转场的图片会预选原有效果，可手动调整。原版播放使用下方计时值，"
                   "本项目的每张秒数不会自动换算。图片包含本次编辑和压缩，音乐保留原文件。"
                   "Windows 原版载入与音乐播放仍待实测。", wraplength=700).pack(fill="x", pady=10)
         directory = ttk.Frame(body)
@@ -72,15 +87,18 @@ class ExportDialog:
         # Keep an empty original effect distinguishable from an unselected row.
         self.choices = ["{}. {}".format(index, effect or "（原版未指定效果）")
                         for index, effect in enumerate(effects, 1)]
-        counts = Counter(item["effect"] for item in self.items)
-        for row, (effect, count) in enumerate(counts.items()):
-            ttk.Label(rows, text="{} · {} 张".format(
-                EFFECT_LABELS[EFFECTS.index(effect)], count)).grid(
+        self.groups = effect_groups(self.template, self.items, self.values)
+        initial_by_name = dict(zip(effects, self.choices))
+        counts = Counter(self.groups)
+        for row, (group, count) in enumerate(counts.items()):
+            effect, original = group
+            ttk.Label(rows, text="{} · {} 张{}".format(
+                EFFECT_LABELS[EFFECTS.index(effect)], count, " · 已匹配原工程" if original is not None else "")).grid(
                     row=row, column=0, sticky="w", padx=5, pady=8)
-            var = tk.StringVar(master=self.window)
+            var = tk.StringVar(master=self.window, value=initial_by_name.get(original, ""))
             ttk.Combobox(rows, textvariable=var, values=self.choices, state="readonly").grid(
                 row=row, column=1, sticky="ew", padx=5, pady=8)
-            self.mapping[effect] = var
+            self.mapping[group] = var
         actions = ttk.Frame(body)
         actions.pack(fill="x", pady=(12, 0))
         ttk.Button(actions, text="取消", command=self.close).pack(side="right", padx=5)
@@ -102,11 +120,12 @@ class ExportDialog:
         if self.busy:
             return
         selected = {}
-        for effect, var in self.mapping.items():
+        originals = dict(zip(self.choices, self.template.effects))
+        for group, var in self.mapping.items():
             if var.get() not in self.choices:
                 messagebox.showerror("尚未选择原版效果", "请为每一种当前转场选择原版效果。", parent=self.window)
                 return
-            selected[effect] = self.template.effects[self.choices.index(var.get())]
+            selected[group] = originals[var.get()]
         path = filedialog.asksaveasfilename(parent=self.window, title="保存原版 PSK 工程",
                                           defaultextension=".psk", filetypes=[("原版 PSK 工程", "*.psk")])
         if not path:
@@ -114,7 +133,7 @@ class ExportDialog:
         directory = self.directory.get()
         timing = {key: var.get() for key, var in self.timing.items()}
         timing["ExactTiming"] = "-1" if self.exact.get() else "0"
-        effects = [selected[item["effect"]] for item in self.items]
+        effects = [selected[group] for group in self.groups]
         self.busy = True
         self.cancel.clear()
         self.export_button.configure(state="disabled")

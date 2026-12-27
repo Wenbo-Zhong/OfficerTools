@@ -101,12 +101,35 @@ def check_dicom(run, work, encoder):
     return channels
 
 
+def check_stored_png16(run, work):
+    """Reuse the exact OpenJPEG fixtures created and checked in 8-bit mode."""
+    from test_dicom_j2k_color import sample
+    from test_dicom_stored import read_samples
+    channels = 0
+    for bits in range(9, 17):
+        for mct in (0, 1):
+            folder = work / f"彩色-{bits}-{mct}"
+            opts = {"file": str(folder / "样本.dcm"), "stored-png16": "1"}
+            result = run(Job("dicom-preview", opts, folder / "png16"))
+            assert len(result.files) == 2 and "16 位 PNG" in result.message
+            for i, seed in enumerate((113, 223), 1):
+                path = folder / "png16" / f"样本_stored16_{i:03d}.png"
+                size, pixels = read_samples(path)
+                assert size == (64, 48, 3) and pixels == sample(bits, seed), path
+                channels += len(pixels)
+            print(folder.name, "16-bit PASS", flush=True)
+    assert channels == 294912
+    return channels
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path)
     parser.add_argument("evidence", type=Path)
     parser.add_argument("--component", required=True, type=Path, help="Local soffice.exe")
     parser.add_argument("--encoder", required=True, type=Path, help="OpenJPEG opj_compress.exe")
+    parser.add_argument("--stored-png16", action="store_true",
+                        help="Also compare all 16-bit stored samples with the independent encoder inputs")
     args = parser.parse_args()
     package, parent = args.package.resolve(strict=True), args.evidence.resolve()
     if not __debug__ or sys.platform != "win32" or parent.is_relative_to(package):
@@ -140,6 +163,8 @@ def main():
     report["scans"] = check_scans(run, work)
     report["doc"] = check_doc(run, work, component)
     report["dicom_channels"] = check_dicom(run, work, encoder)
+    if args.stored_png16:
+        report["dicom_stored_channels"] = check_stored_png16(run, work)
     (work / "verified.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf-8")
 
 

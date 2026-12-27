@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import json
 import math
+from pathlib import Path
 import subprocess
 import tempfile
 
-from officertools.engine.common import find_tool
+from officertools.engine.common import find_tool, unique
 from officertools.runtime import child_launch_options
 from .audio_mixer import audio_graph
 from .common import _ffmpeg
@@ -129,3 +130,27 @@ def finalize_capture(source, target, expected_audio, limit=None):
     finish_command(command, timeout=max(60, duration * 2))
     probe_media(target)
     return duration
+
+
+def recover_interrupted_capture(source, destination, expected_audio, limit=None):
+    """Recover a playable prefix from an interrupted Matroska writer, keeping the raw file."""
+    with tempfile.TemporaryDirectory(prefix="recovery-", dir=source.parent) as work:
+        # Abnormal exit can leave no duration, or a stale duration from a
+        # damaged tail. Rebuild the container from readable packets, retaining
+        # audio offsets and gaps so the normal timeline checks still apply.
+        rebuilt = Path(work) / "rebuilt.mkv"
+        ffmpeg = _ffmpeg()
+        finish_command([ffmpeg, "-nostdin", "-v", "error", "-copyts", "-start_at_zero",
+                        "-i", str(source), "-map", "0:v:0", "-map", "0:a?", "-c", "copy", str(rebuilt)])
+        candidate = Path(work) / "checked.mp4"
+        duration = finalize_capture(rebuilt, candidate, expected_audio, limit)
+        # A valid container header says nothing about truncated frames.
+        finish_command([ffmpeg, "-nostdin", "-v", "error", "-xerror", "-err_detect", "explode",
+                        "-abort_on", "empty_output_stream", "-i", str(candidate),
+                        "-map", "0:v:0", "-map", "0:a?", "-f", "null", "-"],
+                       timeout=max(60, duration * 2))
+        target = unique(destination.with_name(destination.stem + "-interrupted.mp4"))
+        if target.exists():
+            raise FileExistsError(target)
+        candidate.rename(target)
+        return target

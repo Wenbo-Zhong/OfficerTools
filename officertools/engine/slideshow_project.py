@@ -37,6 +37,11 @@ def save_project(path, values):
             "edits": [dict(file=reference(item), operations=image_edits[str(item)])
                       for item in dict.fromkeys(files) if str(item) in image_edits],
             "settings": {key: value for key, value in values.items() if key in SETTINGS}}
+    # Version 6 readers only accept a fixed set of keys per slide. Keep the
+    # optional provenance outside those records and use the same relative path.
+    origins = {item["file"]: item.pop("psk-origin") for item in data["slides"] if "psk-origin" in item}
+    if origins:
+        data["psk-origins"] = origins
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
@@ -69,6 +74,14 @@ def load_project(path):
     from .slideshow_effects import overrides
     # Validate the portable records before converting paths.
     overrides(json.dumps(custom))
+    origins = data.get("psk-origins", {})
+    if not isinstance(origins, dict) or not set(origins) <= {item["file"] for item in custom}:
+        raise ValueError("PSK 来源记录引用了逐张设置以外的文件。")
+    if origins:
+        for item in custom:
+            if item["file"] in origins:
+                item["psk-origin"] = origins[item["file"]]
+        overrides(json.dumps(custom))
     custom = [dict(item, file=str(absolute(item["file"]))) for item in custom]
     if any(Path(item["file"]) not in files for item in custom):
         raise ValueError("逐张设置引用了工程图片队列以外的文件。")

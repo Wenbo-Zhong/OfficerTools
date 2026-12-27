@@ -35,9 +35,9 @@ Windows：最低支持 64 位 Windows 10。执行 `powershell -ExecutionPolicy B
 
 程序目录根部仅保留总入口，独立工具按 `tools/类别/工具名.exe` 整理，例如 `tools/PDF/PDF合并.exe`。分类目录中的工具会自动查找根目录共享的组件、许可证和源码文件夹。
 
-macOS：在 Apple Silicon Mac 上安装 Xcode Command Line Tools、OpenCL headers、Tesseract 和 MinGW-w64（`brew install opencl-headers tesseract mingw-w64`）后执行 `sh build_macos.sh`，得到内置 Qwen3.5-2B、Tesseract 英文及简体中文模型，以及 llama.cpp Metal、OpenCL、CPU 后端的 `dist/OfficerTools.app`。首次构建会下载约 2 GB Qwen 模型并本机编译 llama.cpp；Qwen 自动按 Metal、OpenCL、CPU 顺序回退，支持没有传统 OCR 语言包的语言离线识别。传统模型固定为英文 `eng` 和简体中文 `chi_sim`，默认组合识别中英文。MinGW-w64 用于构建随包的 Windows 幻灯片导出组件。
+macOS：在 Apple Silicon Mac 上安装 Xcode Command Line Tools、OpenCL headers、Tesseract 和 MinGW-w64（`brew install opencl-headers tesseract mingw-w64`）后执行 `sh build_macos.sh`，得到内置 Qwen3.5-2B、Tesseract 英文和简繁中文模型，以及 llama.cpp Metal、OpenCL、CPU 后端的 `dist/OfficerTools.app`。首次构建会下载约 2 GB Qwen 模型并本机编译 llama.cpp；Qwen 自动按 Metal、OpenCL、CPU 顺序回退，支持没有传统 OCR 语言包的语言离线识别。默认组合识别简体中文和英文。MinGW-w64 用于构建随包的 Windows 幻灯片导出组件。
 
-Ubuntu x86_64：先安装 Conda，以及 `build-essential`、`pkg-config`、`g++-mingw-w64-x86-64-posix`、`fonts-noto-cjk`，再执行 `sh build_linux.sh`，得到可双击启动的单文件 `dist/OfficerTools`。脚本会在 `.toolchain/` 下创建 Conda 构建环境和 Ubuntu 原生运行环境，并预置 FFmpeg、Poppler、Ghostscript、Tesseract 英文/简中模型、llama.cpp CPU 运行时，以及与 Windows 版相同哈希的 Qwen3.5-2B 模型。CPU 后端按运行机器的指令集自动选择，不使用构建机器的 `-march=native`。界面会读取 Ubuntu 的 Xft DPI，并打包 Xft 版 Tk 与 Noto CJK 普通/粗体中文字体，支持高分辨率屏幕及没有预装中文字体的系统。单文件约 2 GB；首次启动会解压运行资源，需要额外约 2.5 GB 临时磁盘空间。Qwen 在 Ubuntu 使用 CPU 推理；有 Tesseract 语言模型时优先使用 Tesseract。
+Ubuntu x86_64：先安装 Conda，以及 `build-essential`、`pkg-config`、`g++-mingw-w64-x86-64-posix`、`fonts-noto-cjk`，再执行 `sh build_linux.sh`，得到可双击启动的单文件 `dist/OfficerTools`。脚本会在 `.toolchain/` 下创建 Conda 构建环境和 Ubuntu 原生运行环境，并预置 FFmpeg、Poppler、Ghostscript、Tesseract 英文和简繁中文模型、llama.cpp CPU 运行时，以及与 Windows 版相同哈希的 Qwen3.5-2B 模型。CPU 后端按运行机器的指令集自动选择，不使用构建机器的 `-march=native`。界面会读取 Ubuntu 的 Xft DPI，并打包 Xft 版 Tk 与 Noto CJK 普通/粗体中文字体，支持高分辨率屏幕及没有预装中文字体的系统。单文件约 2 GB；首次启动会解压运行资源，需要额外约 2.5 GB 临时磁盘空间。Qwen 在 Ubuntu 使用 CPU 推理；有 Tesseract 语言模型时优先使用 Tesseract。
 
 三平台发布均携带 EXE/SCR 幻灯片导出组件；Ubuntu 构建机需先安装 `g++-mingw-w64-x86-64`。源码运行时执行 `python -m officertools_build.prepare_slideshow` 即可生成组件到 `.toolchain/slideshow/`，首次构建会下载并校验运行库许可。导出的播放器仅在 Windows x64 上运行。
 
@@ -59,7 +59,7 @@ Ubuntu x86_64：先安装 Conda，以及 `build-essential`、`pkg-config`、`g++
 
 在「PDF 图片水印移除」中，独立图片可点击「查看并勾选 PDF 中的图片」，跨页挑选样本。默认 stream-md5 比较原始编码流。重压缩、缩放过的图片可先选 pdf-similar，再勾选样本。pdf-exact 比较解码像素，另可勾选核对软蒙版。外部图片使用 exact 或 similar。选择后会启用预览，检查报告再取消预览并另存。请勿把整页扫描底图当作独立水印。
 
-如果水印已合入底图，点击「在扫描底图上框选修补区」，或在 scan-repair 下提供与底图同尺寸的纯黑白蒙版。白色标出水印笔画，黑色保持原图。先用页码范围限制页面，队列共用同一像素区域。预览图左侧为原图，右侧为近似修补。仅支持一张整页、无旋转和蒙版的 8 位灰度或 RGB 扫描图片。只推算局部背景，不能还原被挡的内容，也不适合脱敏。
+如果水印已合入底图，点击「在扫描底图上框选修补区」，或在 scan-repair 下提供与底图同尺寸的纯黑白蒙版。白色标出水印笔画，黑色保持原图。红章或蓝章可在修补区内进一步指定颜色，先检查预览生成的黑白蒙版。先用页码范围限制页面，队列共用同一像素区域。预览图左侧为原图，右侧为近似修补。仅支持一张整页、无旋转和蒙版的 8 位灰度或 RGB 扫描图片。只推算局部背景，不能还原被挡的内容，也不适合脱敏。
 
 PDF 转 Word 默认输出 DOCX。另存旧版 DOC 时，通过本地文档转换程序转换，两种布局都支持。旧格式可能改变复杂排版。详见[混合与蒙版核验](docs/PDF混合后续核验.md)。
 
@@ -84,6 +84,8 @@ Word/PPT 默认勾选「嵌入源 PDF 字体（允许编辑时）」，按字体
 要使用原版灰度兼容，在「显示兼容方式」选择 `original-gray`，再选 PNG 或 JPEG。已核实未压缩单帧 MONOCHROME2、16 位容器、斜率 1 与整数截距范围；不支持的原版路径会说明原因。源码已有八份 PNG 对原版 BMP 的像素一致；macOS/Linux 各十五份 JPEG 与原版文件字节完全一致，覆盖质量 5/50/80/85/95 及 50%/75%/100%/125%/150%/200% 的已核实组合，不能推断全部组合。JPEG 使用 `.jpg`，边长最多 65,500；原始 DICOM 不变，详见[DICOM 原版核验](docs/DICOM原版输出核验-2026-12-05.md)。
 
 要复现原版彩色输出，可选择 `original-color`、PNG、100% 原尺寸、`auto` 和第一个文件预设，并关闭覆盖层。已验证显式小端未压缩的无符号 8 位 RGB、YBR_FULL 及使用普通 16 位调色板的索引图。压缩输入、分段或增强调色板、缩放和 JPEG 导出请使用默认的 `standard`。详见[DICOM 原版彩色对照](docs/DICOM原版彩色对照.md)。
+
+横竖混排扫描件可在估角算法中选择 mixed-projection。横向与纵向的强信号角度冲突时，工具保留原角度并提示逐页指定。中线裁剪目标短边不超过 2 像素或不足原短边的 5% 时，保留完整旋转画布。
 
 扫描纠偏支持批量 PDF/TIFF、页范围、保留文字或重建扫描页、裁白边与自动朝向。保留文字时扩展画布并同步链接区域；「预览处理前后」可选队列文件和页码。勾选「处理成功后覆盖原文件并备份」才会替换原件，预览不会替换。自动朝向需要 Tesseract 的 `osd` 模型，三平台构建脚本均已包含该模型。大幅缩小后置信度不足的页面会用更高分辨率复核，只有方向一致且达到原阈值才校正；文字不足、证据不足或方向冲突会保留原朝向并报告原因。
 
@@ -124,6 +126,8 @@ ZIP 压缩可填写密码，使用 AES-256 加密。图片幻灯片的「导出�
 批量输入框旁的「+清单」可导入 TXT 文件，每行一个路径。支持 UTF-8、带 BOM 的 UTF-16 和 GB18030；相对路径以清单所在文件夹为基准，保留顺序并忽略重复路径。清单含无效路径时会指出行号，原队列保持不变。DICOM 标准显示可设置导出缩放百分比（100 为原尺寸、200 为宽高各两倍）及 nearest/bilinear/bicubic/lanczos 插值；输出宽高四舍五入，至少保留 1 像素，PNG 单边上限 65,535 像素、总计一亿像素。`original-gray` 使用已核实的整数百分比尺寸取整与定点取样；范围及边缘规则见[DICOM 核验](docs/DICOM原版输出核验-2026-12-05.md)。
 
 当前能力、样本验证与剩余差距见 [OfficeBox 功能对齐状态](docs/OfficeBox功能对齐状态.md)；[2026-10-18 补齐记录](docs/非OCR功能对齐-2026-10-18.md)保留为历史资料。复杂版式与扫描样本的还原精度、原版输出对测、EXE/SCR 的 Windows 运行验收及 Windows/Linux 整包重建仍未完成。
+
+中文竖排印刷件可以在「阅读顺序」中选择 vertical-rtl（从右向左）或 vertical-ltr（从左向右）。每列从上往下读。简体选 chi_sim，繁体选 chi_tra。适合白底、直立、分列清楚的文字。无法核实的位置不会写入文字层，请核对随附的原始识别记录。普通识别仍用 auto，竖排模型单独放在 vendor/tesseract/vertical/。详见[竖排与扫描增量核验](docs/竖排与扫描增量核验.md)。
 
 Windows 完整包的图片、PDF、屏幕 OCR 可离线运行，无需安装识别程序或设置 PATH。默认语言 `chi_sim+eng`，也可填 `chi_sim` 或 `eng`；支持自动版面、整块文字、单行或零散文字。PDF OCR 支持密码、页码范围、批量任务，默认同时输出 UTF-8 文本及可搜索 PDF；图片支持多页 TIFF，屏幕支持框选区域。还可输出 hOCR/TSV 文字位置信息。可搜索 PDF 以页面图像加识别文字层组成，识别文字应校对。模型及许可材料在 `vendor/tesseract/tessdata/`，引擎与依赖源码在 `sources/ocr/`。
 

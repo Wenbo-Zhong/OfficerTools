@@ -225,5 +225,7 @@ def decoded_frames(ds, job):
             data = decode_rle(encoded, int(ds.Rows), int(ds.Columns), int(ds.SamplesPerPixel), int(ds.BitsAllocated))
             yield data, 1, str(ds.PhotometricInterpretation)
         else:
+            if job.flag("stored-png16") and encoded[:4] != b"\xff\x4f\xff\x51":
+                raise ValueError("原始值 PNG 需要可验证精度的 JPEG 2000 码流。")
             data, photometric = decode_image(encoded, ds, job)
             yield data, 0, photometric

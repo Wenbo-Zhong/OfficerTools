@@ -123,7 +123,7 @@ def align(text, tsv, width, height, regions=None):
             "matches": sorted(matches, key=lambda m: m["text_start"]), "unplaced": unplaced}
 
 
-def measured_characters(report, hocr, image_path=None, detector=None):
+def measured_characters(report, hocr, image_path=None, detector=None, *, extra_review=False):
     """Map only observed character rectangles; never divide a word evenly."""
     root = html_parser.fromstring(hocr.encode("utf-8"), parser=html_parser.HTMLParser(encoding="utf-8"))
     measured, measured_lines, line_boxes, word_boundaries = {}, {}, {}, {}
@@ -233,6 +233,10 @@ def measured_characters(report, hocr, image_path=None, detector=None):
             # PDF text advances include the measured inter-character gap.
             # Keep the original ink box separately, without invented equal widths.
             char["selection_box"][2] = following["box"][0]
+    if extra_review and image_path is not None and detector is not None:
+        from .ocr_extra_review import review_latin
+        review_latin(image_path, report, detector)
+        used.update(c["text_start"] for c in report["characters"])
     report["character_coverage"] = len(used)/sum(not c.isspace() for c in report["transcript"]) if report["transcript"].strip() else 1
     report["unplaced_characters"] = [{"text": char, "text_start": i, "text_end": i+1}
                                      for i, char in enumerate(report["transcript"]) if not char.isspace() and i not in used]
@@ -249,6 +253,8 @@ def measured_characters(report, hocr, image_path=None, detector=None):
             match["positioned"] = all(index in positions for index in range(match["text_start"], match["text_end"])
                                       if not report["transcript"][index].isspace())
             if match["positioned"] and children:
+                if extra_review and number in rejected_words:
+                    match.pop("geometry_rejection", None)
                 match["original_box"] = match["box"]
                 match["box"] = [min(char["box"][0] for char in children), min(char["box"][1] for char in children),
                                 max(char["box"][2] for char in children), max(char["box"][3] for char in children)]
@@ -326,8 +332,17 @@ def character_pdf(image_path, destination, report, dpi):
         document.save(destination, garbage=4, deflate=True)
 
 
+def _hocr_word(label, bounds, confidence, children, text=None, partial=False):
+    content = "".join('<span class="ocrx_cinfo" title="x_bboxes {}">{}</span>'.format(
+        " ".join(map(str, c["box"])), escape(c["text"])) for c in children)
+    marker = (' data-partial="true" data-text-start="{}" data-text-end="{}"'.format(
+        children[0]["text_start"], children[-1]["text_end"]) if partial else "")
+    return '<span class="ocrx_word" id="word_{}"{} title="bbox {}; x_wconf {}">{}</span>'.format(
+        label, marker, " ".join(map(str, bounds)), round(confidence), content if text is None else escape(text))
+
+
 def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granularity="character", detector=None,
-                  layout_recovery=None, transcription_regions=None):
+                  layout_recovery=None, transcription_regions=None, extra_review=False):
     with Image.open(image_path) as image:
         width, height = image.size
     report = align(text, tsv, width, height, regions=transcription_regions)
@@ -341,7 +356,8 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
                 recover_detached_blocks(report, tsv)
                 recover_quoted_words(report, tsv, hocr)
                 recover_display_lines(image_path, report, tsv, hocr, detector)
-        measured_characters(report, hocr, image_path, detector)
+        measured_characters(report, hocr, image_path, detector,
+                            extra_review=extra_review and granularity == "character")
     report["granularity"] = granularity
     if layout_recovery:
         report["layout_recovery"] = layout_recovery
@@ -376,14 +392,24 @@ def write_outputs(image_path, base, text, tsv, dpi, output, hocr=None, granulari
     elif output == "hocr":
         spans = []
         for n, match in enumerate(report["matches"], 1):
-            if not match.get("positioned", True):
-                continue
             children = [c for c in report.get("characters", []) if c["word_index"] == n-1]
-            content = "".join('<span class="ocrx_cinfo" title="x_bboxes {}">{}</span>'.format(
-                " ".join(map(str, c["box"])), escape(c["text"])) for c in children)
-            spans.append('<span class="ocrx_word" id="word_{}" title="bbox {}; x_wconf {}">{}</span>'.format(
-                n, " ".join(map(str, match["box"])), round(match["confidence"]),
-                content if granularity == "character" else escape(match["text"])))
+            if not match.get("positioned", True):
+                if (extra_review and granularity == "character" and any(
+                        c.get("geometry_verification", {}).get("method") == "dual-model-8-connected-ink"
+                        for c in children)):
+                    # Do not join confirmed fragments across an unresolved letter.
+                    pieces = []
+                    for c in children:
+                        if not pieces or pieces[-1][-1]["text_end"] != c["text_start"]:
+                            pieces.append([])
+                        pieces[-1].append(c)
+                    for i, piece in enumerate(pieces, 1):
+                        bounds = [min(c["box"][0] for c in piece), min(c["box"][1] for c in piece),
+                                  max(c["box"][2] for c in piece), max(c["box"][3] for c in piece)]
+                        spans.append(_hocr_word(f"{n}_part_{i}", bounds, match["confidence"], piece, partial=True))
+                continue
+            spans.append(_hocr_word(n, match["box"], match["confidence"], children,
+                                    None if granularity == "character" else match["text"]))
         base.with_suffix(".hocr").write_text(
             '<!doctype html><html><head><meta charset="utf-8"></head><body><div class="ocr_page" '
             'id="page_1" title="bbox 0 0 {} {}">{}</div></body></html>'.format(width, height, " ".join(spans)), encoding="utf-8")

@@ -177,6 +177,12 @@ def prepared_html(root, path, files=None):
 
 def _builtin_html(root, path, tree, files, styles):
     """Resolve linked styles once, including older Word-generated CHM styles."""
+    # Story treats these HTML5 elements as inline content and ignores
+    # hidden, which can move nested summaries ahead of the preceding answer.
+    for node in tree.xpath("//details[ancestor-or-self::*[@hidden]] | //details//*[@hidden]"):
+        node.drop_tree()
+    for node in tree.xpath("//details"):
+        node.set("open", "")
     for link in tree.xpath("//link[@href]"):
         if "stylesheet" not in link.get("rel", "").lower().split():
             continue
@@ -227,6 +233,11 @@ def browser_chapter(job, root, path, tree, anchors, work, index):
         # for <noscript>. Explicitly expose the chapter's fallback content.
         for fallback in body.xpath(".//noscript"):
             fallback.drop_tag()
+        # A PDF has no disclosure controls. Expand answers for printing,
+        # including nested ones. A shared name permits just one open answer.
+        for node in body.xpath(".//details[not(ancestor-or-self::*[@hidden])]"):
+            node.attrib.pop("name", None)
+            node.set("open", "")
     probe = etree.SubElement(body, "div", style="break-before:page;page-break-before:always;font:10pt sans-serif")
     etree.SubElement(probe, "p").text = marker
     for anchor in sorted(anchors):
@@ -239,6 +250,10 @@ def browser_chapter(job, root, path, tree, anchors, work, index):
         etree.SubElement(body, "script").text = (
             "(()=>{const boundary=document.currentScript.previousElementSibling;"
             "boundary.remove();window.addEventListener('beforeprint',()=>{"
+            # Preserve the initial open states for the chapter's own scripts
+            # and include late, locally generated questions at print time.
+            "for(const d of document.querySelectorAll('details')){"
+            "if(!d.closest('[hidden]')){d.removeAttribute('name');d.open=true;}}"
             "document.body.appendChild(boundary);});})();")
     # Keep the chapter's URL and relative-resource base intact.
     original = path.read_bytes()
@@ -386,7 +401,8 @@ def chapters_to_pdf(job, root, destination):
             writer = fitz.DocumentWriter(stream)
             archive = fitz.Archive(str(path.parent))
             text = _builtin_html(root, path, tree, files, styles)
-            css = "body{font-size:11pt}img{max-width:100%}pre{white-space:pre-wrap}table{border-collapse:collapse}"
+            css = ("body{font-size:11pt}img{max-width:100%}pre{white-space:pre-wrap}"
+                   "table{border-collapse:collapse}details,summary{display:block}")
             story = fitz.Story(html=text, user_css=css, archive=archive)
             positions = []
             def rectfn(rect_num, filled):

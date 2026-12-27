@@ -33,6 +33,12 @@ def select_engine(job):
     requested=job.opt("engine","auto")
     requested={"自动选择":"auto","Qwen3.5-2B":"qwen","Tesseract":"tesseract"}.get(requested,requested)
     if requested not in ("auto","tesseract","qwen"): raise RuntimeError("请选择有效的 OCR 引擎。")
+    if job.opt("reading-order", "auto") != "auto":
+        from .ocr_vertical import detectors
+        if requested == "qwen":
+            raise ValueError("中文竖排请使用自动或 Tesseract 引擎，或将阅读顺序改为 auto。")
+        detectors(job)
+        return "tesseract"
     if requested!="qwen":
         try:
             engine(job)
@@ -116,7 +122,13 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     workspace = Path(workspace).resolve()
     inputs = [(Path(path).resolve(), label) for path, label in inputs]
     selected=selected or select_engine(job)
-    executable,options=engine(job) if selected=="tesseract" else (None,None)
+    vertical = job.opt("reading-order", "auto") != "auto"
+    if vertical:
+        from .ocr_vertical import detectors, recognize_columns
+        if selected != "tesseract":
+            raise ValueError("中文竖排请使用自动或 Tesseract 引擎。")
+        column_models = detectors(job)
+    executable,options=engine(job) if selected=="tesseract" and not vertical else (None,None)
     output=job.opt("output","both" if pdf_mode else "text")
     if output not in ("text","searchable","both","hocr","tsv"):
         raise RuntimeError("不支持的 OCR 输出格式。")
@@ -147,6 +159,8 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
         raise RuntimeError("请选择字符或词的定位粒度。")
     parts=[];outputs=[];writer=PdfWriter();alignment_totals=[0, 0];character_count=0
     orientations = []
+    column_totals = [0, 0]
+    reviews = []
     with contextlib.ExitStack() as stack:
         if selected=="qwen":
             from .vlm import Recognizer
@@ -161,7 +175,15 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                 dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".orientation.json")
                 dest.write_text(json.dumps(orientation, ensure_ascii=False, indent=2), encoding="utf-8")
                 outputs.append(dest)
-            if selected=="tesseract":
+            if vertical:
+                report = recognize_columns(job, path, base, output, column_models)
+                text = report["transcript"]
+                column_totals[0] += len(report["characters"])
+                column_totals[1] += report["total_characters"]
+                dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".vertical.json")
+                dest.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+                outputs.append(dest)
+            elif selected=="tesseract":
                 args=[executable,str(path),str(base)]+options+["--dpi",str(int(job.number("dpi",300)))]+configs
                 run_cmd(args)
                 text=base.with_suffix(".txt").read_text("utf-8")
@@ -189,11 +211,13 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                     tsv, hocr, recovery = layout or measured_layout(path, base, (executable, options), dpi)
                     report = write_outputs(path, base, text, tsv, dpi, output, hocr=hocr,
                                            granularity=granularity, detector=(executable, options),
-                                           layout_recovery=recovery,
+                                           layout_recovery=recovery, extra_review=job.flag("qwen-extra-review"),
                                            transcription_regions=recognition["lines"] if recognition else None)
                     alignment_totals[0] += report["matched_characters"]
                     alignment_totals[1] += report["total_characters"]
                     character_count += len(report["characters"])
+                    if report.get("extra_review"):
+                        reviews.append(report["extra_review"])
                     dest = job.outdir/("{:03d}_{}".format(n+1, safe_stem(Path(label)))+".alignment.json")
                     dest.write_bytes(base.with_suffix(".alignment.json").read_bytes())
                     outputs.append(dest)
@@ -221,8 +245,15 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
     if orientations:
         message += "已先检查页面朝向，输出和定位坐标使用校正后的图像；原文件保留。"
         message += "\n"+"\n".join("{}：{}".format(record["source"], record["message"]) for record in orientations)
+    if vertical:
+        direction = "从右向左" if job.opt("reading-order") == "vertical-rtl" else "从左向右"
+        message += f"中文竖排{direction}，已复核 {column_totals[0]} / {column_totals[1]} 个字框。"
+        message += "未确认的文字只保留在正文和竖排报告中，请核对漏列、异读和标点。"
     if output in ("searchable","both"):
-        message+="已生成带文字层的 PDF（识别结果可能有误，请校对）。"
+        if vertical and not column_totals[0]:
+            message += "本次没有确认的竖排字框，PDF 仅保留原图。"
+        else:
+            message+="已生成带文字层的 PDF（识别结果可能有误，请校对）。"
         if selected=="qwen" and not (hybrid or aligned): message+="Qwen 文字层位置为估计，仅用于检索与复制，不提供精确字框。"
     if hybrid:
         message+="文本由 Qwen 识别；PDF/hOCR/TSV 的文字及坐标由 Tesseract 独立识别，两份结果可能不同，请分别校对。"
@@ -233,6 +264,14 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
         message+="其中 {} 个字符已对应到实测字符框；PDF/hOCR 按{}定位，TSV 保留词行，逐字坐标在 alignment.json。".format(
             character_count, "字符" if granularity == "character" else "词")
         message+="未匹配文字保留在 ocr.txt 和 alignment.json，不写入猜测坐标。"
+    if reviews:
+        added = sum(item["added_characters"] for item in reviews)
+        message += f"英文二次复核共补回 {added} 个字框。"
+        if any(item.get("limited") for item in reviews):
+            message += "部分页面已达到复核上限。"
+        for reason in dict.fromkeys(item.get("reason") for item in reviews):
+            if reason:
+                message += str(reason) + "。"
     return Result(message+"\n\n"+text[:8000],outputs)
 
 

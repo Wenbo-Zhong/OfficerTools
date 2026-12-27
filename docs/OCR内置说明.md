@@ -1,10 +1,12 @@
 # 内置 OCR
 
-Windows ZIP 包内置 Tesseract 5.5.0（Apache-2.0）及 tessdata_fast 4.1.0 的简体中文 `chi_sim`、英文 `eng` 模型，无需另外安装、配置 PATH 或联网下载。另带扫描朝向检测所需的 `osd` 模型及运行时实际使用的 DLL，不带全部语言模型。
+Windows ZIP 包内置 Tesseract 5.5.0（Apache-2.0）及 tessdata_fast 4.1.0 的繁体中文、简体中文 `chi_sim`、英文 `eng` 模型，无需另外安装、配置 PATH 或联网下载。另带扫描朝向检测所需的 `osd` 模型及运行时实际使用的 DLL，不带全部语言模型。
 
 Apple Silicon macOS `.app` 同样内置 Tesseract、tessdata_fast 4.1.0 的 `chi_sim` 和 `eng` 模型，以及 Qwen3.5-2B。macOS 版 llama.cpp 在构建机器本地编译；自动后端按 Metal、OpenCL、CPU 顺序尝试。Apple 的 OpenCL 环境若未被 llama.cpp 识别为兼容设备，会跳过并继续回退。
 
 三平台构建另带约 28.5 MB 的中英文 `tessdata_best` 附加模型，固定到提交 `e12c65a915945e4c28e237a9b52bc4a8f39a0cec`，放在 `vendor/tesseract/confirmation/`。它们仅用于 Qwen 同文定位中未被原检测器确认的中文字形裁图；保留已确认字框、原版面检测及完整转写。模型和许可证按 SHA256 校验，版本/来源见该目录 `MODELS.json` 与 `sources/ocr/CONFIRMATION-MODELS.json`。附加模型缺失或校验不符时保留原有拒绝结果，不生成猜测框；普通 Tesseract 输出继续使用 `tessdata_fast`。代码已接入构建流程，完整包重建结果须按最新验收记录确认。
+
+中文竖排使用独立的 chi_sim_vert 和 chi_tra_vert 模型。三个平台的构建脚本都把竖排模型放入 vendor/tesseract/vertical/，普通横排识别保持原有模型搜索路径。指定竖排列序需要相应的简体或繁体横排模型复核，模型缺失时会提示。见[竖排和扫描](竖排与扫描增量核验.md)。Qwen 字符定位还可开启[英文缺框二次复核](OCR四栏补充核验.md)，默认关闭。
 
 ## 使用
 

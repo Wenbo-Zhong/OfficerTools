@@ -24,6 +24,7 @@ class RepairPicker:
         if not options["file"]:
             raise ValueError("请先添加扫描 PDF。")
         page, scan = selection_image(Job(host.tool.id, options, host.outdir()))
+        self.color = options.get("repair-color", "all")
         self.size = scan.size
         scan.thumbnail((int(host.win.winfo_screenwidth() * .75), int(host.win.winfo_screenheight() * .65)),
                        Image.Resampling.LANCZOS)
@@ -47,7 +48,8 @@ class RepairPicker:
         self.apply = ttk.Button(body, text="使用选区并启用预览", command=self.accept, state="disabled")
         self.apply.pack(side="right")
         ttk.Button(body, text="取消", command=self.window.destroy).pack(side="right", padx=8)
-        self.status = ttk.Label(body, text="仅推算背景，无法还原被遮挡文字。")
+        hint = {"red": "仅修补红色，预览时请核对蒙版。", "blue": "仅修补蓝色，预览时请核对蒙版。"}
+        self.status = ttk.Label(body, text=hint.get(self.color, "仅推算背景，无法还原被遮挡文字。"))
         self.status.pack(side="left")
         self.window.grab_set()
 
@@ -67,11 +69,12 @@ class RepairPicker:
         right, bottom = (x1*width+w-1)//w, (y1*height+h-1)//h
         self.rect = None
         if (x0 < x1 and y0 < y1 and 0 < left and 0 < top and right < width and bottom < height
-                and min(right-left, bottom-top) < 128):
+                and (self.color != "all" or min(right-left, bottom-top) < 128)):
             self.rect = f"{left},{top},{right-left},{bottom-top}"
         self.canvas.create_rectangle(x0, y0, x1, y1, outline="#128763" if self.rect else "#e74660",
                                      width=2, tags="selection")
-        self.status.configure(text=self.rect or "请避开边缘，短边小于 128 个原图像素。")
+        warning = "请避开边缘。" if self.color != "all" else "请避开边缘，短边小于 128 个原图像素。"
+        self.status.configure(text=self.rect or warning)
         self.apply.configure(state="normal" if self.rect else "disabled")
 
     def accept(self):

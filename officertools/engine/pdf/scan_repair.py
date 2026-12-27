@@ -1,4 +1,4 @@
-"""Explicit local inpainting on simple full-page scans. Never infer a mask."""
+"""Repair a user-selected region of a simple scan, optionally restricted by ink color."""
 import tempfile
 from pathlib import Path
 
@@ -13,7 +13,11 @@ from .basic import _reader, _write, parse_ranges
 from .document import open_pdf
 
 
-def _mask(job, size):
+def _mask(job, image):
+    size = image.size
+    color = job.opt("repair-color", "all")
+    if color not in ("all", "red", "blue"):
+        raise ValueError("扫描修补范围请选择 all、red 或 blue。")
     area = job.opt("repair-rect")
     if area and job.opt("repair-mask"):
         raise ValueError("修补矩形和蒙版只能选一种。")
@@ -37,6 +41,19 @@ def _mask(job, size):
     else:
         raise ValueError("请指定修补矩形或提供黑白蒙版，无法自动判断被遮挡的内容。")
     bounds = mask.getbbox()
+    if color != "all" and bounds:
+        if image.mode != "RGB":
+            return None
+        # Never expand a color selection into adjacent lettering. Threshold
+        # both chroma and brightness to exclude gray ink and dark JPEG fringes.
+        red, green, blue = image.split()
+        selected, other = (red, blue) if color == "red" else (blue, red)
+        dominance = ImageChops.subtract(selected, ImageChops.lighter(green, other))
+        mask = ImageChops.darker(mask, dominance.point(lambda d: 255 if d >= 32 else 0))
+        mask = ImageChops.darker(mask, selected.point(lambda v: 255 if v >= 80 else 0))
+        bounds = mask.getbbox()
+        if not bounds:
+            return None
     if not bounds or 0 in bounds[:2] or bounds[2] >= size[0] or bounds[3] >= size[1]:
         raise ValueError("修补区不能为空，四周须保留未选中的背景像素。")
     # Limit the radius of the local interpolation, including on supplied
@@ -131,6 +148,9 @@ def repair_scans(job):
     preview = not job.opt("preview") or job.flag("preview")
     writer = PdfWriter()
     outputs = []
+    skipped = []
+    changed = 0
+    filtered = job.opt("repair-color", "all") != "all"
     stem = safe_stem(job.file())
     with open_pdf(job) as doc:
         for index, page in enumerate(reader.pages):
@@ -140,7 +160,12 @@ def repair_scans(job):
                 continue
             try:
                 name, image = _scan(doc[index], page)
-                patch, box = _repair(job, image, _mask(job, image.size))
+                mask = _mask(job, image)
+                if mask is None:
+                    skipped.append(str(index+1))
+                    continue
+                patch, box = _repair(job, image, mask)
+                changed += 1
             except ValueError as exc:
                 raise ValueError(f"第 {index+1} 页无法修补。{exc}") from exc
             job.checkpoint()
@@ -151,11 +176,23 @@ def repair_scans(job):
                 path = unique(job.outdir / f"{stem}_repair_preview_{index+1}.png")
                 pair.save(path)
                 outputs.append(path)
+                if filtered:
+                    stencil = unique(job.outdir / f"{stem}_repair_mask_{index+1}.png")
+                    mask.save(stencil)
+                    outputs.append(stencil)
             else:
                 image.paste(patch, box)
                 _replace(writer, target, name, image)
+    if not changed:
+        return Result("选定页的修补区域内没有匹配颜色，未修改或导出 PDF。", [])
     if not preview:
         job.checkpoint()
         outputs.append(_write(writer, unique(job.outdir / (stem + "_repaired.pdf"))))
     detail = "仅预览，左侧为原图，右侧为近似修补。" if preview else "已另存修补后的 PDF。"
+    if filtered:
+        detail += f"{changed} 页命中颜色。"
+        if preview:
+            detail += "黑白蒙版的白色部分为实际修补范围，请检查是否包含同色正文。"
+        if skipped:
+            detail += "未找到指定颜色，已跳过第 " + "、".join(skipped) + " 页。"
     return Result(detail + "原文件保留。选区内仅推算背景，不能还原遮挡的内容或用于脱敏。", outputs)

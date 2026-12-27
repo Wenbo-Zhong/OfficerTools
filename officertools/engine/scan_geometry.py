@@ -133,6 +133,74 @@ def hough_votes(image, maximum, threshold, check=lambda: None):
     return best_angle if abs(best_angle) > SMALL_ANGLE else 0.
 
 
+def mixed_projection(image, maximum, threshold, check=lambda: None):
+    """Search row and column profiles on the same ink. Do not rotate the page to estimate."""
+    import numpy as np
+
+    maximum = float(maximum)
+    if not math.isfinite(maximum) or not .2 <= maximum <= 90:
+        raise ValueError("最大倾斜角度须为 0.2～90°。")
+    # The orthogonal projections repeat every 90 degrees. Resolve the page
+    # orientation separately instead of switching an upright column to a row.
+    limit = min(int(maximum*10), 449)
+    check()
+    sample = image.convert("L")
+    sample.thumbnail((800, 800))
+    weak = (0., "双向投影缺少清晰的文字行列，跳过倾斜校正")
+    low, high = sample.getextrema()
+    if high-low < 32 or min(sample.size) < 24:
+        return weak
+    mask = np.asarray(sample) <= threshold(sample)
+    if not 64 <= np.count_nonzero(mask) <= mask.size*.40:
+        return weak
+    y, x = np.nonzero(mask)
+    x = x-(sample.width-1)/2
+    y = y-(sample.height-1)/2
+    radius = math.ceil(math.hypot(*sample.size)/2)+3
+
+    def score(projection):
+        # Linear binning avoids preferring integer grid alignments. A single
+        # smoothing pass suppresses isolated pixels before scoring line edges.
+        pos = projection+radius
+        left = pos.astype(np.int32)
+        fraction = pos-left
+        profile = (np.bincount(left, 1-fraction, 2*radius+2) +
+                   np.bincount(left+1, fraction, 2*radius+2))
+        smooth = (profile[2:]+2*profile[1:-1]+profile[:-2])*.25
+        return float((np.diff(smooth)**2).sum())
+
+    scores = {}
+    def evaluate(tenth):
+        if tenth not in scores:
+            check()
+            radians = math.radians(tenth/10)
+            c, s = math.cos(radians), math.sin(radians)
+            scores[tenth] = score(y*c-x*s), score(x*c+y*s)
+        return scores[tenth]
+
+    grid = sorted({-limit, 0, limit, *range(-(limit//5)*5, limit+1, 5)})
+    peaks = []
+    for axis in (0, 1):
+        def strength(tenth):
+            return evaluate(tenth)[axis], -abs(tenth)
+        coarse = max(grid, key=strength)
+        best = max(range(max(-limit, coarse-4), min(limit, coarse+4)+1), key=strength)
+        peak = evaluate(best)[axis]
+        background = float(np.median([evaluate(i)[axis] for i in grid]))
+        if peak > max(1, 1.8*background):
+            peaks.append((peak, best, axis))
+    if not peaks:
+        return weak
+    peaks.sort(reverse=True)
+    peak, best, axis = peaks[0]
+    if len(peaks) > 1 and peaks[1][0] >= .35*peak and abs(best-peaks[1][1]) > 6:
+        return 0., f"双向投影角度冲突（{best/10:.1f}° 与 {peaks[1][1]/10:.1f}°），请逐页指定角度"
+    if abs(best) <= 1:
+        return 0., "双向投影未发现明显倾斜"
+    direction = "纵向" if axis else "横向"
+    return best/10, f"双向投影以{direction}为主，估角 {best/10:.1f}°"
+
+
 def midline_size(width, height, angle, check=lambda: None):
     """First width-major integer solution with truncation and ±1 tolerance.
 
@@ -167,6 +235,18 @@ def midline_size(width, height, angle, check=lambda: None):
             if abs(x-width) <= 1 and abs(y-height) <= 1:
                 return w, h
     return None
+
+
+def scan_crop_target(size, angle, check, manual=False):
+    """Validate a width-first result before applying it to a real page."""
+    if manual and abs(angle) == 45:
+        return None, "指定 45° 的裁剪尺寸不唯一，保留普通旋转"
+    target = midline_size(*size, angle, check)
+    if target is not None and (min(target) <= 2 or 20 * min(target) < min(size)):
+        # Near the singular aspect ratio the width-first search may return
+        # a sliver. Keep the full rotation if the short side loses over 95%.
+        return None, f"裁剪目标 {target[0]}×{target[1]} 过窄，保留普通旋转"
+    return target, None
 
 
 def centered_box(size, target):

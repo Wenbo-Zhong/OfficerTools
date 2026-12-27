@@ -62,7 +62,7 @@ button{padding:9px 16px;cursor:pointer}body{display:flex;align-items:center;just
 <span id="position"></span><span id="status" role="status"></span></nav><script>
 const config=__CONFIG__, slides=config.slides;
 __GEOMETRY__
-let i=0, timer=null, playing=false, ended=false, animations=[], pending=0, pendingAuto=null;
+let i=0, timer=null, playing=false, ended=false, animations=[], pending=0, pendingAuto=null, pendingIndex=null;
 let remaining=slides[0].interval, deadline=0, musicIndex=0, musicFinished=false;
 const img=document.getElementById('p'), old=document.getElementById('old'), audio=document.getElementById('music');
 const status=document.getElementById('status');
@@ -124,8 +124,10 @@ if(config.music.length)audio.src=config.music[0];
 function update(){document.getElementById('play').textContent=playing?'暂停':ended?'重新播放':'播放';
 document.getElementById('position').textContent=`${i+1} / ${slides.length}`;}
 function schedule(){clearTimeout(timer);timer=null;
-if(playing&&!(activeTransition&&activeTransition.stepped&&!activeTransition.complete)){
-deadline=performance.now()+remaining;timer=setTimeout(()=>{timer=null;step(1,true);},remaining);}}
+if(playing&&pendingIndex===null&&!(activeTransition&&activeTransition.stepped&&!activeTransition.complete)){
+deadline=performance.now()+remaining;
+const scheduled=setTimeout(()=>{if(timer!==scheduled||!playing)return;timer=null;step(1,true);},remaining);
+timer=scheduled;}}
 function paintTransition(effect,p){
 const ctx=img.getContext('2d'),w=img.width,h=img.height;
 ctx.clearRect(0,0,w,h);
@@ -243,15 +245,23 @@ if(musicIndex+1>=config.music.length){if(config.musicLoop)musicIndex=0;else{musi
 else musicIndex++;
 audio.src=config.music[musicIndex];if(playing)playMusic();};
 audio.onerror=()=>{status.textContent='音乐加载失败：'+config.music[musicIndex];};
+function cancelPending(){pending++;pendingAuto=null;pendingIndex=null;}
 async function step(n,automatic=false){
-let next=i+n;
+// Apply a burst of manual requests to the last requested page. The visible
+// page remains the reference while an automatic decode is still in flight.
+if(automatic&&(!playing||pendingIndex!==null))return;
+const manualPending=pendingIndex!==null&&pendingAuto===null;
+let next=(manualPending?pendingIndex:i)+n;
 if(next<0||next>=slides.length){if(config.loop)next=(next+slides.length)%slides.length;
 else{if(automatic&&next>=slides.length){ended=true;setPlaying(false);}return;}}
+if(manualPending&&next===i){cancelPending();schedule();return;}
+if(timer!==null){remaining=Math.max(0,deadline-performance.now());clearTimeout(timer);timer=null;}
 const ticket=++pending, loaded=new Image();loaded.src=slides[next].image||slides[next].file;
-pendingAuto=automatic?ticket:null;
-try{await loaded.decode();}catch(e){if(ticket===pending){status.textContent='图片加载失败：'+slides[next].file;setPlaying(false);}return;}
+pendingAuto=automatic?ticket:null;pendingIndex=next;
+try{await loaded.decode();}catch(e){if(ticket===pending){pendingIndex=null;
+status.textContent='图片加载失败：'+slides[next].file;setPlaying(false);}return;}
 if(ticket!==pending)return;
-pendingAuto=null;
+pendingAuto=null;pendingIndex=null;
 clearTimeout(timer);animations.forEach(a=>a.cancel());animations=[];
 activeTransition=null;
 previousImage=currentImage;currentImage=loaded;redraw();i=next;ended=false;remaining=slides[i].interval;
@@ -265,13 +275,13 @@ if(playing){animations.forEach(a=>a.play());schedule();playMusic();}
 else{if(timer!==null)remaining=Math.max(0,deadline-performance.now());
 // A timer may have fired while the next image is still decoding. Do not
 // advance under Pause. Manual page changes while paused are still allowed.
-if(pendingAuto===pending){pending++;pendingAuto=null;remaining=0;}
+if(pendingAuto===pending){cancelPending();remaining=0;}
 clearTimeout(timer);timer=null;animations.forEach(a=>a.pause());audio.pause();}
 update();}
-window.addEventListener('pagehide',()=>{setPlaying(false);pending++;});
+window.addEventListener('pagehide',()=>{setPlaying(false);cancelPending();});
 async function toggle(){
-if(ended){const ticket=++pending,first=new Image();first.src=slides[0].image||slides[0].file;
-try{await first.decode();}catch(e){status.textContent='首张图片加载失败。';return;}
+if(ended){cancelPending();const ticket=pending,first=new Image();first.src=slides[0].image||slides[0].file;
+try{await first.decode();}catch(e){if(ticket===pending)status.textContent='首张图片加载失败。';return;}
 if(ticket!==pending)return;i=0;animations.forEach(a=>a.cancel());animations=[];activeTransition=null;
 currentImage=first;previousImage=first;redraw();
 remaining=slides[0].interval;ended=false;musicIndex=0;musicFinished=false;if(config.music.length)audio.src=config.music[0];}

@@ -55,6 +55,9 @@ def convert(job):
         ds.file_meta.TransferSyntaxUID = (ImplicitVRLittleEndian if ds.is_implicit_VR else
                                           ExplicitVRLittleEndian if ds.is_little_endian else ExplicitVRBigEndian)
     compressed = ds.file_meta.TransferSyntaxUID.is_compressed
+    if job.flag("stored-png16"):
+        from .dicom_stored import export
+        return export(ds, job)
     from .dicom_supplemental import ENHANCED_KEYS
     enhanced = None
     if any(key in ds for key in ENHANCED_KEYS) and profile == "standard":

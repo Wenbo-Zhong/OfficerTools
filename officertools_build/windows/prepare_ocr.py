@@ -62,8 +62,10 @@ def prepare():
         path=PREFIX/"share/tessdata"/(lang+".traineddata")
         if not path.is_file() or sha256(path) != model["sha256"]:
             path=download(model["url"], "tessdata-fast-4.1.0-"+lang+".traineddata", model["sha256"])
-        shutil.copy2(str(path),str(tessdata/(lang+".traineddata")))
-        model_records.append({"name":lang,"sha256":sha256(path),"bytes":path.stat().st_size,
+        folder = runtime/"vertical" if lang.endswith("_vert") else tessdata
+        folder.mkdir(exist_ok=True)
+        shutil.copy2(path, folder/(lang+".traineddata"))
+        model_records.append({"name":lang,"directory":folder.name,"sha256":sha256(path),"bytes":path.stat().st_size,
             "url":model["url"]})
     sources=STAGE/"sources/ocr";sources.mkdir(parents=True)
     confirmation=prepare_confirmation(
@@ -104,7 +106,7 @@ def prepare():
     shutil.copy2(str(license_path),str(tessdata/"LICENSE"))
     shutil.copy2(str(license_path),str(STAGE/"licenses/ocr/tessdata-fast-LICENSE.txt"))
     (sources/"MODELS.json").write_text(json.dumps(model_records,indent=2),encoding="utf-8")
-    (sources/"README.txt").write_text("Tesseract 5.5.0; Apache-2.0. The unmodified tessdata_fast 4.1.0 eng/chi_sim/chi_tra language models and osd orientation model are supplied in ../../vendor/tesseract/tessdata/. Their hashes and upstream URLs are in MODELS.json. Companion eng/chi_sim/chi_tra tessdata_best models in ../../vendor/tesseract/confirmation/ are used only for independently checking rejected character crops; their fixed revision and hashes are in CONFIRMATION-MODELS.json. The chi_tra pair can confirm a missing CJK glyph only after the selected models fail, using exact Unicode text and a unique complete ink partition; it does not convert simplified/traditional text. Other languages are not bundled. Matching engine and library sources plus original build recipes/licenses accompany this runtime.\n",encoding="utf-8")
+    (sources/"README.txt").write_text("Tesseract 5.5.0; Apache-2.0. The unmodified tessdata_fast 4.1.0 eng/chi_sim/chi_tra language models and osd orientation model are supplied in ../../vendor/tesseract/tessdata/. The chi_sim_vert and chi_tra_vert models are isolated in ../../vendor/tesseract/vertical/ for explicit vertical Chinese reading. Their hashes and upstream URLs are in MODELS.json. Companion eng/chi_sim/chi_tra tessdata_best models in ../../vendor/tesseract/confirmation/ are used only for independently checking rejected character crops; their fixed revision and hashes are in CONFIRMATION-MODELS.json. The chi_tra pair can confirm a missing CJK glyph only after the selected models fail, using exact Unicode text and a unique complete ink partition; it does not convert simplified/traditional text. Other languages are not bundled. Matching engine and library sources plus original build recipes/licenses accompany this runtime.\n",encoding="utf-8")
     (STAGE/"components-ocr.json").write_text(json.dumps(records,indent=2),encoding="utf-8")
     (STAGE/"READY").write_text(hashlib.sha256(LOCK.read_bytes()+MODEL_LOCK.read_bytes()).hexdigest())
     print("OCR ready: {} binaries, English + Simplified Chinese + orientation".format(len(selected)),flush=True)

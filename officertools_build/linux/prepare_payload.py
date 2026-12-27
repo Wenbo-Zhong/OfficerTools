@@ -109,7 +109,9 @@ def copy_runtime():
             shutil.copy2(path, tessdata / path.name)
     model_lock = json.loads(lock_path("ocr-model-lock.json").read_text("utf-8"))
     for lang, model in model_lock["models"].items():
-        path = tessdata / (lang + ".traineddata")
+        folder = tessdata.parent / "vertical" if lang.endswith("_vert") else tessdata
+        folder.mkdir(exist_ok=True)
+        path = folder / (lang + ".traineddata")
         download(model["url"], path, model["sha256"])
     confirmation = prepare_confirmation(model_lock, tessdata.parent, CACHE, download)
     sources = root / "sources/ocr"

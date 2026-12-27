@@ -40,13 +40,12 @@ def quarantine(path, keep, expected, folder):
     return _quarantine(path, keep, expected, kept, folder)
 
 
-def quarantine_photo(path, keep, expected, kept, folder, threshold=6, comparison=None):
+def quarantine_photo(path, keep, expected, kept, folder, threshold=6, comparison=None, *, confirmed_warning=None):
     from .photo_match import Comparison
     comparison = comparison or Comparison(threshold=threshold)
     if identity(path) != expected or identity(keep) != kept:
         raise ValueError("文件已变化，请重新扫描。")
-    if not comparison.matches(comparison.signature(path), comparison.signature(keep)):
-        raise ValueError("两张图片不再满足相似条件，请重新扫描。")
+    comparison.validate_cleanup(path, keep, confirmed_warning=confirmed_warning)
     return _quarantine(path, keep, expected, kept, folder)
 
 

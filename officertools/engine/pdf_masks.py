@@ -76,40 +76,51 @@ def _remap_gradient(mask, bounds, color, opacity, table=None, mask_opacity=1):
             "opacities": [value*opacity for value in values]}
 
 
-def _solid_mask_regions(tree, paint, form, current, mode):
+def _solid_mask_regions(tree, paint, form, current, mode, table):
     """Partition a bounded union of constant alpha paints before clipping.
 
-    With a black luminosity backdrop and white paints the coverage is also
-    the luminosity. Never apply this reduction to a general luminosity mask.
+    Alpha is independent of the Device color components. With a black
+    luminosity backdrop and white paints the coverage is also the luminosity.
+    Never apply this reduction to a general luminosity mask.
     """
     from .pdf_backdrop import native_region_colors
     from .pdf_group_composite import editable_group_regions
 
     resources = form.get("/Resources", paint.mask_resources)
-    if not resources or paint.mask_alpha != 1:
+    if (not resources or paint.mask_alpha != 1
+            or table is not None and table[0] != 0):
         return None
     resources = resources.get_object()
     ops = ContentStream(form, tree.reader).operations
     if len(ops) > 1024:
         return None
+    # These are solid path fills and clips only. Strokes, external objects,
+    # nested masks, patterns and non-normal blending keep their appearance.
+    arity = {b"q": 0, b"Q": 0, b"gs": 1, b"g": 1, b"re": 4, b"f": 0}
+    if mode == "/Alpha":
+        arity.update({b"rg": 3, b"k": 4, b"cm": 6, b"m": 2, b"l": 2, b"h": 0,
+                      b"c": 6, b"v": 4, b"y": 4, b"f*": 0, b"F": 0,
+                      b"W": 0, b"W*": 0, b"n": 0})
     for i, (args, op) in enumerate(ops):
+        if arity.get(op) != len(args):
+            return None
         if op == b"gs":
             gs = resources["/ExtGState"][args[0]].get_object()
             if any(key not in ("/Type", "/ca") for key in gs) or not 0 < float(gs.get("/ca", 1)) <= 1:
                 return None
-        elif op == b"g":
-            if len(args) != 1 or not 0 <= float(args[0]) <= 1:
+        elif op in (b"g", b"rg", b"k"):
+            if any(not 0 <= float(c) <= 1 for c in args):
                 return None
             if mode == "/Luminosity" and float(args[0]) != 1:
                 return None
-        elif op == b"re":
+        elif any(not math.isfinite(float(value)) for value in args):
+            return None
+        elif mode == "/Luminosity" and op == b"re":
             if (i == 0 or ops[i-1][1] != b"g" or i+1 == len(ops) or ops[i+1][1] != b"f"):
                 return None
-        elif op == b"f":
+        elif mode == "/Luminosity" and op == b"f":
             if i == 0 or ops[i-1][1] != b"re":
                 return None
-        elif op not in (b"q", b"Q"):
-            return None
 
     fields = editable_group_regions(current)
     if not fields:
@@ -122,9 +133,12 @@ def _solid_mask_regions(tree, paint, form, current, mode):
     commands = path_commands(source)
     result = []
     for field in fields:
+        # Apply the transfer once to the completed coverage of each region.
+        # Applying it to each input paint would change the overlap.
+        coverage = (transferred(field["fill_opacity"], table) if table is not None
+                    else int(field["fill_opacity"]*255)/255)
         for item in converted(source, commands, [filled(path_commands(field))]):
-            # As for a single alpha mask, coverage is an eight-bit field.
-            item["fill_opacity"] *= int(field["fill_opacity"]*255)/255
+            item["fill_opacity"] *= coverage
             result.append(item)
     if not result:
         return None
@@ -139,7 +153,7 @@ def editable_mask(tree, paint, page):
     It is not measured from ICC-converted display RGB. The
     outer mask group renders against black. Its alpha comes from the source
     paint's nonstroking graphics state; the mask's internal alpha is separate.
-    Alpha masks may contain a constant-alpha fill or verified rectangular
+    Alpha masks may contain a constant-alpha fill or verified solid path
     layers. Arbitrary masks, images, text and abrupt transfers keep their image.
     A nonzero transferred background is supported only when all source paint
     lies inside the mask footprint. Transfers run after internal/group alpha.
@@ -168,11 +182,11 @@ def editable_mask(tree, paint, page):
             if mask_tree.backdrop or not mask_tree.paints or any(p.raster for p in mask_tree.paints):
                 return None
             if len(mask_tree.paints) > 1:
-                if (table is not None or len(mask_tree.paints) > 32
-                        or str(group.get("/CS")) != "/DeviceGray"
+                if (len(mask_tree.paints) > 32 or "/CS" not in group
+                        or (mode == "/Luminosity" and str(group["/CS"]) != "/DeviceGray")
                         or any(p.kind != "graphic" for p in mask_tree.paints)):
                     return None
-                return _solid_mask_regions(tree, paint, form, current, mode)
+                return _solid_mask_regions(tree, paint, form, current, mode, table)
             if mode == "/Luminosity":
                 if mask_tree.paints[0].kind != "shading":
                     return None

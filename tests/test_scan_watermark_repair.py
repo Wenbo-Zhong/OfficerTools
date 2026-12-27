@@ -79,3 +79,60 @@ class ScanRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "第 3 页"):
             self.export()
         self.assertFalse(list((self.folder / "output").iterdir()))
+
+    def test_color_miss_never_falls_back_to_filling_the_whole_rectangle(self):
+        self.opts.update({"repair-color": "blue", "preview": "0"})
+        result = self.export()
+        self.assertEqual(result.files, [])
+        self.assertIn("没有匹配颜色", result.message)
+        self.assertFalse(list((self.folder / "output").iterdir()))
+        self.opts["repair-color"] = "typo"
+        with self.assertRaisesRegex(ValueError, "red"):
+            self.export()
+
+    def test_blue_selection_intersects_explicit_mask_and_excludes_dark_and_gray_edges(self):
+        from officertools.engine.pdf.scan_repair import _mask
+        mask = Image.new("L", self.original.size)
+        mask.paste(255, (15, 10, 200, 145))
+        mask.save(self.folder/"mask.png")
+        self.original.paste((25, 28, 65), (30, 29, 39, 40))
+        self.original.paste((87, 83, 111), (42, 51, 53, 61))
+        job = Job("pdf-remove-watermark", {"repair-mask": str(self.folder/"mask.png"),
+                                           "repair-color": "blue"}, self.folder)
+        actual = _mask(job, self.original)
+        self.assertEqual(actual.getbbox(), (15, 14, 26, 81))
+        self.assertEqual(actual.histogram()[255], 11*67)
+        self.assertIsNone(_mask(job, self.original.convert("L")))
+
+    @unittest.skipUnless(find_tool(["ffmpeg"]), "FFmpeg unavailable")
+    def test_red_ink_preview_and_output_leave_other_ink_exact_even_inside_region(self):
+        source = self.folder/"mixed.pdf"
+        image = self.original.copy()
+        image.paste((12, 12, 12), (40, 14, 47, 80))
+        second = image.copy()
+        second.paste("white", (60, 52, 71, 60))
+        with fitz.open() as doc:
+            for pic in (image, second):
+                data = io.BytesIO()
+                pic.save(data, "PNG")
+                page = doc.new_page(width=pic.width, height=pic.height)
+                page.insert_image(page.rect, stream=data.getvalue())
+            doc.save(source)
+        self.opts.update({"file": str(source), "repair-color": "red",
+                          "repair-rect": "1,1,199,147", "ranges": "1-2"})
+        result = self.export()
+        self.assertIn("跳过第 2 页", result.message)
+        self.assertEqual(len(result.files), 2)
+        with Image.open(result.files[1]) as mask:
+            self.assertEqual(mask.size, image.size)
+            self.assertEqual(mask.getbbox(), (60, 52, 71, 60))
+            self.assertEqual(mask.histogram()[255], 88)
+        self.opts["preview"] = "0"
+        pdf, = self.export().files
+        with fitz.open(pdf) as doc:
+            self.assertEqual(doc[1].get_pixmap().samples, second.tobytes())
+            changed = doc[0].get_pixmap()
+            restored = Image.frombytes("RGB", image.size, changed.samples)
+            self.assertGreater(min(restored.getpixel((65, 56))), 230)
+            restored.paste("red", (60, 52, 71, 60))
+            self.assertEqual(restored.tobytes(), image.tobytes())

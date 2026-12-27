@@ -12,7 +12,8 @@ from officertools.backup_restore import open_restore_dialog
 from officertools.engine.common import Job, open_folder
 from officertools.engine.duplicate_cleanup import identity, quarantine_photo
 from officertools.engine.files import similar_photo_groups
-from officertools.engine.photo_match import Comparison, display_rgba
+from officertools.engine.photo_match import Comparison, display_rgba, mismatch_reason, signature
+from officertools.engine.photo_original import comparison_score, display_signature
 
 
 def preview_image(frame):
@@ -68,6 +69,7 @@ class PhotoReview:
         self.position = 0
         self.groups = []
         self.records, self.signatures = {}, {}
+        self.display_checks = {}
         self.policy = None
         self.busy = False
         self.backup = Path(output) / "重复图片备份"
@@ -95,6 +97,8 @@ class PhotoReview:
                         job.checkpoint()
                         stamp = identity(path)
                         signatures[path] = self.policy.signature(path, job.checkpoint)
+                        if self.policy.mode == "original-pixels":
+                            self.display_checks[path] = signature(path, job.checkpoint)
                         if identity(path) != stamp:
                             raise ValueError("扫描期间图片发生变化，请重新扫描：" + str(path))
                         records[path] = stamp
@@ -145,6 +149,7 @@ class PhotoReview:
         body.pack(fill="both", expand=True)
         self.panes = []
         self.remove_buttons = []
+        self.recycle_buttons = []
         for column in range(2):
             pane = ttk.Frame(body, padding=8)
             pane.pack(side="left", fill="both", expand=True)
@@ -162,8 +167,9 @@ class PhotoReview:
                 button = ttk.Button(pane, text="移入回收站", command=lambda side=column: self.recycle(side))
                 button.pack(anchor="w")
                 self.remove_buttons.append(button)
+                self.recycle_buttons.append(button)
             self.panes.append((selector, photo, meta))
-        self.comparison = ttk.Label(self.window, padding=8)
+        self.comparison = ttk.Label(self.window, padding=8, wraplength=940)
         self.comparison.pack(fill="x")
         self.show_group()
 
@@ -174,6 +180,7 @@ class PhotoReview:
         paths = self.groups[self.position]
         self.frame_index = 0
         self.preview_errors = set()
+        self.current_luma = {}
         self.sequence = self.signatures[paths[0]] if self.policy.mode == "safe" else None
         self.frame_count = len(self.sequence.frames) if self.sequence else 1
         if self.frame_count > 1:
@@ -237,6 +244,8 @@ class PhotoReview:
                 frame = display_rgba(image, self.frame_index)
                 width, height = frame.size
                 transparent = frame.getchannel("A").getextrema()[0] < 255
+                if self.policy.mode == "safe":
+                    self.current_luma[side] = (path, self.frame_index, display_signature(frame))
                 photo.image = ImageTk.PhotoImage(preview_image(frame), master=self.window)
             self.preview_errors.discard(side)
             photo.configure(image=photo.image, text="")
@@ -249,11 +258,16 @@ class PhotoReview:
             meta.configure(text=str(exc))
         self.compare()
 
+    def pair_warning(self, path, kept):
+        if self.policy.mode == "original-pixels":
+            return mismatch_reason(self.display_checks[path], self.display_checks[kept], Comparison().threshold)
+
     def compare(self):
         paths = self.groups[self.position]
         selected = [pane[0].current() for pane in self.panes]
         valid = all(0 <= index < len(paths) for index in selected)
         can_move = False
+        warning = None
         if not valid or self.preview_errors:
             message = "图片无法预览，请重新扫描后再处理。"
         elif selected[0] == selected[1]:
@@ -269,13 +283,23 @@ class PhotoReview:
                 can_move = score >= self.policy.threshold
                 message = ("原版亮度差评分 {:.1f}% · 当前两张{}达到 {}% · 同组仅保证与代表图匹配 · 清理前请核对画面"
                            ).format(score, "已" if can_move else "未", self.policy.threshold)
+                if can_move:
+                    warning = self.pair_warning(*(paths[index] for index in selected))
+                    if warning:
+                        message += f"\n注意，{warning}。仅可手动移到可恢复备份。"
             else:
                 can_move = self.policy.matches(a, b)
                 message = ("结构相似度 {:.1f}% · 颜色、透明度、比例及各帧已校验 · 清理前请核对画面".format(score)
                            if can_move else "图片已经变化，请重新扫描后再处理。")
+                if all(self.current_luma.get(side, ())[:2] == (paths[index], self.frame_index)
+                       for side, index in enumerate(selected)):
+                    value = comparison_score(self.current_luma[0][2], self.current_luma[1][2])
+                    if value is not None:
+                        message += f"\n当前帧白底亮度差评分 {value:.1f}%（仅供对照，不参与筛选）"
         self.comparison.configure(text=message)
         for button in self.remove_buttons:
-            button.configure(state="normal" if can_move and not self.busy else "disabled")
+            enabled = can_move and not self.busy and not (warning and button in self.recycle_buttons)
+            button.configure(state="normal" if enabled else "disabled")
 
     def selection_pair(self, side):
         paths = self.groups[self.position]
@@ -290,8 +314,7 @@ class PhotoReview:
     def check_pair(self, path, kept):
         if identity(path) != self.records[path] or identity(kept) != self.records[kept]:
             raise ValueError("文件已变化，请重新扫描后再处理。")
-        if not self.policy.matches(self.policy.signature(path), self.policy.signature(kept)):
-            raise ValueError("两张图片不再满足相似条件，请重新扫描。")
+        self.policy.validate_cleanup(path, kept)
 
     def move_to_backup(self, side):
         if self.busy:
@@ -303,6 +326,12 @@ class PhotoReview:
         if not messagebox.askyesno("移到可恢复备份", "移动：{}\n保留：{}\n\n备份目录：{}".format(
                 path, kept, self.backup), parent=self.window):
             return
+        warning = self.pair_warning(path, kept)
+        if warning and not messagebox.askyesno(
+                "核对画面差异", f"{warning}，即使亮度评分为 100% 也可能是不同图片。"
+                f"\n\n已核对画面，仍要将 {path.name} 移到可恢复备份吗？",
+                parent=self.window, icon=messagebox.WARNING, default=messagebox.NO):
+            return
         group = self.groups[self.position]
         results = queue.Queue()
         self.busy = True
@@ -313,7 +342,7 @@ class PhotoReview:
             error = None
             try:
                 quarantine_photo(path, kept, self.records[path], self.records[kept], self.backup,
-                                 comparison=self.policy)
+                                 comparison=self.policy, confirmed_warning=warning)
             except (OSError, ValueError) as exc:
                 error = str(exc)
             results.put(error)

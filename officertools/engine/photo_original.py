@@ -45,6 +45,16 @@ def rgb_signature(image, checkpoint=lambda: None):
         (21 * r + 71 * g + 8 * b) // 100 for r, g, b in rgb.getdata()))
 
 
+def display_signature(frame):
+    """Advisory score only, for an already oriented and colour-managed frame."""
+    # Sampling selects whole pixels. Composite only those on white instead of
+    # allocating another full-size preview, especially for multipage TIFF.
+    sample = _sample(frame, lambda: None)
+    flat = Image.new("RGB", sample.size, "white")
+    flat.paste(sample, mask=sample.getchannel("A"))
+    return rgb_signature(flat)
+
+
 def signature(path, checkpoint=lambda: None):
     checkpoint()
     with Image.open(path) as source:

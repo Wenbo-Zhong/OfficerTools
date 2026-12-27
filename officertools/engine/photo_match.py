@@ -72,6 +72,15 @@ class Comparison:
             return score is not None and score >= self.threshold
         return matches(first, second, self.threshold, checkpoint)
 
+    def validate_cleanup(self, path, keep, *, confirmed_warning=None):
+        """The pair must still match. Only reversible backup can accept a warning."""
+        if not self.matches(self.signature(path), self.signature(keep)):
+            raise ValueError("两张图片不再满足相似条件，请重新扫描。")
+        if self.mode == "original-pixels":
+            reason = mismatch_reason(signature(path), signature(keep), Comparison().threshold)
+            if reason and reason != confirmed_warning:
+                raise ValueError(f"亮度相近，但{reason}。请在对比窗口核对后手动备份。")
+
     @property
     def description(self):
         if self.mode == "original-pixels":
@@ -149,37 +158,42 @@ def signature(path, checkpoint=lambda: None):
 
 def matches(first, second, threshold, checkpoint=lambda: None):
     """Require every displayed frame to pass all checks; threshold is 0..256."""
+    return mismatch_reason(first, second, threshold, checkpoint) is None
+
+
+def mismatch_reason(first, second, threshold, checkpoint=lambda: None):
+    """Describe the first failed display check without changing its cutoff."""
     if (len(first.frames) != len(second.frames)
             or first.durations != second.durations or first.loop != second.loop
             or first.has_poster != second.has_poster):
-        return False
+        return "帧数、封面或播放时序不同"
     for a, b in zip(first.frames, second.frames):
         checkpoint()
         if a.alpha_digest != b.alpha_digest or (
                 a.alpha_digest and (a.width, a.height) != (b.width, b.height)):
-            return False
+            return "透明度或透明图片尺寸不同"
         cross_a, cross_b = a.width * b.height, b.width * a.height
         if abs(cross_a - cross_b) > .02 * max(cross_a, cross_b):
-            return False
+            return "画面宽高比不同"
         if (a.ahash ^ b.ahash).bit_count() > threshold:
-            return False
+            return "画面结构差异较大"
         # Hashes discard brightness and colour entirely. Retain modest exposure
         # changes, but reject unrelated flat images and recoloured artwork.
-        mean_delta = a.mean - b.mean
-        if abs(mean_delta) > 32:
-            return False
         chroma_error = sum(abs(x-y) for x, y in zip(a.chroma, b.chroma)) / len(a.chroma)
         if chroma_error > 12:
-            return False
+            return "画面颜色差异较大"
+        mean_delta = a.mean - b.mean
+        if abs(mean_delta) > 32:
+            return "画面平均亮度差异较大"
         scale_a, scale_b = max(8., a.deviation), max(8., b.deviation)
         if max(scale_a, scale_b) > 2 * min(scale_a, scale_b):
-            return False
+            return "画面对比度差异较大"
         shape_error = math.sqrt(sum(
             ((x-a.mean)/scale_a - (y-b.mean)/scale_b)**2
             for x, y in zip(a.luma, b.luma)) / len(a.luma))
         if shape_error > .18 + min(threshold, 24) * .0075:
-            return False
-    return True
+            return "明暗分布差异较大"
+    return None
 
 
 def structure_similarity(first, second):

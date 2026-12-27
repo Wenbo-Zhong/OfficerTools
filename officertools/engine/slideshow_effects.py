@@ -8,7 +8,7 @@ from .slideshow_rules import (
 )
 from .slideshow_timing import DEFAULTS as TIMING_DEFAULTS, settings as timing_settings, nominal_duration
 
-SLIDE_KEYS = {"interval", "transition", "transition-duration"} | set(TIMING_DEFAULTS)
+SLIDE_KEYS = {"interval", "transition", "transition-duration", "psk-origin"} | set(TIMING_DEFAULTS)
 __all__ = ["EFFECTS", "EFFECT_LABELS", "COVER_DIRECTIONS", "preview_frame",
            "settings", "overrides", "slides", "music_files"]
 
@@ -111,6 +111,16 @@ def settings(job):
     return interval, effect, duration
 
 
+def psk_origin(value):
+    """Identify one original slide without persisting any external path."""
+    parts = value.split(":")
+    if (len(parts) != 3 or len(parts[0]) != 64 or any(c not in "0123456789abcdef" for c in parts[0])
+            or not 1 <= len(parts[1]) <= 5 or not parts[1].isascii() or not parts[1].isdigit()
+            or not 1 <= int(parts[1]) <= 10000 or parts[2] not in EFFECTS):
+        raise ValueError("幻灯片的 PSK 来源记录无效。")
+    return parts[0], int(parts[1]), parts[2]
+
+
 def overrides(raw):
     """Path keyed overrides survive queue reordering; never use row positions."""
     data = json.loads(raw) if raw else []
@@ -121,6 +131,8 @@ def overrides(raw):
         raise ValueError("逐张转场设置无效，请重新选择图片设置。")
     result = {}
     for item in data:
+        if "psk-origin" in item:
+            psk_origin(item["psk-origin"])
         key = str(Path(item["file"]).resolve())
         if key in result:
             raise ValueError("逐张设置中存在重复图片：" + item["file"])

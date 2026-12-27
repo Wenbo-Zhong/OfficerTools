@@ -11,8 +11,9 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw
 
 from officertools.engine.common import Job
-from officertools.engine.duplicate_cleanup import identity, quarantine_photo
+from officertools.engine.duplicate_cleanup import identity, quarantine_photo, restore
 from officertools.engine.files import similar_photo_groups
+from officertools.engine.photo_original import display_signature, rgb_signature
 from officertools.engine.photo_match import Comparison, display_rgba, matches, signature
 from officertools.photo_review import PhotoReview, preview_image
 
@@ -132,6 +133,89 @@ class PhotoTransparencyTests(unittest.TestCase):
         self.assertTrue(all(b.instate(["disabled"]) for b in panel.remove_buttons))
         panel.panes[0][0].current(0)
         panel.compare()
+        self.assertTrue(all(not b.instate(["disabled"]) for b in panel.remove_buttons))
+        panel.window.destroy()
+
+    def test_original_equal_brightness_preserves_scores_but_requires_a_review_for_reversible_cleanup(self):
+        first, second = self.images/"red.png", self.images/"green.png"
+        Image.new("RGB", (250, 180), (255, 0, 0)).save(first)
+        Image.new("RGB", (250, 180), (0, 75, 0)).save(second)
+        before = {p: p.read_bytes() for p in (first, second)}
+        policy = Comparison("original-pixels", 100)
+        self.assertEqual(policy.score(policy.signature(first), policy.signature(second)), 100)
+        with self.assertRaisesRegex(ValueError, "颜色"):
+            quarantine_photo(first, second, identity(first), identity(second), self.root/"backup",
+                             comparison=policy)
+        self.assertFalse((self.root/"backup").exists())
+        panel = self.open_review(comparison="original-pixels", similarity="100")
+        self.assertEqual(len(panel.groups[0]), 2)
+        self.assertIn("原版亮度差评分 100.0%", panel.comparison.cget("text"))
+        self.assertIn("颜色", panel.comparison.cget("text"))
+        self.assertTrue(all(b.instate(["disabled"]) for b in panel.recycle_buttons))
+        self.assertTrue(all(not b.instate(["disabled"]) for b in panel.remove_buttons
+                            if b not in panel.recycle_buttons))
+        with patch("officertools.photo_review.messagebox.askyesno", return_value=True), \
+                patch("officertools.photo_review.messagebox.showerror") as error, \
+                patch("officertools.photo_review.recycle_photo") as recycle:
+            panel.recycle(0)
+            error.assert_called_once()
+            recycle.assert_not_called()
+        with patch("officertools.photo_review.messagebox.askyesno", side_effect=(True, False)) as confirm:
+            panel.move_to_backup(0)
+            self.assertEqual(confirm.call_count, 2)
+            self.assertEqual(confirm.call_args.kwargs["default"], "no")
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        self.assertFalse(panel.backup.exists())
+        with patch("officertools.photo_review.messagebox.askyesno", side_effect=(True, True)), \
+                patch("officertools.photo_review.messagebox.showerror") as error:
+            panel.move_to_backup(0)
+            end = time.monotonic()+5
+            while panel.busy and time.monotonic() < end:
+                panel.window.update()
+                time.sleep(.01)
+            self.assertFalse(panel.busy)
+            error.assert_not_called()
+        self.assertEqual(len(panel.groups[0]), 1)
+        manifest, = panel.backup.glob("*/manifest.json")
+        restore(manifest)
+        self.assertEqual({p: p.read_bytes() for p in before}, before)
+        panel.window.destroy()
+
+    def test_original_sampling_hides_aspect_difference_but_cannot_auto_move(self):
+        a, b = self.images/"portrait.png", self.images/"landscape.png"
+        for path, size in ((a, (216, 500)), (b, (510, 240))):
+            Image.new("L", size, 130).save(path)
+        policy = Comparison("original-pixels", 100)
+        self.assertEqual(policy.score(policy.signature(a), policy.signature(b)), 100)
+        with self.assertRaisesRegex(ValueError, "宽高比"):
+            quarantine_photo(a, b, identity(a), identity(b), self.root/"backup",
+                             comparison=policy, confirmed_warning="画面颜色差异较大")
+        self.assertTrue(a.exists() and b.exists())
+        self.assertFalse((self.root/"backup").exists())
+
+    def test_advisory_display_score_is_oriented_and_white_composited(self):
+        frame = Image.new("RGBA", (303, 140), (7, 8, 9, 0))
+        ImageDraw.Draw(frame).rectangle((100, 20, 275, 97), fill=(160, 20, 90, 80))
+        exif = Image.Exif()
+        exif[274] = 6
+        path = self.images/"rotation.png"
+        frame.transpose(Image.Transpose.ROTATE_90).save(path, exif=exif)
+        white = Image.new("RGBA", frame.size, "white")
+        white.alpha_composite(frame)
+        with Image.open(path) as source:
+            self.assertEqual(display_signature(display_rgba(source, 0)), rgb_signature(white.convert("RGB")))
+        with self.assertRaisesRegex(ValueError, "EXIF"):
+            Comparison("original-pixels", 95).signature(path)
+
+    def test_display_brightness_tracks_the_current_playback_frame_only(self):
+        for name, second in (("a", 105), ("b", 115)):
+            Image.new("RGB", (64, 48), "navy").save(self.images/(name+".png"), save_all=True,
+                append_images=[Image.new("RGB", (64, 48), (second,)*3)], duration=[90, 150], loop=0)
+        panel = self.open_review()
+        self.assertIn("当前帧白底亮度差评分 100.0%", panel.comparison.cget("text"))
+        panel.next_frame.invoke()
+        self.assertIn("当前帧白底亮度差评分 96.1%", panel.comparison.cget("text"))
+        self.assertIn("仅供对照", panel.comparison.cget("text"))
         self.assertTrue(all(not b.instate(["disabled"]) for b in panel.remove_buttons))
         panel.window.destroy()
 

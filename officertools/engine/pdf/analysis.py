@@ -24,7 +24,14 @@ def otsu(image):
     return threshold
 
 
-def estimate_angle(image, maximum=10, check=lambda: None, method="projection", trim_sample=True):
+def estimate_angle(image, maximum=10, check=lambda: None, method="projection", trim_sample=True,
+                   *, diagnostic=None):
+    if method == "mixed-projection":
+        from officertools.engine.scan_geometry import mixed_projection
+        angle, reason = mixed_projection(image, maximum, otsu, check)
+        if diagnostic is not None:
+            diagnostic(reason)
+        return angle
     if method == "hough-vertical":
         # A quarter turn is lossless. Estimate from columns while keeping the
         # original output axes and the same sign convention for correction.
@@ -34,7 +41,7 @@ def estimate_angle(image, maximum=10, check=lambda: None, method="projection", t
         from officertools.engine.scan_geometry import hough_angle
         return hough_angle(image, maximum, otsu, check, trim_sample)
     if method != "projection":
-        raise ValueError("请选择 hough、hough-vertical 或 projection 纠偏算法。")
+        raise ValueError("请选择 hough、hough-vertical、projection 或 mixed-projection 纠偏算法。")
     maximum = max(0.2, min(90, float(maximum)))
     small = image.convert("L")
     small.thumbnail((900, 900))

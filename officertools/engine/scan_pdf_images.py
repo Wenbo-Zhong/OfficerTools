@@ -2,7 +2,7 @@
 from PIL import Image
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, RectangleObject
 
-from .scan_geometry import SMALL_ANGLE, centered_box, content_box, midline_sample, midline_size
+from .scan_geometry import SMALL_ANGLE, centered_box, content_box, midline_sample, scan_crop_target
 from .scan_rotation import rotate_scan
 from .scan_shear import rotate_crop_scan
 from .scan_encoding import replace_scan_image, rotation_fill
@@ -87,20 +87,19 @@ def deskew_images(page, writer, job, page_number, estimate, orient, otsu, *, tur
             visible = _visible_image(image)
             sample = midline_sample(visible) if job.flag("midline") else visible
             skew = estimate(sample, job.number("max-angle", 10), job.checkpoint,
-                            job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"))
+                            job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"),
+                            diagnostic=lambda detail: messages.append(label + "：" + detail))
         else:
             skew = angle
             messages.append(label + f"：逐页指定纠偏 {skew:.1f}°，跳过估角")
         if abs(skew) <= SMALL_ANGLE:
             skew = 0
         messages.append(label + "：校正角度 {:.1f}°".format(skew + orientation))
-        ambiguous = angle is not None and abs(skew) == 45
-        target = (midline_size(*image.size, skew, job.checkpoint)
-                  if job.flag("crop-pages") and skew and not ambiguous else None)
+        target = None
         if job.flag("crop-pages") and skew:
-            messages.append(label + "：" + ("指定 45° 的裁剪尺寸不唯一，保留普通旋转" if ambiguous else
-                                           "图片裁剪目标 {}×{}".format(*target) if target else
-                                           "图片裁剪尺寸无解，保留普通旋转"))
+            target, warning = scan_crop_target(image.size, skew, job.checkpoint, manual=angle is not None)
+            detail = warning or ("图片裁剪目标 {}×{}".format(*target) if target else "图片裁剪尺寸无解，保留普通旋转")
+            messages.append(label + "：" + detail)
         if skew:
             image = (rotate_crop_scan(image, skew, job.checkpoint, fill=background) if target else
                      rotate_scan(image, skew, interpolation, job.checkpoint, fill=background))

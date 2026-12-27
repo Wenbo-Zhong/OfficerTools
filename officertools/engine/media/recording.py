@@ -14,7 +14,7 @@ from .common import _ffmpeg
 from .desktop import check_region, windows_monitors
 from ..capture import parse_bbox
 from .recording_devices import audio_devices, audio_input, selected_audio, video_input, mac_record_args, mac_display
-from .recording_output import probe_media, finalize_capture, finish_command
+from .recording_output import probe_media, finalize_capture, finish_command, recover_interrupted_capture
 
 def recording_audio_devices(role="microphone"):
     return audio_devices(role)
@@ -132,6 +132,7 @@ def screen_record(job: Job) -> Result:
     remaining = float(seconds)
     saved = False
     changed = False
+    interrupted = None
     sequence = 0
     try:
         while not job.cancel.is_set():
@@ -154,8 +155,18 @@ def screen_record(job: Job) -> Result:
                 changed = True
                 break
             job.progress(0, "正在录制。" if not segments else "已继续录制。")
-            reason = (_capture_segment(job, command, layout=layout) if layout
-                      else _capture_segment(job, command))
+            try:
+                reason = (_capture_segment(job, command, layout=layout) if layout
+                          else _capture_segment(job, command))
+                # An input can signal EOF and FFmpeg can then close cleanly.
+                # An unbounded run still needs a user or layout stop request.
+                if (part.suffix == ".mkv" and not seconds and reason == "complete"
+                        and not job.cancel.is_set() and not job.pause.is_set()):
+                    raise RuntimeError("录制输入意外结束，请检查设备连接。")
+            except RuntimeError:
+                if not segments and part.suffix == ".mkv" and part.is_file():
+                    interrupted = part
+                raise
             changed = reason == "display-change"
             if not part.is_file() or part.stat().st_size == 0:
                 raise RuntimeError("没有采集到有效片段。")
@@ -174,7 +185,14 @@ def screen_record(job: Job) -> Result:
         saved = True
     except Exception as exc:
         recovery = ""
-        if segments and not dest.exists():
+        if interrupted is not None:
+            try:
+                recovered = recover_interrupted_capture(interrupted, dest, expected_audio,
+                                                        limit=remaining if seconds else None)
+                recovery = f"\n录制不完整，仅将中断前可播放的部分另存为：{recovered}"
+            except (OSError, RuntimeError, ValueError) as salvage_error:
+                recovery = f"\n未能恢复中断片段：{salvage_error}"
+        elif segments and not dest.exists():
             try:
                 recovered = unique(dest.with_name(dest.stem + "-recovered.mp4"))
                 # Copy the one-segment case; the checked original should remain

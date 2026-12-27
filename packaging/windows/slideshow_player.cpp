@@ -273,6 +273,7 @@ static void step(HWND hwnd, int direction, bool automatic = false) {
         if (previousStream) { previousStream->Release(); previousStream = nullptr; }
     }
     updateTitle(hwnd);
+    if (paused && buttons[1]) SetWindowTextW(buttons[1], L"播放");
     InvalidateRect(hwnd, nullptr, FALSE);
     if (!paused) schedule(hwnd);
 }
@@ -607,7 +608,15 @@ static LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     }
     case WM_TIMER:
         if (paused) return 0;
-        if (wp==1 && !(timings[current].mode && previousBitmap)) step(hwnd,1,true);
+        if (wp==1 && !(timings[current].mode && previousBitmap)) {
+            // KillTimer cannot retire a message already in the queue. A page
+            // change or Resume may have since installed a later deadline.
+            const ULONGLONG now = GetTickCount64();
+            if (now < nextSlide)
+                SetTimer(hwnd, 1, UINT(nextSlide-now), nullptr);
+            else
+                step(hwnd,1,true);
+        }
         if (wp==2 && previousBitmap) {
             const auto& timing = timings[current];
             if (timing.mode) {

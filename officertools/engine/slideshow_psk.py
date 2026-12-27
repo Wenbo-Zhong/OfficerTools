@@ -266,7 +266,9 @@ def _import_project(project, destination, effect_map, interval, duration, check,
             for index, item in enumerate(project.images):
                 file = extract(item["member"], "image-{:05d}-".format(index+1), image=True)
                 files.append(file)
-                custom.append(dict(file=str(file), transition=effect_map[item["effect"]]))
+                transition = effect_map[item["effect"]]
+                custom.append({"file": str(file), "transition": transition,
+                               "psk-origin": f"{project.digest}:{index+1}:{transition}"})
             music = [extract(name, "music-{:05d}-".format(index+1)) for index, name in enumerate(project.music)]
             background = extract(project.background, "background-", image=True) if project.background else None
         values.update(files="|".join(str(path) for path in files),

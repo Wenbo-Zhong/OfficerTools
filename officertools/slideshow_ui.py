@@ -482,7 +482,8 @@ class SlideEditor:
 
     def save(self):
         self.host.vars["slide-settings"].set(json.dumps([
-            dict(file=str(path), **self.custom[str(path)]) for path in self.files if str(path) in self.custom
+            dict(file=str(path), **self.custom[str(path)]) for path in dict.fromkeys(self.files)
+            if str(path) in self.custom
         ], ensure_ascii=False))
 
     def apply(self, all_slides=False):
@@ -493,7 +494,11 @@ class SlideEditor:
             values = self.preview_values()
             settings(Job("slideshow", values, self.host.outdir()))
             for index in indices:
-                self.custom[str(self.files[index])] = values.copy()
+                key = str(self.files[index])
+                origin = self.custom.get(key, {}).get("psk-origin")
+                self.custom[key] = values.copy()
+                if origin:
+                    self.custom[key]["psk-origin"] = origin
             self.save()
             self.refresh(indices)
         except ValueError as exc:

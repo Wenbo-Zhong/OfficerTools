@@ -102,7 +102,7 @@ def publish_scan(job, path, dest, revision):
 
 
 def scan_process(job, *, preview_page=None):
-    from officertools.engine.scan_geometry import SMALL_ANGLE, midline_sample, midline_size, centered_box, content_box
+    from officertools.engine.scan_geometry import SMALL_ANGLE, midline_sample, scan_crop_target, centered_box, content_box
     from officertools.engine.scan_preprocess import visible_image
     path = job.file()
     info = path.stat()
@@ -176,19 +176,16 @@ def scan_process(job, *, preview_page=None):
                     visible = visible_image(image)
                     sample = midline_sample(visible) if job.flag("midline") else visible
                     skew = estimate_angle(sample, job.number("max-angle", 10), job.checkpoint,
-                                          job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"))
+                                          job.opt("deskew-method", "hough"), trim_sample=not job.flag("midline"),
+                                          diagnostic=lambda detail: log.append(f"第 {n+1} 页：{detail}"))
                 if abs(skew) <= SMALL_ANGLE:
                     skew = 0
                 angle = skew + orientation
                 log.append("第 {} 页：校正角度 {:.1f}°".format(n + 1, angle))
-                # At +/-45 the inverse bounds are singular. The historical
-                # width-first search can reduce a square to a one-pixel strip.
-                ambiguous = n in skews and abs(skew) == 45
-                target = (midline_size(*image.size, skew, job.checkpoint)
-                          if job.flag("crop-pages") and skew and not ambiguous else None)
+                target = None
                 if job.flag("crop-pages") and skew:
-                    detail = ("指定 45° 的裁剪尺寸不唯一，保留普通旋转" if ambiguous else
-                              "页面裁剪目标 {}×{}".format(*target) if target else "页面裁剪尺寸无解，保留普通旋转")
+                    target, warning = scan_crop_target(image.size, skew, job.checkpoint, manual=n in skews)
+                    detail = warning or ("页面裁剪目标 {}×{}".format(*target) if target else "页面裁剪尺寸无解，保留普通旋转")
                     log.append("第 {} 页：{}".format(n+1, detail))
                 if (not is_tiff and scan_color == "original"
                         and job.opt("mode", "preserve") == "preserve"):
@@ -284,6 +281,7 @@ def scan_preview(job, page_number):
         message = "此页不在处理范围内，批量输出时会原样保留。"
     else:
         details = [line for line in result.message.splitlines()
-                   if line.startswith(f"第 {page_number} 页") and ("°" in line or "保留原朝向" in line)]
+                   if line.startswith(f"第 {page_number} 页") and
+                   ("°" in line or "保留原朝向" in line or "双向投影" in line or "过窄" in line)]
         message = "\n".join(details) or "此页保留原样，请检查短边过滤设置。"
     return before, after, message

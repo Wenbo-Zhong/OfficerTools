@@ -33,7 +33,7 @@ source changes.
 | fonttools | 4.61.1 | MIT | https://github.com/fonttools/fonttools |
 | PyCryptodome (Cryptodome namespace) | 3.24.2 | BSD / public domain; see per-file terms | https://www.pycryptodome.org/ |
 | Tesseract | 5.5.0 (Windows), 5.5.3 (macOS) | Apache-2.0 | https://github.com/tesseract-ocr/tesseract |
-| tessdata_fast (eng, chi_sim, chi_tra, osd) | 4.1.0 | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_fast |
+| tessdata_fast (eng, chi_sim, chi_tra, chi_sim_vert, chi_tra_vert, osd) | 4.1.0 | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_fast |
 | tessdata_best (eng, chi_sim, chi_tra, character and word crop confirmation) | e12c65a915945e4c28e237a9b52bc4a8f39a0cec | Apache-2.0 | https://github.com/tesseract-ocr/tessdata_best |
 | llama.cpp | b11669, v0.7.0 source commit 620d2225c | MIT and bundled dependency notices | https://github.com/ggml-org/llama.cpp |
 | Qwen3.5-2B, Q4_K_M GGUF + F16 visual projector | Unsloth conversion revision f6d5376be1edb4d416d56da11e5397a961aca8ae | Apache-2.0 | https://huggingface.co/unsloth/Qwen3.5-2B-GGUF |

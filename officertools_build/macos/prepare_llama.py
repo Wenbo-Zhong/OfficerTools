@@ -107,7 +107,9 @@ def prepare_tesseract():
     for language, item in lock["models"].items():
         path = CACHE / ("tessdata-fast-4.1.0-" + language + ".traineddata")
         cached_download(item["url"], path, item["sha256"], transfer=curl_transfer(curl, resume=False))
-        shutil.copy2(path, data / (language + ".traineddata"))
+        folder = data.parent / "vertical" if language.endswith("_vert") else data
+        folder.mkdir(exist_ok=True)
+        shutil.copy2(path, folder / (language + ".traineddata"))
     license_url = "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0/LICENSE"
     license_cache = CACHE / "tessdata-fast-4.1.0-LICENSE"
     cached_download(license_url, license_cache, transfer=curl_transfer(curl, resume=False))

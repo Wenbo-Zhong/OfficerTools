@@ -53,7 +53,8 @@ ULONGLONG GetTickCount64(){return now;}
 UINT SetTimer(HWND,UINT id,UINT delay,void*){timers[id]=delay;return id;}
 void KillTimer(HWND,UINT id){timers.erase(id);}
 void DestroyWindow(HWND){++destroyed;}
-void SetWindowTextW(HWND,const wchar_t*){}
+static std::wstring toggleLabel;
+void SetWindowTextW(HWND target,const wchar_t* text){if(target==buttons[1])toggleLabel=text;}
 void InvalidateRect(HWND,void*,bool){}
 void MessageBoxW(HWND,const wchar_t*,const wchar_t*,int){}
 constexpr UINT MCI_NOTIFY_SUCCESSFUL=1;
@@ -102,6 +103,22 @@ if(scenario=="uneven" || scenario=="uneven-duration")timings[1].effect=unevenId;
 if(scenario=="pixelate" || scenario=="pixelate-duration")timings[1].effect=172;
 check(loadFrame(),"load first");schedule(1);
 check(timers[1]==500 && !previousBitmap,"initial hold");
+if(scenario=="retired"){
+audioOpen=true;playAudio(1);
+timings[1].mode=0;
+now=400;step(1,1);check(current==1 && nextSlide==900,"manual page starts a new deadline");
+now=500;dispatchTimer(1,1);
+check(!paused && !finished && current==1 && timers[1]==400 && audioCommands.size()==1,
+"ignore old timer without pausing music");
+now=600;toggle(1);now=10600;toggle(1);
+now=10601;dispatchTimer(1,1);
+check(!paused && !finished && timers[1]==299 && nextSlide==10900 && audioCommands.size()==3,
+"resume keeps deadline when an old timer arrives");
+now=10800;dispatchTimer(1,2);now=10900;dispatchTimer(1,1);
+check(finished && paused && timers.empty() && audioCommands.size()==4,"real deadline pauses music");
+step(1,-1);
+check(current==0 && paused && !finished && toggleLabel==L"播放","manual back clears finished label");
+return 0;}
 if(scenario=="music"){
 const std::wstring start=L"play officebox_music from 0 notify";
 const std::wstring hold=L"pause officebox_music",resume=L"resume officebox_music notify";
@@ -242,6 +259,9 @@ class NativeTimingTests(unittest.TestCase):
 
     def test_music_completion_racing_pause_and_replay(self):
         self.run_scenario("music")
+
+    def test_retired_timer_does_not_skip_manual_or_resumed_page_or_cut_music(self):
+        self.run_scenario("retired")
 
     def test_exact_callbacks_use_actual_elapsed_time(self):
         self.run_scenario("jitter-exact")
