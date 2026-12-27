@@ -64,6 +64,8 @@ const config=__CONFIG__, slides=config.slides;
 __GEOMETRY__
 let i=0, timer=null, playing=false, ended=false, animations=[], pending=0, pendingAuto=null, pendingIndex=null;
 let remaining=slides[0].interval, deadline=0, musicIndex=0, musicFinished=false;
+const failedMusic=new Set();
+let musicAttempt=0, pendingTrack=false;
 const img=document.getElementById('p'), old=document.getElementById('old'), audio=document.getElementById('music');
 const status=document.getElementById('status');
 const fullscreen=document.getElementById('fullscreen');
@@ -238,13 +240,37 @@ if(stepped){remaining=slides[i].interval;schedule();}}
 }
 activeTransition=a;animations.push(a);paintTransition(effect,0);if(playing)a.play();else a.finish();
 }
-function playMusic(){if(config.music.length&&!musicFinished)audio.play().catch(error=>{
-if(playing&&error.name!=='AbortError')status.textContent='音乐无法播放，请检查浏览器支持的格式。';});}
-audio.onended=()=>{if(musicFinished||!config.music.length)return;
-if(musicIndex+1>=config.music.length){if(config.musicLoop)musicIndex=0;else{musicFinished=true;return;}}
+function playMusic(){
+if(!config.music.length||musicFinished)return;
+if(pendingTrack){pendingTrack=false;audio.src=config.music[musicIndex];}
+const attempt=++musicAttempt;
+audio.play().catch(error=>{
+// A late rejection from the old source must not overwrite the current status.
+// A refused play request does not mean the underlying track is corrupt.
+if(attempt===musicAttempt&&playing&&error.name!=='AbortError')
+status.textContent='音乐无法播放，请检查浏览器权限和支持的格式。';});}
+function advanceMusic(failed){
+if(pendingTrack||musicFinished||!config.music.length)return;
+musicAttempt++;
+if(failed){
+failedMusic.add(musicIndex);
+status.textContent='已跳过无法加载的音乐：'+config.music[musicIndex];
+}
+// Skip known failures on later loops. Exhaustion leaves the slides running
+// silently, even when all files disappeared from the exported directory.
+for(let n=0;n<config.music.length;n++){
+if(musicIndex+1>=config.music.length){if(!config.musicLoop)break;musicIndex=0;}
 else musicIndex++;
-audio.src=config.music[musicIndex];if(playing)playMusic();};
-audio.onerror=()=>{status.textContent='音乐加载失败：'+config.music[musicIndex];};
+if(failedMusic.has(musicIndex))continue;
+// A queued event may arrive after Pause or pagehide. Remember the next
+// position without starting a new media request until playback resumes.
+pendingTrack=true;if(playing)playMusic();return;
+}
+musicFinished=true;
+if(failedMusic.size===config.music.length)status.textContent='没有可播放的音乐，幻灯片将继续播放。';
+}
+audio.onended=()=>advanceMusic(false);
+audio.onerror=()=>advanceMusic(true);
 function cancelPending(){pending++;pendingAuto=null;pendingIndex=null;}
 async function step(n,automatic=false){
 // Apply a burst of manual requests to the last requested page. The visible
@@ -284,7 +310,9 @@ if(ended){cancelPending();const ticket=pending,first=new Image();first.src=slide
 try{await first.decode();}catch(e){if(ticket===pending)status.textContent='首张图片加载失败。';return;}
 if(ticket!==pending)return;i=0;animations.forEach(a=>a.cancel());animations=[];activeTransition=null;
 currentImage=first;previousImage=first;redraw();
-remaining=slides[0].interval;ended=false;musicIndex=0;musicFinished=false;if(config.music.length)audio.src=config.music[0];}
+remaining=slides[0].interval;ended=false;musicIndex=0;musicFinished=false;pendingTrack=true;
+if(failedMusic.size){failedMusic.clear();
+if(/^(已跳过无法加载的音乐|没有可播放的音乐)/.test(status.textContent))status.textContent='';}}
 setPlaying(!playing);}
 document.onkeydown=e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1);
 if(e.code==='Space'){e.preventDefault();toggle();}};

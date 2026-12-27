@@ -1,4 +1,4 @@
-"""Retain bounded single-paint PDF masks as native Office alpha fills."""
+"""Retain bounded PDF masks as native Office alpha fills."""
 import math
 
 import fitz
@@ -146,6 +146,77 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         return native_region_colors(masked[0], result, verify_fill=True)
 
 
+def _stacked_axial(tree, paint, form, current, count):
+    """Compose aligned luminosity fields at their shared native stop positions."""
+    from .pdf_shading import editable_shadings
+
+    resources = form.get("/Resources", paint.mask_resources)
+    if count != 2 or paint.mask_alpha != 1 or not resources:
+        return None
+    resources = resources.get_object()
+    operations = ContentStream(form, tree.reader).operations
+    if len(operations) > 64:
+        return None
+    axis = None
+    shadings = 0
+    for args, op in operations:
+        if op == b"gs" and len(args) == 1:
+            state = resources["/ExtGState"][args[0]].get_object()
+            if (any(key not in ("/Type", "/ca") for key in state)
+                    or not 0 < float(state.get("/ca", 1)) <= 1):
+                return None
+        elif op == b"sh" and len(args) == 1:
+            shadings += 1
+            shading = resources["/Shading"][args[0]].get_object()
+            if (shading.get("/ShadingType") != 2 or shading.get("/ColorSpace") != "/DeviceGray"
+                    or "/BBox" in shading or "/Background" in shading
+                    or tuple(map(_boolean, shading.get("/Extend", ()))) != (True, True)):
+                return None
+            coords = tuple(map(float, shading["/Coords"]))
+            if len(coords) != 4 or not all(map(math.isfinite, coords)) or axis not in (None, coords):
+                return None
+            axis = coords
+        elif op not in (b"q", b"Q") or args:
+            return None
+    if shadings != count:
+        return None
+    fields = editable_shadings(current, target_space="/DeviceGray", intermediate_space="/DeviceGray")
+    if not fields or len(fields) != count:
+        return None
+    first = fields[0]
+    gradient = first["gradient"]
+    # Round-trips of angled fields or two translucent paints exceeded
+    # our interior tolerance. Check the transformed direction, not /Coords.
+    if gradient["angle"] != 0 or not any(field["fill_opacity"] == 1 for field in fields):
+        return None
+    positions = [x for x, _ in gradient["stops"]]
+    # Require the gradient to span the complete mask before source clipping.
+    # A short extended axis would pack many stops into a narrow interval.
+    if len(positions) != 256 or any(abs(x-i/255) > 1e-7 for i, x in enumerate(positions)):
+        return None
+    # A black backdrop starts at zero luminance. Each constant-opacity
+    # paint contributes gray * alpha over the preceding result. Because
+    # positions match, interpolating after composition is piecewise exact.
+    values = [0.] * len(positions)
+    for field in fields:
+        ramp = field["gradient"]
+        alpha = field["fill_opacity"]
+        if (field["commands"] != first["commands"] or ramp["angle"] != gradient["angle"]
+                or [x for x, _ in ramp["stops"]] != positions or not 0 < alpha <= 1):
+            return None
+        for i, (_, (gray,)) in enumerate(ramp["stops"]):
+            if not 0 <= gray <= 1:
+                return None
+            values[i] += alpha * (gray - values[i])
+    # Low-coverage tails in a partial overlap exceeded the PPTX error
+    # bound. Reject those and ramps steeper than one gray level per sample.
+    if ((fields[-1]["fill_opacity"] != 1 and min(values) < .2)
+            or any(abs(a-b) > 1/255 + 1e-7 for a, b in zip(values, values[1:]))):
+        return None
+    stops = [(x, (gray,)) for x, gray in zip(positions, values)]
+    return dict(first, fill_opacity=1, gradient=dict(gradient, stops=stops))
+
+
 def editable_mask(tree, paint, page):
     """Return checked fills, or None when the original mask must be rendered.
 
@@ -153,7 +224,8 @@ def editable_mask(tree, paint, page):
     It is not measured from ICC-converted display RGB. The
     outer mask group renders against black. Its alpha comes from the source
     paint's nonstroking graphics state; the mask's internal alpha is separate.
-    Alpha masks may contain a constant-alpha fill or verified solid path
+    A pair of aligned horizontal grayscale shadings can be composed in
+    native lookup order. Alpha masks may contain a constant-alpha fill or verified solid path
     layers. Arbitrary masks, images, text and abrupt transfers keep their image.
     A nonzero transferred background is supported only when all source paint
     lies inside the mask footprint. Transfers run after internal/group alpha.
@@ -183,11 +255,18 @@ def editable_mask(tree, paint, page):
                 return None
             if len(mask_tree.paints) > 1:
                 if (len(mask_tree.paints) > 32 or "/CS" not in group
-                        or (mode == "/Luminosity" and str(group["/CS"]) != "/DeviceGray")
-                        or any(p.kind != "graphic" for p in mask_tree.paints)):
+                        or (mode == "/Luminosity" and str(group["/CS"]) != "/DeviceGray")):
                     return None
-                return _solid_mask_regions(tree, paint, form, current, mode, table)
-            if mode == "/Luminosity":
+                if all(p.kind == "graphic" for p in mask_tree.paints):
+                    return _solid_mask_regions(tree, paint, form, current, mode, table)
+                if (mode != "/Luminosity" or table is not None
+                        or any(p.kind != "shading" for p in mask_tree.paints)):
+                    return None
+                field = _stacked_axial(tree, paint, form, current, len(mask_tree.paints))
+                if field is None:
+                    return None
+                masks = [field]
+            elif mode == "/Luminosity":
                 if mask_tree.paints[0].kind != "shading":
                     return None
                 from .pdf_shading import editable_shadings
@@ -209,6 +288,9 @@ def editable_mask(tree, paint, page):
             with tree.isolated(paint.number, remove_mask=True) as unmasked:
                 paths = editable_paths(unmasked[0], image_clips=True)
                 if paths is None or any("gradient" in path for path in paths):
+                    return None
+                if (len(mask_tree.paints) > 1 and
+                        (len(paths) != 1 or paths[0].get("type") != "f" or paths[0].get("fill_opacity") != 1)):
                     return None
                 result = []
                 for path in paths:

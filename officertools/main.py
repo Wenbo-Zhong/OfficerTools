@@ -31,7 +31,14 @@ def main(argv=None):
     elif baked:
         tool_id = baked
     if argv and argv[0] == "--run":
-        _cli(tool_id, argv[1:])
+        try:
+            _cli(tool_id, argv[1:])
+        except (ValueError, OSError, RuntimeError) as exc:
+            # Windowed PyInstaller otherwise waits for a modal traceback,
+            # leaving unattended batches stuck on a rejected input.
+            if sys.stderr is not None:
+                print(f"处理失败，{exc}", file=sys.stderr)
+            raise SystemExit(1) from None
         return
     from officertools.paths import configure_bundled_fonts
 

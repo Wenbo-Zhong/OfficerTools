@@ -126,7 +126,7 @@ def _passes(results, text):
                                      for row in results)
 
 
-def review_latin(image_path, report, detector):
+def review_latin(image_path, report, detector, *, context_review=False):
     """Confirm both the word and the isolated crop with two batch reads."""
     stats = report["extra_review"] = {"reviewed_words": 0, "reviewed_glyphs": 0, "added_characters": 0}
     rejected = report["rejected_characters"]
@@ -198,3 +198,6 @@ def review_latin(image_path, report, detector):
     report["characters"].sort(key=lambda c: c["text_start"])
     report["rejected_characters"] = [char for char in rejected if char["text_start"] not in added]
     stats["added_characters"] = len(added)
+    if context_review:
+        from .ocr_context_review import review_context
+        review_context(gray, report, pair, candidates, texts, letters, verified)

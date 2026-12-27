@@ -95,8 +95,14 @@ def read_project(path):
             by_name = {}
             for key in members:
                 by_name.setdefault(PurePosixPath(key).name, []).append(key)
+            # A user can re-zip the whole extracted project directory, leaving
+            # the XML and its assets together under an extra wrapper folder.
+            prefix = xmls[0].filename.replace("\\", "/").casefold()
+            prefix = str(PurePosixPath(prefix)).rpartition("/")[0]
+            if prefix:
+                prefix += "/"
 
-            def member(reference, *, optional=False):
+            def member(reference, *, optional=False, alternative=None):
                 reference = (reference or "").strip()
                 if not reference:
                     if optional:
@@ -104,15 +110,30 @@ def read_project(path):
                     raise ValueError("PSK 缺少素材引用。")
                 key = str(PurePosixPath(reference.replace("\\", "/"))).casefold()
                 if key in members:
+                    if prefix and prefix + key in members:
+                        raise ValueError("PSK 素材同名不唯一：" + reference)
                     return members[key].filename
+                if prefix and prefix + key in members:
+                    return members[prefix + key].filename
                 # A relocated project can retain its previous extraction root.
                 # Match a whole archived subpath, never a partial parent name
                 # or a path on the host. Flat demo archives still use basenames.
                 matches = by_name.get(PurePosixPath(key).name, [])
                 if len(matches) > 1:
-                    nested = [path for path in matches if "/" in path and key.endswith("/" + path)]
+                    nested = []
+                    for path in matches:
+                        relative = path.removeprefix(prefix)
+                        if ("/" in path and key.endswith("/" + path)
+                                or "/" in relative and key.endswith("/" + relative)):
+                            nested.append(path)
                     if len(nested) == 1:
                         return members[nested[0]].filename
+                    # Only a second, unambiguous reference to the same name
+                    # can settle this tie. Never substitute another asset.
+                    if alternative and not nested:
+                        other = PurePosixPath(alternative.strip().replace("\\", "/"))
+                        if other.name.casefold() == PurePosixPath(key).name:
+                            return member(alternative)
                 if not matches and optional:
                     return None
                 if len(matches) != 1:
@@ -129,7 +150,8 @@ def read_project(path):
             images = []
             for node in root.findall("./Images/Image"):
                 reference = node.get("NewImageName")
-                image = member(reference, optional=True) or member(node.get("NewImage") or reference)
+                other = node.get("NewImage")
+                image = member(reference, optional=True, alternative=other) or member(other or reference)
                 images.append({"member": image,
                                "effect": (node.text or "").strip(),
                                "original": dict(node.attrib)})
@@ -142,12 +164,13 @@ def read_project(path):
                 # The editor reads NewMusicName, while ShowExecutor builds its
                 # playlist from the node text (SL6/SL8). Only use ZIP members.
                 reference = (node.get("NewMusicName") or "").strip()
-                track = member(reference, optional=True)
+                text = (node.text or "").strip()
+                fallback = text if text.lower().endswith(MUSIC_EXTENSIONS) else None
+                track = member(reference, optional=True, alternative=fallback)
                 if track is None:
-                    text = (node.text or "").strip()
-                    if not text.lower().endswith(MUSIC_EXTENSIONS):
+                    if not fallback:
                         raise ValueError("PSK 缺少可识别的音乐素材：" + (reference or text))
-                    track = member(text)
+                    track = member(fallback)
                 music.append(track)
             values = dict(DEFAULTS, **COMPRESSION_DEFAULTS)
 

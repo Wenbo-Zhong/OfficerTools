@@ -212,6 +212,7 @@ def recognize(job, inputs, workspace, pdf_mode=False, selected=None):
                     report = write_outputs(path, base, text, tsv, dpi, output, hocr=hocr,
                                            granularity=granularity, detector=(executable, options),
                                            layout_recovery=recovery, extra_review=job.flag("qwen-extra-review"),
+                                           context_review=job.flag("qwen-extra-review"),
                                            transcription_regions=recognition["lines"] if recognition else None)
                     alignment_totals[0] += report["matched_characters"]
                     alignment_totals[1] += report["total_characters"]

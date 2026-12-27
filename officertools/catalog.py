@@ -410,7 +410,7 @@ _extra = {
     "video-convert": (F("width","输出宽度（偶数），0 保持","number","0"),F("fps","帧率，0 保持","number","0"),F("crf","画质 CRF，越小越清晰（0–51）","number","23"),F("start","起始秒","number","0"),F("duration","截取秒数，0 至结尾","number","0")),
     "pdf-deskew": (F("max-angle", "最大倾斜角度（0.2–90°）", "number", "10"),
         F("deskew-method", "估角算法", "choice", "hough", ("hough", "projection", "hough-vertical", "mixed-projection"),
-          "横排用 hough 或 projection，竖排用 hough-vertical。mixed-projection 同时检查横纵投影，适合横竖混排的扫描件。最大校正 44.9°，横向和纵向的强信号角度冲突时跳过估角校正。"),
+          "横排用 hough 或 projection，竖排用 hough-vertical。mixed-projection 同时检查横纵投影及被明显留白分隔的栏或页。最大校正 44.9°，检测到强信号角度冲突时保留原角度，可逐页指定。"),
         F("midline", "从中线纠偏（Deskew by midline）", "check", "0", (), "从右半幅估计倾斜角，随后旋转完整图像。"),
         F("crop-pages", "旋转后裁剪页面（Crop pages）", "check", "0", (), "按原宽高搜索居中取景尺寸；无解时保留普通旋转。"),
         F("interpolation", "扫描重建旋转插值（fast 为原版快速）", "choice", "bicubic", ("fast", "nearest", "bilinear", "bicubic"),

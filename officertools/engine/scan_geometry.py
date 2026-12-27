@@ -133,30 +133,29 @@ def hough_votes(image, maximum, threshold, check=lambda: None):
     return best_angle if abs(best_angle) > SMALL_ANGLE else 0.
 
 
-def mixed_projection(image, maximum, threshold, check=lambda: None):
-    """Search row and column profiles on the same ink. Do not rotate the page to estimate."""
+def _projection_mask(image, threshold):
     import numpy as np
 
-    maximum = float(maximum)
-    if not math.isfinite(maximum) or not .2 <= maximum <= 90:
-        raise ValueError("最大倾斜角度须为 0.2～90°。")
-    # The orthogonal projections repeat every 90 degrees. Resolve the page
-    # orientation separately instead of switching an upright column to a row.
-    limit = min(int(maximum*10), 449)
-    check()
     sample = image.convert("L")
     sample.thumbnail((800, 800))
-    weak = (0., "双向投影缺少清晰的文字行列，跳过倾斜校正")
     low, high = sample.getextrema()
     if high-low < 32 or min(sample.size) < 24:
-        return weak
+        return None
     mask = np.asarray(sample) <= threshold(sample)
     if not 64 <= np.count_nonzero(mask) <= mask.size*.40:
-        return weak
+        return None
+    return mask
+
+
+def _projection_peaks(mask, limit, check):
+    """Strong (score, tenths of a degree, axis) peaks, highest first."""
+    import numpy as np
+
+    height, width = mask.shape
     y, x = np.nonzero(mask)
-    x = x-(sample.width-1)/2
-    y = y-(sample.height-1)/2
-    radius = math.ceil(math.hypot(*sample.size)/2)+3
+    x = x-(width-1)/2
+    y = y-(height-1)/2
+    radius = math.ceil(math.hypot(width, height)/2)+3
 
     def score(projection):
         # Linear binning avoids preferring integer grid alignments. A single
@@ -189,12 +188,80 @@ def mixed_projection(image, maximum, threshold, check=lambda: None):
         background = float(np.median([evaluate(i)[axis] for i in grid]))
         if peak > max(1, 1.8*background):
             peaks.append((peak, best, axis))
+    return sorted(peaks, reverse=True)
+
+
+def _separate_panels(mask, size):
+    """Find substantial panels separated by white gutters or thin dividers."""
+    import numpy as np
+
+    candidates = []
+    for axis in (0, 1):
+        ink = mask.sum(axis=axis)
+        occupied = np.flatnonzero(ink)
+        # A speck or narrow rule can split a single gutter into two gaps.
+        # Ignore thin isolated bands for gutter detection only. Keep the
+        # original data for angle estimation and for the panel ink totals.
+        runs = np.split(occupied, np.flatnonzero(np.diff(occupied) > 1)+1)
+        broad = [run for run in runs if len(run) > .01*len(ink)]
+        if broad and len(broad) < len(runs):
+            kept = np.concatenate(broad)
+            if ink[kept].sum() >= .85*ink.sum():
+                occupied = kept
+        gaps = np.diff(occupied)-1
+        wide = np.flatnonzero(gaps >= max(6, math.ceil(.03*len(ink))))
+        if not 1 <= len(wide) <= 3:  # Repeated line spacing is not a gutter.
+            continue
+        cuts = occupied[wide]+1+gaps[wide]//2
+        amounts = [part.sum() for part in np.split(ink, cuts)]
+        if min(amounts) < max(64, .15*sum(amounts)):
+            continue
+        candidates.append((max(gaps[wide])/len(ink), axis, cuts))
+    if not candidates:
+        return []
+    _, axis, cuts = max(candidates)
+    # Re-sample from the source: a page-wide thumbnail can be too coarse.
+    ends = [0, *(round(int(c)*size[axis]/mask.shape[1-axis]) for c in cuts), size[axis]]
+    return [(a, 0, b, size[1]) if not axis else (0, a, size[0], b)
+            for a, b in zip(ends, ends[1:])]
+
+
+def mixed_projection(image, maximum, threshold, check=lambda: None):
+    """Compare horizontal, vertical and separated-panel estimates."""
+    maximum = float(maximum)
+    if not math.isfinite(maximum) or not .2 <= maximum <= 90:
+        raise ValueError("最大倾斜角度须为 0.2～90°。")
+    # The orthogonal projections repeat every 90 degrees. Resolve the page
+    # orientation separately instead of switching an upright column to a row.
+    limit = min(int(maximum*10), 449)
+    check()
+    mask = _projection_mask(image, threshold)
+    peaks = _projection_peaks(mask, limit, check) if mask is not None else []
     if not peaks:
-        return weak
-    peaks.sort(reverse=True)
+        return 0., "双向投影缺少清晰的文字行列，跳过倾斜校正"
     peak, best, axis = peaks[0]
     if len(peaks) > 1 and peaks[1][0] >= .35*peak and abs(best-peaks[1][1]) > 6:
         return 0., f"双向投影角度冲突（{best/10:.1f}° 与 {peaks[1][1]/10:.1f}°），请逐页指定角度"
+    panels = _separate_panels(mask, image.size)
+    readings = []
+    for box in panels:
+        check()
+        local = _projection_mask(image.crop(box), threshold)
+        if local is not None:
+            signals = _projection_peaks(local, limit, check)
+            if signals:
+                readings.append(signals[0])
+    if len(readings) >= 2:
+        strongest = max(readings)[0]
+        reliable = [a for score, a, _ in readings if score >= .35*strongest]
+        low, high = min(reliable), max(reliable)
+        if high-low > 6:
+            return 0., f"双向投影分区角度冲突（{low/10:.1f}° 与 {high/10:.1f}°），请逐页指定角度"
+        # Two independent baselines can align spuriously after an extra turn.
+        # Only unanimous local readings may refine an existing nearby peak.
+        if (len(reliable) == len(panels) and low == high and abs(low-best) <= 6
+                and all(direction == axis for _, _, direction in readings)):
+            best = low
     if abs(best) <= 1:
         return 0., "双向投影未发现明显倾斜"
     direction = "纵向" if axis else "横向"

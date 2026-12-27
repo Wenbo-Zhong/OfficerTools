@@ -1,11 +1,12 @@
 """Repair a user-selected region of a simple scan, optionally restricted by ink color."""
+from copy import copy
 import tempfile
 from pathlib import Path
 
 import fitz
 from PIL import Image, ImageChops, ImageOps
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
 from officertools.engine.common import Result, run_cmd, safe_stem, unique
 from officertools.engine.media.common import _ffmpeg
@@ -94,32 +95,106 @@ def _repair(job, image, mask):
     return patch, box
 
 
+def _check_placement(stream, name, is_image):
+    """A reported bounding box alone does not prove the image was visible."""
+    unsafe, saved, calls = False, [], 0
+    if stream is None:
+        raise ValueError("缺少扫描底图的绘制内容。")
+    for args, op in stream.operations:
+        if op == b"q":
+            saved.append(unsafe)
+        elif op == b"Q":
+            if not saved:
+                raise ValueError("扫描底图的图形状态不完整。")
+            unsafe = saved.pop()
+        elif (op in (b"W", b"W*", b"gs") or (op == b"Tr" and args and args[0] >= 4)
+              or (op == b"cm" and not is_image and args != [1, 0, 0, 1, 0, 0])):
+            unsafe = True
+        elif op == b"BDC" and args and args[0] == "/OC":
+            raise ValueError("暂不支持按图层显示的扫描底图。")
+        elif op == b"Do" and args == [name]:
+            if unsafe:
+                raise ValueError("不支持带裁剪、嵌套变换或外部图形状态的扫描底图。")
+            calls += 1
+    if calls != 1 or saved:
+        raise ValueError("扫描底图需要完整且唯一的绘制路径。")
+
+
+def _image_path(original, entry):
+    """Resolve a unique chain of page-sized, untransformed Form wrappers."""
+    if not entry[-1]:
+        # A direct image may have unrelated vector overlays in other Forms.
+        objects = original["/Resources"]["/XObject"]
+        names = [name for name in objects if getattr(objects.raw_get(name), "idnum", None) == entry[0]]
+        if len(names) != 1:
+            raise ValueError("扫描图片的引用不唯一。")
+        _check_placement(original.get_contents(), names[0], True)
+        return names, objects[names[0]]
+    owner, path = original, []
+    identity = [1, 0, 0, 1, 0, 0]
+    # Compare PDF numbers within the same parser. MuPDF device rectangles
+    # are single precision and can differ even for identical A4 boxes.
+    bounds = list(original.mediabox)
+    if bounds[:2] != [0, 0] or list(original.cropbox) != bounds or original.get("/UserUnit", 1) != 1:
+        raise ValueError("嵌套扫描底图不支持偏移或已裁剪的页面。")
+    for depth in range(9):
+        resources = owner.get("/Resources")
+        objects = resources.get_object().get("/XObject") if resources else None
+        if not objects or len(objects.get_object()) != 1:
+            raise ValueError("嵌套扫描底图需要唯一的图片引用路径。")
+        objects = objects.get_object()
+        name = next(iter(objects))
+        child = objects[name]
+        path.append(name)
+        is_image = child.get("/Subtype") == "/Image"
+        stream = original.get_contents() if not depth else ContentStream(owner, original.pdf)
+        _check_placement(stream, name, is_image)
+        if is_image:
+            parent = getattr(owner.indirect_reference, "idnum", None) if depth else 0
+            if (getattr(objects.raw_get(name), "idnum", None) != entry[0] or
+                    parent != entry[-1]):
+                raise ValueError("扫描图片与所在嵌套层的引用不一致。")
+            return path, child
+        if (child.get("/Subtype") != "/Form" or child.get("/BBox") != bounds
+                or child.get("/Matrix", identity) != identity
+                or any(k in child for k in ("/Group", "/OC", "/Ref", "/SMask"))):
+            raise ValueError("仅支持与页面等大且不含透明组的普通扫描嵌套层。")
+        owner = child
+    raise ValueError("扫描图片嵌套超过 8 层。")
+
+
 def _scan(page, original):
     entries = page.get_images(full=True)
     uses = page.get_image_info(xrefs=True)
-    if (page.rotation or len(entries) != 1 or len(uses) != 1 or entries[0][-1]
+    if (page.rotation or len(entries) != 1 or len(uses) != 1
             or entries[0][1] or not entries[0][0] or entries[0][0] != uses[0]["xref"]
             or any(abs(a-b) > .05 for a, b in zip(uses[0]["transform"],
                                                    (page.rect.width, 0, 0, page.rect.height, 0, 0)))):
         raise ValueError("仅支持整页单张、未旋转且未翻转的独立扫描底图。")
-    name = NameObject("/" + entries[0][7])
-    obj = original["/Resources"]["/XObject"][name]
+    path, obj = _image_path(original, entries[0])
     mode = {"/DeviceGray": "L", "/DeviceRGB": "RGB"}.get(str(obj.get("/ColorSpace")))
     if (not mode or obj.get("/BitsPerComponent") != 8 or
-            any(k in obj for k in ("/Decode", "/ImageMask", "/Mask", "/SMask", "/SMaskInData"))):
+            any(k in obj for k in ("/Decode", "/ImageMask", "/Mask", "/SMask", "/SMaskInData", "/OC"))):
         raise ValueError("仅支持不带蒙版的 8 位灰度或 RGB 扫描底图。")
     pix = fitz.Pixmap(page.parent, entries[0][0])
     if pix.alpha or pix.n != len(mode):
         raise ValueError("扫描图片颜色通道不受支持。")
-    return name, Image.frombytes(mode, (pix.width, pix.height), pix.samples)
+    return path, Image.frombytes(mode, (pix.width, pix.height), pix.samples)
 
 
-def _replace(writer, page, name, image):
-    # A scan may be shared between selected and unselected pages. Detach
-    # this resource dictionary rather than replacing a document-wide xref.
-    resources = DictionaryObject(page["/Resources"])
-    objects = DictionaryObject(resources["/XObject"])
-    original = objects[name]
+def _replace(writer, page, path, image):
+    # Copy the whole reference path, leaving other pages' shared Forms intact.
+    owner = page
+    for name in path:
+        resources = DictionaryObject(owner["/Resources"])
+        objects = DictionaryObject(resources["/XObject"])
+        resources[NameObject("/XObject")] = objects
+        owner[NameObject("/Resources")] = resources
+        original = objects[name]
+        if original.get("/Subtype") == "/Form":
+            owner = copy(original)
+            owner.indirect_reference = None
+            objects[name] = writer._add_object(owner)
     replacement = DecodedStreamObject()
     for key in ("/Type", "/Subtype", "/Width", "/Height", "/BitsPerComponent", "/ColorSpace",
                 "/Interpolate", "/Intent"):
@@ -127,8 +202,6 @@ def _replace(writer, page, name, image):
             replacement[NameObject(key)] = original[key]
     replacement.set_data(image.tobytes())
     objects[name] = writer._add_object(replacement.flate_encode())
-    resources[NameObject("/XObject")] = objects
-    page[NameObject("/Resources")] = resources
 
 
 def selection_image(job):
@@ -147,6 +220,11 @@ def repair_scans(job):
     selected = set(parse_ranges(job.opt("ranges"), len(reader.pages)))
     preview = not job.opt("preview") or job.flag("preview")
     writer = PdfWriter()
+    if not preview:
+        # Page-by-page copying drops catalog state, including which layers
+        # must stay hidden on unselected pages, links and bookmarks.
+        job.checkpoint()
+        writer.clone_document_from_reader(reader)
     outputs = []
     skipped = []
     changed = 0
@@ -155,11 +233,10 @@ def repair_scans(job):
     with open_pdf(job) as doc:
         for index, page in enumerate(reader.pages):
             job.checkpoint(index * 100 / len(reader.pages))
-            target = None if preview else writer.add_page(page)
             if index not in selected:
                 continue
             try:
-                name, image = _scan(doc[index], page)
+                image_path, image = _scan(doc[index], page)
                 mask = _mask(job, image)
                 if mask is None:
                     skipped.append(str(index+1))
@@ -182,7 +259,7 @@ def repair_scans(job):
                     outputs.append(stencil)
             else:
                 image.paste(patch, box)
-                _replace(writer, target, name, image)
+                _replace(writer, writer.pages[index], image_path, image)
     if not changed:
         return Result("选定页的修补区域内没有匹配颜色，未修改或导出 PDF。", [])
     if not preview:
