@@ -158,7 +158,9 @@ def _export_docx(job, dest):
                           +warning+document._pdf_font_report, [dest])
         from officertools.engine.pdf_fonts import PdfFonts
         from officertools.engine.pdf_text_geometry import OfficeText
+        from officertools.engine.pdf_word_table import table_styles
         office_text = OfficeText()
+        styled_tables = 0
         fonts = PdfFonts(doc, indexes, job.flag("embed-fonts", True))
         edges = {}
         frequencies = {}
@@ -190,7 +192,10 @@ def _export_docx(job, dest):
                 region = getattr(section, edge)
                 region.is_linked_to_previous = False
                 setattr(section, edge + "_distance", Pt(8))
-                matching = [item for item in candidates if frequencies[edge, item[0]] >= 2]
+                # Repeated labels in a table at the page edge belong to that
+                # table. Copying them into a running header duplicates text.
+                matching = [item for item in candidates if frequencies[edge, item[0]] >= 2
+                            and not any(fitz.Rect(t.bbox).intersects(item[3]) for t in tables)]
                 if matching:
                     setattr(section, "top_margin" if edge == "header" else "bottom_margin",
                             Pt(max(24, len(matching) * 14 + 10)))
@@ -206,7 +211,9 @@ def _export_docx(job, dest):
                     moved.add(number)
             elements = [(block["bbox"], "block", block)
                         for block in page.get_text("dict")["blocks"] if block.get("number") not in moved]
-            fonts.apply(n, [item[2] for item in elements])
+            blocks = [item[2] for item in elements]
+            fonts.apply(n, blocks)
+            styles = table_styles(page, tables, blocks, job.checkpoint)
             elements = [item for item in elements if item[2]["type"] != 0 or
                         not all(any(fitz.Rect(table.bbox).contains((fitz.Rect(span["bbox"]).tl+fitz.Rect(span["bbox"]).br)/2)
                                     for table in tables)
@@ -214,9 +221,12 @@ def _export_docx(job, dest):
             elements.extend((table.bbox, "table", table) for table in tables)
             groups = _reading_sections(elements, page.rect.width, page.rect.height)
             def write_element(kind, block, width):
+                nonlocal styled_tables
                 if kind == "table":
                     from officertools.engine.pdf_layout import word_table
-                    word_table(document, block, office_text)
+                    style = styles.get(id(block)) if fitz.Rect(block.bbox).width <= width else None
+                    word_table(document, block, office_text, style)
+                    styled_tables += int(style is not None)
                     return
                 if block["type"]==1:
                     try:
@@ -259,5 +269,6 @@ def _export_docx(job, dest):
                         write_element(kind, block, available)
         fonts.word(document)
         document.save(str(dest))
+    styles_report = f"已保留 {styled_tables} 个可编辑表格的底色与文字样式。" if styled_tables else ""
     return Result("已导出可编辑文字、图片和检测到的表格、多栏及重复页眉页脚。"
-                  "文字推断表格与复杂版式需校对。"+fonts.report()+office_text.report(), [dest])
+                  +styles_report+"文字推断表格与复杂版式需校对。"+fonts.report()+office_text.report(), [dest])

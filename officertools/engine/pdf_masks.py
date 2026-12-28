@@ -161,7 +161,7 @@ def _gray_mask_fields(current, ops, *, extended=False):
     return [(r.polygons, r.color[0]*r.alpha) for r in regions], overlap
 
 
-def _solid_mask_regions(tree, paint, form, current, mode, table):
+def _solid_mask_regions(tree, paint, form, current, mode, table, *, axial=False):
     """Partition a bounded union of constant alpha paints before clipping.
 
     Alpha is independent of the Device color components. With a black
@@ -178,13 +178,15 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
     ops = ContentStream(form, tree.reader).operations
     if len(ops) > 1024:
         return None
-    # These are solid path fills and clips only. Strokes, external objects,
+    # Only constant-alpha fills and clips. Strokes, external objects,
     # nested masks, patterns and non-normal blending keep their appearance.
     arity = {b"q": 0, b"Q": 0, b"gs": 1, b"g": 1, b"re": 4, b"f": 0,
              b"cm": 6, b"m": 2, b"l": 2, b"h": 0, b"c": 6, b"v": 4, b"y": 4,
              b"f*": 0, b"F": 0, b"W": 0, b"W*": 0, b"n": 0}
     if mode == "/Alpha":
         arity.update({b"rg": 3, b"k": 4})
+        if axial:
+            arity[b"sh"] = 1
     for args, op in ops:
         if arity.get(op) != len(args):
             return None
@@ -195,11 +197,19 @@ def _solid_mask_regions(tree, paint, form, current, mode, table):
         elif op in (b"g", b"rg", b"k"):
             if any(not 0 <= float(c) <= 1 for c in args):
                 return None
+        elif op == b"sh":
+            shading = resources["/Shading"][args[0]].get_object()
+            if shading.get("/ShadingType") != 2 or "/Background" in shading:
+                return None
         elif any(not math.isfinite(float(value)) for value in args):
             return None
 
-    mask = (_alpha_fields(current) if mode == "/Alpha"
-            else _gray_mask_fields(current, ops, extended=tree.extended))
+    if axial:
+        from .pdf_alpha_shading import axial_alpha_fields
+        mask = axial_alpha_fields(current, ops)
+    else:
+        mask = (_alpha_fields(current) if mode == "/Alpha"
+                else _gray_mask_fields(current, ops, extended=tree.extended))
     if not mask or not mask[0]:
         return None
     fields, overlap = mask
@@ -344,6 +354,11 @@ def editable_mask(tree, paint, page):
             mask_tree = PaintTree(current)
             if mask_tree.backdrop or not mask_tree.paints or any(p.raster for p in mask_tree.paints):
                 return None
+            if (tree.extended and mode == "/Alpha" and "/CS" in group
+                    and len(mask_tree.paints) <= 32
+                    and sum(p.kind == "shading" for p in mask_tree.paints) == 1
+                    and all(p.kind in ("shading", "graphic") for p in mask_tree.paints)):
+                return _solid_mask_regions(tree, paint, form, current, mode, table, axial=True)
             if len(mask_tree.paints) > 1:
                 if (len(mask_tree.paints) > 32 or "/CS" not in group
                         or (mode == "/Luminosity" and str(group["/CS"]) != "/DeviceGray")):

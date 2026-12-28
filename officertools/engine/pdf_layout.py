@@ -218,7 +218,7 @@ def detected_tables(page, strategy="auto"):
     return ruled+inferred
 
 
-def word_table(document, table, office_text):
+def word_table(document, table, office_text, style=None):
     from docx.shared import Pt
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
@@ -226,23 +226,28 @@ def word_table(document, table, office_text):
     rendered = document.add_table(rows=len(ys)-1, cols=len(xs)-1)
     rendered.style = "Normal Table" if getattr(table, "borderless", False) else "Table Grid"
     rendered.autofit = False
-    if getattr(table, "borderless", False):
-        # Inferred cells end at measured text ink. Word's default cell padding
-        # would consume that space and wrap a complete source word.
+    if getattr(table, "borderless", False) or style:
+        # Inferred cells end at the ink. In narrow ruled columns the default
+        # padding can hide the entire label. Styled cells add measured indents.
         margins = OxmlElement("w:tblCellMar")
         for edge in ("top", "left", "bottom", "right"):
             margin = OxmlElement("w:"+edge)
             margin.set(qn("w:w"), "0")
             margin.set(qn("w:type"), "dxa")
             margins.append(margin)
-        rendered._tbl.tblPr.append(margins)
+        rendered._tbl.tblPr.insert_element_before(margins, "w:tblLook")
     for index, column in enumerate(rendered.columns):
         column.width = Pt(xs[index+1]-xs[index])
+    if style:
+        style.prepare(rendered, xs, ys)
     for y0, x0, y1, x1, text in cells:
         cell = rendered.cell(y0, x0)
         if y1-y0 > 1 or x1-x0 > 1:
             cell = cell.merge(rendered.cell(y1-1, x1-1))
-        cell.text = office_text(text)
+        if style:
+            style.write_cell(cell, (y0, x0), (xs[x0], ys[y0], xs[x1], ys[y1]), office_text)
+        else:
+            cell.text = office_text(text)
     return rendered
 
 

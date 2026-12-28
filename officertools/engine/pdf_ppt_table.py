@@ -63,24 +63,14 @@ def _format_cell(cell, color, width):
     paragraph.font.size = Pt(1)
 
 
-def _put_text(cell, span, left, top, right, bottom, scale):
+def _put_run(paragraph, span, scale):
     text, size = span["text"], span["size"]
-    x, y = span["origin"]
     if (not text or any(ord(ch) < 32 or ch in "\u0085\u2028\u2029" for ch in text)
             or span.get("appearance_preserved")
             or span.get("alpha", 255) != 255 or not 0 <= span["color"] <= 0xFFFFFF
             or span.get("text_deformation") or span.get("office_vertical_glyphs")
             or span.get("office_geometry_font") or not 1 <= size * scale <= 4000):
         raise ValueError("The cell requires positioned text")
-    # For a horizontal run span_box places the first Impress baseline one em
-    # below the top. The PDF bbox top is font-dependent and is not the origin.
-    inset = y - top - size
-    if not (left <= x < right and inset >= 0 and y + .25 * size <= bottom):
-        raise ValueError("The cell is too small for its baseline")
-    cell.margin_left = Pt((x - left) * scale)
-    cell.margin_top = Pt(inset * scale)
-    paragraph = cell.text_frame.paragraphs[0]
-    paragraph.font.size = Pt(size * scale)
     run = paragraph.add_run()
     run.text = text
     font = run.font
@@ -97,10 +87,37 @@ def _put_text(cell, span, left, top, right, bottom, scale):
         props.append(family)
 
 
-def add_ppt_table(slide, xs, ys, cells, color, width, scale, ox, oy):
+def _put_text(cell, content, left, top, right, bottom, scale):
+    lines = [[content]] if isinstance(content, dict) else content
+    previous_y = None
+    for line in lines:
+        x, y = line[0]["origin"]
+        size = line[0]["size"]
+        inset = y - top - size
+        if not (left <= x < right and inset >= 0 and y + .25 * size <= bottom):
+            raise ValueError("The cell is too small for its baseline")
+        if previous_y is None:
+            # As in span_box, preserve the first baseline one em below the
+            # inset. Do not apply exact paragraph spacing to this first line.
+            cell.margin_left = Pt((x - left) * scale)
+            cell.margin_top = Pt(inset * scale)
+            paragraph = cell.text_frame.paragraphs[0]
+        else:
+            paragraph = cell.text_frame.add_paragraph()
+            paragraph.alignment = PP_ALIGN.LEFT
+            paragraph.space_before = paragraph.space_after = Pt(0)
+            paragraph.line_spacing = Pt((y - previous_y) * scale)
+        paragraph.font.size = Pt(size * scale)
+        for span in line:
+            _put_run(paragraph, span, scale)
+        previous_y = y
+
+
+def add_ppt_table(slide, xs, ys, cells, color, width, scale, ox, oy, *, backgrounds=None):
     """Return a GraphicFrame, or leave the original slide intact on refusal.
 
-    Each anchor is (row, column, exclusive bottom, exclusive right, span).
+    Each anchor is (row, column, exclusive bottom, exclusive right, content).
+    Content is None, one span, or a list of lines each containing spans.
     The caller checks PDF paint order, glyph layout and grid-line coverage.
     """
     frame = None
@@ -128,6 +145,10 @@ def add_ppt_table(slide, xs, ys, cells, color, width, scale, ox, oy):
         for cell in table.iter_cells():
             _format_cell(cell, line_color, line_width)
         for top, left, bottom, right, span in cells:
+            if backgrounds and (top, left) in backgrounds:
+                fill = table.cell(top, left).fill
+                fill.solid()
+                fill.fore_color.rgb = RGBColor.from_string(f"{backgrounds[top, left]:06X}")
             if span is not None:
                 _put_text(table.cell(top, left), span, xs[left], ys[top], xs[right], ys[bottom], scale)
         return frame
